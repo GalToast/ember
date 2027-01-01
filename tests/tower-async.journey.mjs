@@ -11,12 +11,13 @@ import { dockOpen } from './lib/dock.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:5221';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-// Loaded CI root cause (#479): startTower() uses Date.now() and endHold() uses
-// Math.random() for seed/roll/tremble, so a 600ms hold randomly collapsed on
-// some shards. Pin a deterministic PRNG in the test context only — no app hook.
+// Deterministic HIGH pull roll (2026-12-31): the v6 hold-as-wager tremble loop
+// consumes Math.random() every 50 ms while the finger is down, so the old seeded
+// PRNG made the pull roll depend on the tick count and ~15% of first pulls
+// collapsed (the risk cap is 0.95). A constant roll above the cap keeps tremble
+// animating honestly but guarantees the clean pull this sync test needs.
 await page.addInitScript(() => {
-  let a = 0x9e3779b9 >>> 0;
-  Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  Math.random = () => 0.97;
 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

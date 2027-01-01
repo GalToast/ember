@@ -59,6 +59,7 @@ const activeInfo = async (page) => {
     return {
       stop: 'el',
       testid: el.getAttribute('data-testid') || '',
+      role: el.getAttribute('role') || '',
       tag: el.tagName.toLowerCase(),
       ring,
       onScreen:
@@ -162,7 +163,13 @@ const runGame = async (page, g) => {
 
     // --- Space activation on a real control (never the Exit button) --------
     const beginSel = g.id === 'life' ? '[data-testid="life-pass-to-b"],[data-testid="life-begin"]' : `[data-testid="${g.id}-begin"]`;
-    const activatable = (info) => info.stop === 'el' && info.testid !== `${g.id}-exit` && (info.tag === 'button' || info.tag === 'input');
+    // A role=application surface is a real keyboard control (Blind Draw's drawing canvas:
+    // arrows move the pen, Space starts/lifts a stroke) — not a dead stop.
+    const activatable = (info) => info.stop === 'el' && info.testid !== `${g.id}-exit` && (info.tag === 'button' || info.tag === 'input' || info.role === 'application');
+    // Games with a keyboard-operable role=application surface: focus it directly. Tabbing
+    // from the post-Begin body can land on chrome outside the game and Space would leave.
+    const appSurface = page.locator(`${containerSel} [role="application"][tabindex]`).first();
+    if (await appSurface.count()) await appSurface.focus().catch(() => {});
     let ctrl = await activeInfo(page);
     if (!activatable(ctrl)) ctrl = await tabTo(page, activatable);
     if (ctrl.stop !== 'el') {

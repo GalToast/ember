@@ -443,7 +443,7 @@
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p></section>
     <section class="sec"><h2 class="sec-h">What's stored</h2>
-    <p class="dim" data-testid="privacy-stored-words">Your names and settings (including sound/vibration and screenshot blocking), the night in progress and the ones you finished, your safeword and the tags you struck out, cards you wrote, wishes, kept notes and the record of finished nights, the things you said yes and no to, themes and counters counted from your games, what A Life carries between lives, your age confirmation, and — for two-phone rooms — the room codes and seat tokens that let this phone rejoin. It all stays in this app's private storage on this phone.</p>
+    <p class="dim" data-testid="privacy-stored-words">Your names and settings (including sound/vibration and screenshot blocking), the night in progress and the ones you finished, your safeword and the tags you struck out, cards you wrote, wishes, kept notes and the record of finished nights, the things you said yes and no to, themes and counters counted from your games, what A Life carries between lives, your age confirmation, and — for two-phone rooms — the room codes and private keys that let this phone get back into your rooms. It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
 
     {#if themeRecord && themeLines(themeRecord).length}

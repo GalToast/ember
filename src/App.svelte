@@ -10,6 +10,7 @@
   import { createWakeLockController } from './lib/app-wakelock';
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
+  import { prefetchGuardsAllow } from './lib/pwa/prefetch.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
   import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, customNeedsConsent, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
@@ -182,12 +183,22 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   $effect(() => { if (screen === 'play') void loadLazy('pause'); });
   // Flicker fix: preload secondary-screen chunks on idle so a first visit
   // never swaps the current screen for "Warming up…" then pops the real one.
+  // Gated like the deck prefetcher: saveData / slow connections skip speculative
+  // warming. GamesHub's static dependency graph includes the spark deck chunk
+  // (TowerPull imports spark.json), so an unguarded preload would fetch a deck
+  // chunk before intent and break the offline-prefetch saveData contract.
   $effect(() => {
     const keys = ['browse', 'games', 'custom', 'privacy', 'record', 'seed', 'celebrate', 'private', 'shoot', 'wheel', 'closer'] as const;
-    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
-    const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
-      : window.setTimeout(() => keys.forEach((k) => void loadLazy(k)), 1200);
-    return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+    let cancelled = false;
+    let cancelIdle: (() => void) | null = null;
+    void prefetchGuardsAllow().then((allowed) => {
+      if (!allowed || cancelled) return;
+      const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
+      const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
+        : window.setTimeout(() => keys.forEach((k) => void loadLazy(k)), 1200);
+      cancelIdle = () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+    });
+    return () => { cancelled = true; cancelIdle?.(); };
   });
   $effect(() => { if (paused) void loadLazy('pause'); });
   // ---- games layer (2026-11-20) ----
@@ -1155,7 +1166,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            This one lives outside the chrome and actually shows. -->
       <button class="icon-btn stage-exit" onclick={goFullscreen} aria-label="Fullscreen">×</button>
     {/if}
-    <div class="topbar" inert={chromeHidden} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
+    <!-- The safeword gate's dialogFocus action mounts before the dock exists in this block, so
+         its inert pass never reaches these siblings. Bind them to the gate directly: the dock
+         and topbar must be inert while a level-7+ card is held (safeword-gate journey). -->
+    <div class="topbar" inert={chromeHidden || !!gateCardNow} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         <span class="tokens-lbl">Requests</span>
@@ -1195,24 +1209,24 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {#key card.id}
         <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; if (seconds % 10 === 0 || seconds === 0) persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => { const q = Math.round(p * 50) / 50; if (q !== swipeProgress) swipeProgress = q; }} />
       {/key}
-    </div>
-    {/if}
 
-    {#if retiredUndo}
-      <!-- S23 play-test defect 3: mis-tap recovery for the irreversible retire action. -->
-      <div class="undobar" data-testid="retire-undo" role="status">
+      {#if retiredUndo}
+        <!-- S23 play-test defect 3: mis-tap recovery for the irreversible retire action. -->
+        <div class="undobar" data-testid="retire-undo" role="status">
         <!-- UX-3 (audit 2026-11-10): echo the retired card's own words — in a dark room
              you can't tell whether you nuked the card you loved without its text. -->
         <span>Never showing “{retiredUndo?.text}” again.</span>
         <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
       </div>
     {/if}
-    {#if swipeUndo}
-      <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
-      <div class="undobar" data-testid="swipe-undo" role="status">
-        <span>{swipeUndo.label}.</span>
-        <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
-      </div>
+      {#if swipeUndo}
+        <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
+        <div class="undobar" data-testid="swipe-undo" role="status">
+          <span>{swipeUndo.label}.</span>
+          <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
+        </div>
+      {/if}
+    </div>
     {/if}
 
     <!-- The floating games fab is gone (UI audit 2026-12-10 #15): it sat ON the card's right edge,
@@ -1224,7 +1238,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
       <div class="sheet-scrim" data-dialog-exempt aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
     {/if}
-    <nav class="dock glass" data-testid="dock" inert={chromeHidden}>
+    <nav class="dock glass" data-testid="dock" inert={chromeHidden || !!gateCardNow}>
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}
@@ -1799,12 +1813,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real Undo button catches the mis-tap without demanding a decision. Kept >=48dp so the
      recovery control is not itself hard to hit in the dark. */
   .undobar {
-    /* Overlay above the dock, out of flow (flicker fix 2026-12-30): in-flow
-       shrank the card ~52px on every deal and expanded it 3s later, refitting
-       type twice per card. Absolute over the card's bottom edge instead —
-       transient, opaque, and the card geometry never moves. */
+    /* Card 10/10 pass: the undo snackbar rides the TOP of the card zone (a child of
+       .cardzone, 8px down), over the decorative plate/art crown — never over the
+       prompt sheet again. It used to sit 88px above the bottom edge and covered the
+       last line of a long prompt (measured 23px overlap on a 5-line prompt at 390x844).
+       Still absolute: the card geometry never moves (flicker.test pin). */
     position: absolute; left: 50%; transform: translateX(-50%);
-    bottom: calc(clamp(12px, 2.4vmin, 28px) + 76px);
+    top: 8px;
     z-index: 40;
     display: flex; align-items: center; gap: 12px;
     padding: 4px 6px 4px 16px; border-radius: var(--r-pill);
@@ -1813,6 +1828,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     max-width: min(92vw, 460px);
+  }
+  /* Two-panel desktop card (CardFace ≥1024x700): the sheet owns the right half, so the undo
+     pill rides the art panel (left half) instead of covering the sheet's meta row. */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .undobar { left: calc(50% - min(21.12vw, 235.2px)); }
   }
   .undobtn {
     flex: 0 0 auto; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill);

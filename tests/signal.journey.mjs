@@ -46,8 +46,10 @@ await page.getByTestId('signal-commit-psychic').click();
 check('committing a meaning hands over behind a veil', (await page.getByTestId('signal').getAttribute('data-phase')) === 'veil');
 check('the veil shows no dials', (await page.locator('[data-testid^="signal-dial-"]').count()) === 0);
 const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('ember:signal:run') || '{}')?.g?.draft);
+// neutralReadings() = mid of DIALS (heat 1..10 -> 6, pace 1..5 -> 3, closeness 1..7 -> 4).
+// fix300 #22 widened closeness to 1..7; this expectation hard-coded the old 1..5 mid (3).
 check('the saved draft behind the veil is neutral, not the meaning',
-  savedDraft && savedDraft.heat === 6 && savedDraft.pace === 3 && savedDraft.closeness === 3, savedDraft);
+  savedDraft && savedDraft.heat === 6 && savedDraft.pace === 3 && savedDraft.closeness === 4, savedDraft);
 
 await page.getByTestId('signal-pass').click();
 check('the guesser takes over', (await page.getByTestId('signal').getAttribute('data-phase')) === 'guess');

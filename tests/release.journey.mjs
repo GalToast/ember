@@ -124,7 +124,9 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await page.getByTestId('release-close').click(); // modal Close (star is inert while open)
   await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
   const night1 = await readNight(page);
-  check('gift flips holder to a', night1.release?.holder === 'a' && night1.release?.state === 'held', JSON.stringify(night1.release));
+  // fix300 #38: gifting sets state 'gifted' (and keeps the release spendable by
+  // its new holder) instead of a plain 'held' hand-off.
+  check('gift flips holder to a (state gifted)', night1.release?.holder === 'a' && night1.release?.state === 'gifted' && night1.release?.gifted === true, JSON.stringify(night1.release));
   await page.getByTestId('release').click();
   await waitTestId(page, 'release-pop');
   check('popover shows non-holder note', await page.getByTestId('release-pop').count() === 1 && /holds/.test(await page.getByTestId('release-pop').textContent() || ''), (await page.getByTestId('release-pop').textContent() || ''));
@@ -146,7 +148,7 @@ const waitRelease = (page, want, timeout = WAIT) =>
   let spent = false;
   for (let i = 0; i < 8 && !spent; i++) {
     const n = await readNight(page);
-    if (n.release?.holder === 'a' && n.turn === 'a' && n.release?.state === 'held') {
+    if (n.release?.holder === 'a' && n.turn === 'a' && n.release?.state !== 'spent' && !!n.release?.state) {
       if (await page.getByTestId('release').count()) {
         await page.getByTestId('release').click();
         await waitTestId(page, 'release-pop');

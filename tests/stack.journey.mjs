@@ -104,8 +104,12 @@ await page2.waitForFunction(() => !!window.__emberStackTestClock, null, { timeou
 const winState = await page2.evaluate(async () => {
   const api = window.__emberStackTestClock;
   const STARTS = [0, 30000, 60000];
-  const INTERVALS = [750, 577, 469];
   const COUNTS = [39, 51, 63];
+  // Overflow difficulty ramp: spacing ramps linearly within each act (STACK_ACTS).
+  const I_START = [840, 660, 494];
+  const I_END = [660, 494, 444];
+  const interval = (act, i) => I_START[act] + ((I_END[act] - I_START[act]) * Math.min(1, i / (COUNTS[act] - 1)));
+  const targetOf = (act, k) => { let t = STARTS[act]; for (let i = 0; i <= k; i++) t += interval(act, i); return t; };
   const GOAL = 90000;
   const click = (sel) => {
     const el = document.querySelector(sel);
@@ -139,7 +143,7 @@ const winState = await page2.evaluate(async () => {
       await Promise.resolve();
       continue;
     }
-    const target = STARTS[st.actIndex] + (st.beatIndex + 1) * INTERVALS[st.actIndex];
+    const target = targetOf(st.actIndex, st.beatIndex);
     if (target > st.t) api.advance(target - st.t);
     click('[data-testid="stack-tap-a"]');
     click('[data-testid="stack-tap-b"]');

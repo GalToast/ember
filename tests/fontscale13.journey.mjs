@@ -180,6 +180,13 @@ const box = (page, sel) => page.evaluate((s) => {
   await p2.waitForFunction(() => !!document.querySelector('[data-testid="card"]') || [...document.querySelectorAll('button')].some((b) => /resume/i.test(b.textContent || '')), null, { timeout: 10000 }).catch(() => {});
   const resume = p2.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
   if (await resume.count()) await resume.click();
+  // Resuming an adult-deck night asks for the 18+ confirmation first (resumeConsentPending):
+  // tick the consent chip and press Start when the resume tap alone did not open the card.
+  await p2.waitForTimeout(200);
+  if ((await p2.locator('[data-testid="card"]').count()) === 0 && (await p2.getByTestId('adult-consent').count()) > 0) {
+    await acceptAdultConsent(p2);
+    await p2.getByTestId('start').click();
+  }
   await p2.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
   await p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const baseGeo = await p2.evaluate(() => {

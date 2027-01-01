@@ -86,6 +86,17 @@
     if (!el) return;
     let dead = false;
     const over = (node: Element | null) => (node ? node.scrollHeight - node.clientHeight : 0);
+    // A speak panel that has reached its own max-height cap is designed to scroll ("Cap tighter
+    // and let it scroll; the fade applies when more content remains" — CardText.css). Shrinking
+    // the prompt cannot un-clip a capped panel, and counting that overflow dragged --fit to the
+    // 0.54 floor on short portrait (S23 Chrome 360x691: prompt measured 10.8px although the
+    // prompt alone fits at 1.0). Only uncapped speak overflow should shrink the prompt.
+    const speakOverflow = (node: Element | null) => {
+      const gap = over(node);
+      if (gap <= 0 || !node) return Math.max(0, gap);
+      const cap = parseFloat(getComputedStyle(node).maxHeight);
+      return Number.isFinite(cap) && node.getBoundingClientRect().height >= cap - 1.5 ? 0 : gap;
+    };
     const run = () => {
       if (dead || !cardEl) return;
       // Decision logic lives in lib/card-fit (unit-tested); this component
@@ -94,7 +105,7 @@
         cardEl!.style.setProperty('--fit', String(scale));
         return {
           textOver: over(cardEl!.querySelector('.textscroll')),
-          speakOver: over(cardEl!.querySelector('.speak')),
+          speakOver: speakOverflow(cardEl!.querySelector('.speak')),
           sheetOver: over(cardEl!.querySelector('.sheet')),
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
@@ -104,10 +115,21 @@
       if (prevFit !== String(k)) cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
     };
     run();
-    // fonts land after first paint; re-run so the fit reflects the real metrics
-    if (document.fonts && document.fonts.status !== 'loaded') {
-      document.fonts.ready.then(() => { if (!dead) run(); });
-    }
+    // Deal-in reveal (CardText): .text / .speak animate translateY(8px) for ~380ms. scrollHeight
+    // counts a transformed child's overflow, so every in-window measure saw a phantom 8px and
+    // over-shrank (measured 2026-12-31: timed+speak cards kept --fit 0.68-0.92 where 1.0 fits;
+    // the phantom was constant 8px across every scale). Re-measure when the reveal finishes
+    // (animationend bubbles from .text/.speak; infinite loops never fire it).
+    const onRevealEnd = () => { if (!dead) run(); };
+    el.addEventListener('animationend', onRevealEnd);
+    // Fonts land after first paint; re-run so the fit reflects the real metrics. The old
+    // `status !== 'loaded'` guard missed the face THIS card first requests (the status was
+    // already 'loaded' before the display face was asked for, so the promise was never
+    // attached and the card kept a fallback-font fit: measured 0.72-0.92 where 1.0 fits).
+    // Always attach ready (resolves at once when idle) AND re-run on each loadingdone.
+    const onFonts = () => { if (!dead) run(); };
+    document.fonts?.ready.then(onFonts);
+    document.fonts?.addEventListener?.('loadingdone', onFonts);
     // Art arriving swaps plate->art geometry without resizing the card:
     // refit against the staged-art floor instead of staying art-less-fit.
     const onArt = () => run();
@@ -128,7 +150,12 @@
       run();
     });
     ro.observe(el);
-    return () => { dead = true; window.removeEventListener('resize', run); window.removeEventListener('ember:art-ready', onArt); ro.disconnect(); };
+    // NOTE (2026-12-31): do NOT observe the sheet here. run() sets --fit, which resizes the
+    // sheet, so a sheet ResizeObserver that calls run() synchronously inside its own callback
+    // fires "ResizeObserver loop completed with undelivered notifications" — the S23 app's
+    // global error handler caught that as a fatal crash on the first card ("Something broke
+    // mid-night"). The reveal animationend + fonts re-runs above cover the late-settle case.
+    return () => { dead = true; window.removeEventListener('resize', run); window.removeEventListener('ember:art-ready', onArt); el.removeEventListener('animationend', onRevealEnd); document.fonts?.removeEventListener?.('loadingdone', onFonts); ro.disconnect(); };
   });
 
   const sizeClass = $derived.by(() => {
@@ -460,27 +487,41 @@
     if (isBomb) haptics.bomb();
   });
 
-  const ringStyle = $derived(
-    total > 0
-      ? /* device-walk 2026-12-25: the fill used currentColor, and the timer's TEXT color is a
-           desaturated ember-soft/ink-dim mix = a pale tan slab that read as a frozen loading bar.
-           Fill is now ember; the digits keep their scrim + color for legibility on any art. */
-          `background: linear-gradient(to right, var(--ember) ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
-      : '',
-  );
+  // Card 10/10 pass: the timer is ONE form everywhere — the top row of the sheet: a hairline
+  // progress rule with the countdown right-aligned above it. The old inline "always a pill"
+  // style (true ? ... : ringStyle) floated a dark capsule over the art frame/card corner, and
+  // the staged-art CSS override was dead against it. `--p` feeds the ::after progress rule.
+  const timerPct = $derived(total > 0 ? `${Math.min(100, Math.max(0, (remaining / Math.max(total, 1)) * 100)).toFixed(1)}%` : '100%');
   /**
-   * Text-heavy cards (sm/xs) get a compact timer. The ring is 112px of decoration on a 618px card;
-   * taking it back is what lets a long prompt FIT instead of scrolling behind a dimming fade. The
-   * number is the information, the ring is not - so an inline style is used here because ringStyle
-   * above is inline and would otherwise win over a class.
+   * Text-heavy cards keep the `texty` class (fit/height budget pins read it); the compact timer
+   * form is now the same sheet row for every card, so no separate pill style is needed.
    */
   const texty = $derived(sizeClass === 'sm' || sizeClass === 'xs' || (shown.speak && (shown.timebox ?? 0) > 0));
-  const timerStyle = $derived(
-    true
-      ? 'background: rgba(18,11,13,0.88); color: #ffe1a4; border: 1px solid rgba(255,179,92,0.55); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 999px;'
-      : ringStyle,
-  );
+
+  // Play-only countdown row handed to CardFace, which renders it as the sheet's top line.
+  const timerBar = $derived.by(() => {
+    if (total <= 0) return null;
+    const left = remaining;
+    const label = left === 0 ? 'time up' : `${left} seconds left`;
+    const mm = Math.floor(left / 60);
+    const ss = String(left % 60).padStart(2, '0');
+    return { left, label, mm, ss };
+  });
 </script>
+
+{#snippet timerRow()}
+  {#if timerBar}
+    <div class="timer" role="timer" aria-label={timerBar.label} class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style="--p:{timerPct}">
+      <div class="timer-inner">
+        {#if remaining === 0}
+          <span>take your time anyway</span>
+        {:else}
+          <span class="timer-lbl">time left</span>{timerBar.mm}:{timerBar.ss}
+        {/if}
+      </div>
+    </div>
+  {/if}
+{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -513,6 +554,7 @@
     {hideBadge}
     {landing}
     {award}
+    timer={timerRow}
   />
 
   <!-- Bend light: specular crease + leading highlight / trailing shade,
@@ -522,18 +564,6 @@
 
   {#if safeword && shown.level >= 7}
     <div class="safeword">safe word <strong>{safeword}</strong></div>
-  {/if}
-
-  {#if total > 0}
-    <div class="timer" role="timer" aria-label={remaining === 0 ? 'time up' : `${remaining} seconds left`} class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style={timerStyle}>
-      <div class="timer-inner">
-        {#if remaining === 0}
-          <span>take your time anyway</span>
-        {:else}
-          <span class="timer-lbl">time left</span>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-        {/if}
-      </div>
-    </div>
   {/if}
 
 </div>
@@ -723,12 +753,12 @@
      band, tighter padding/gaps. The prompt keeps the freed height. */
   @media (max-height: 700px) and (orientation: portrait) {
     .card { padding: 6px 10px; gap: 3px; }
-    .card :global(.speak) { max-height: 64px; }
+    /* Art stays on short portrait (Fred 2026-12-31: "where's our art on the cards???" — the
+       64px speak cap was removed and a hiding rule for .band/.art-treatment/.decksk deleted:
+       S23 Chrome 360x691 showed a bare text plate, and the capped speak panel had dragged
+       --fit to the 0.54 floor with 10.8px prompt type). The sheet floats over the bleed art
+       again like every other phone size. */
     .card :global(header.meta) { padding-bottom: 2px; }
-    /* Short-screen layout: the prompt is the product. Drop the motif/art band and closed-deck
-       stamp entirely (they cost 48-72px + a gap), as proposed in pi-main's card audit addendum 2
-       (2026-12-23); the badge stays in flow so it never covers the meta row. */
-    .card :global(.band), .card :global(.art-treatment), .card :global(.decksk) { display: none !important; }
     /* At font_scale 1.3 the meta row (CHALLENGE + Heat 6 of 10 + dots) is wider than a
        218px card; nowrap clipped both ends ("HALLENGE"). Let it wrap and center instead. */
     .card :global(header.meta) { flex-wrap: wrap; justify-content: center; row-gap: 2px; column-gap: 8px; padding-bottom: 4px; }
@@ -740,7 +770,8 @@
      the display face never read like print. Widen the card AND raise the type caps:
      the card is the product, let it breathe. Pure CSS, no new DOM. */
   @media (min-width: 1024px) and (min-height: 700px) {
-    .card { width: min(88vw, 880px); }
+    /* Card 10/10 pass: wide two-panel card (art left / sheet right, see CardFace) */
+    .card { width: min(88vw, 980px); }
   }
 
   .safeword {
@@ -757,51 +788,28 @@
   }
 
   .timer {
-    /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
-       reading as a clock object competing with the prompt. It is now a slim full-width
-       hairline progress bar: the fill drains left→right, the number sits at the right
-       end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
-       The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
+    /* Card 10/10 pass: ONE timer form everywhere — the top row of the sheet plate. The countdown
+       sits right-aligned above a 2px hairline progress rule whose ember fill drains left→right
+       (--p from the component). No floating pill over the art frame, no absolute corner chip, no
+       duplicate staged-art override. Height stays <= 30px (card-fit phase-2 pin) and width is
+       the full sheet column (>= 72% of the card on phones). Desaturated text keeps the timer
+       secondary to the prompt (card-fit sat <= 0.45). */
+    position: relative;
     width: 100%;
-    border-radius: 2px;
     display: flex; align-items: center; justify-content: flex-end;
-    /* Stamped ink hairline, desaturated (card-fit sat <= 0.45): no glowing orange capsule. */
     color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
-    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border: 0;
     text-shadow: none;
-    padding: 3px 12px;
-    flex: 0 1 auto;
+    padding: 0 2px 6px;
+    flex: none;
     min-height: 0;
   }
-  /* Whole-app re-grade 2026-12-26: Option 3 (full-bleed art + floating glass sheet) made
-     CardFace absolute, leaving the static .timer as the only in-flow child at the top of the
-     card — its orange hairline cut through the deck eyebrow and crowded the art heat pips.
-     On staged-art cards place the countdown as a compact dark pill to the RIGHT of the pips,
-     on the same row (pips end ~200px at 390, pill starts ~230px). Art-less cards keep the
-     full-width hairline contract pinned by card-fit.journey.mjs. */
-  .card:has(:global([data-art="staged"])) .timer {
-    position: absolute;
-    /* Above .art-treatment (position:relative + cream background) - P1-2 timer visibility. */
-    z-index: 5;
-    top: clamp(52px, 7.2vmin, 62px);
-    right: clamp(20px, 3.8vmin, 32px);
-    width: auto;
-    padding: 3px 10px;
-    /* Ivory letterpress countdown on the dark stock (all decks dark warm since
-       grade 2026-12-31; the old dark-ink-on-cream bone variant is gone):
-       no floating pill, no box, no glow — a hairline rule and numerals. */
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, #d4a45a 48%, transparent);
-    border-radius: 0;
-    box-shadow: none;
-    /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
-    background: transparent !important;
-    color: #f7e5c8;
-    text-shadow: 0 1px 3px rgba(0,0,0,.85);
-    font-family: var(--font-display);
-    font-variant: small-caps;
-    letter-spacing: 0.08em;
+  .timer::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 2px; border-radius: 2px;
+    background: linear-gradient(to right, var(--ember) var(--p, 100%), rgba(212, 164, 90, 0.22) var(--p, 100%));
   }
+  .timer.done::after { background: rgba(212, 164, 90, 0.22); }
   .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }

@@ -222,7 +222,10 @@ async function main() {
     const game = await readFile(path.join(ROOT, 'src/lib/game.svelte.ts'), 'utf8');
     ok('draw memoizes deckWeight per deck', game.includes('deckWeights.get(cardDeckId)'));
     const celeb = await readFile(path.join(ROOT, 'src/components/Celebration.svelte'), 'utf8');
-    ok('seed free-text boundary rendered at finale', celeb.includes('seed-boundary-note') && celeb.includes('s.boundary'));
+    // Privacy contract (seeds.journey): boundaries are honoured but never quoted — the
+    // free-text note is private, so the finale renders only the neutral honoured line.
+    ok('seed free-text boundary never quoted at finale (honoured line only)',
+      !celeb.includes('seed-boundary-note') && !celeb.includes('in their words:') && celeb.includes('seed-boundary-honoured'));
     const life = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
     const gateEnd = life.slice(life.indexOf('function gateEnd'), life.indexOf('function privateDone'));
     ok('gate-abandon clears stale Resume', gateEnd.includes('host.resumeAvailable = null'));

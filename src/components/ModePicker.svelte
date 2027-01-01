@@ -55,10 +55,19 @@
   function scrollModes() { if (strip) strip.scrollBy({ left: Math.round(strip.clientWidth * 0.8), behavior: reducedMotion() ? 'auto' : 'smooth' }); }
   // Overflow UI: a returning user's selected vibe (e.g. Extreme/Mindfuck)
   // sat off-strip with no cue it was chosen. Bring it into view on mount,
-  // instantly (never a smooth glide, reduced-motion or not).
+  // instantly (never a smooth glide, reduced-motion or not). Only scroll
+  // when the pick is actually outside the visible strip: scrolling an
+  // already-visible Mixup to the left edge hid Chill and pulled Inferno
+  // into the first frame (vibe-strip journey: first frame = 4 vibes +
+  // the More cue, tile 5 unsliced).
   $effect(() => {
     const el = strip?.querySelector<HTMLElement>('.mode.on');
-    if (el && strip) strip.scrollLeft = Math.max(0, el.offsetLeft - 2);
+    if (!el || !strip) return;
+    const left = el.offsetLeft;
+    const right = left + el.offsetWidth;
+    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = Math.max(0, left - 2);
+    }
   });
 </script>
 
@@ -366,11 +375,15 @@
     .vibe-more small { font-size: 10px; white-space: normal; }
   }
   @media (max-width: 340px) {
+    /* 320px: first frame stays four vibes + the More cue (vibe-strip journey pins
+       All Cards fully in frame and Inferno unsliced). font-scale 1.3 labels were
+       overflowing their ~50px tiles (fontscale13-small journey), so let a long
+       name wrap inside its tile instead of re-ordering the strip. */
     .modes > .mode:nth-child(n), .modes > .vibe-more { order: 0; }
     .modes > .mode { flex: 0 0 calc((100% - 24px - 64px) / 4); padding-inline: 1px; }
-    .modes > .mode .m-name { font-size: 12px; }
+    .modes > .mode .m-name { font-size: 12px; white-space: normal; overflow-wrap: anywhere; line-height: 1.12; }
     .vibe-more { flex: 0 0 64px; }
-    .vibe-more span { font-size: 11px; }
+    .vibe-more span { font-size: 11px; white-space: normal; }
     .vibe-more small { font-size: 9px; }
   }
 </style>

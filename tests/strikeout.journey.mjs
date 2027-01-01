@@ -34,15 +34,18 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
 
-  // Default Mixup pool is spark+closer only (Slow Burn is adult-gated out of
-  // the preselection, fix200 #1) and untagged -> no strike-out block by default.
+  // Default Mixup pool (Spark · Closer, adult decks gated out of the preselection) now carries
+  // tagged Spark cards, so the strike-out block exists — but it stays inside the collapsed
+  // Safety rails (zero closed-state height, hidden until opened).
   await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the default pool renders settled after splash
-  check('no strike-out block for default non-adult Mixup pool', (await page.getByTestId('strikeout').count()) === 0);
+  check('strike-out block stays hidden in closed Safety rails for default pool',
+    (await page.getByTestId('strikeout').isVisible()) === false && (await page.locator('.rails-d').evaluate((d) => d.open)) === false);
 
-  // Chill vibe (spark + closer) is untagged -> no strike-out block.
+  // Chill vibe: the block stays hidden while the rails stay closed. (Closed <details> keeps its
+  // children in the DOM with boxes, so visibility - not count/offsetParent - is the signal.)
   await page.getByTestId('mode-chill').click();
-  await page.waitForFunction(() => !document.querySelector('[data-testid="strikeout"]'), null, { timeout: 5000 });
-  check('no strike-out block for untagged pool', (await page.getByTestId('strikeout').count()) === 0);
+  await page.waitForFunction(() => document.querySelector('[data-testid="mode-chill"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+  check('strike-out block stays hidden for the chill pool', (await page.getByTestId('strikeout').isVisible()) === false);
 
   // Extreme vibe: pool carries tags -> chips render.
   await page.getByTestId('mode-extreme').click();

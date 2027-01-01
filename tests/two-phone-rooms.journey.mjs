@@ -81,17 +81,23 @@ check('phone B is in the same Round 1, ranking',
   (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'rank' && (await B.getByTestId('trade-room').getAttribute('data-round')) === '0', { phase: await B.getByTestId('trade-room').getAttribute('data-phase') });
 
 // ---- play three rounds to the end state -----------------------------------------------------
-// Both phones rank the same eight prompts in the same order (the default), pick the same top prompt,
-// and both publish — which is an agreed round worth 8 points, so the 3-round run banks 24 and both
-// phones reach the goal (16) and say so. No prompt is re-ordered, so the run is deterministic.
+// Anti-convention (trade-room.ts): a ranking equal to the dealt order — or one swap from it — is
+// priced down 3 (max 5/round → 15 < goal 16), so both phones rank for real: move the third prompt
+// to the top (2 swaps → full 8 points when agreed), same order on both phones, and pick it. The
+// 3-round run then banks 24 and both phones reach the goal (16) and say so.
 for (let round = 0; round < 3; round++) {
-  // A ranks; B is expected to rank independently. The two rank-done clicks are parallel in the
-  // protocol - they never gate each other's screens, so there is no hand-off to wait for.
-  const top = ((await A.locator('[data-testid^="trade-room-up-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('trade-room-up-', '')))) || [])[0];
-  check(`round ${round + 1}: A has an order to rank (${top})`, Boolean(top), top);
-  await A.getByTestId('trade-room-rank-done').click();
+  // The two rank-done clicks are parallel in the protocol - they never gate each other's screens,
+  // so there is no hand-off to wait for.
+  const ids = await A.locator('[data-testid^="trade-room-up-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('trade-room-up-', '')));
+  const top = ids[2];
+  check(`round ${round + 1}: the deal has an order to rank (${top})`, Boolean(top), top);
+  for (const page of [A, B]) {
+    await page.getByTestId(`trade-room-up-${top}`).click();
+    await page.getByTestId(`trade-room-up-${top}`).click();
+    await page.waitForFunction((id) => document.querySelector('[data-testid^="trade-room-up-"]')?.getAttribute('data-testid') === `trade-room-up-${id}`, top, { timeout: 5000 });
+    await page.getByTestId('trade-room-rank-done').click();
+  }
   await waitPhase(A, 'pick', round);
-  await B.getByTestId('trade-room-rank-done').click();
   await waitPhase(B, 'pick', round);
 
   // Both pick the same top prompt (agreed round). The two picks do not sequence through

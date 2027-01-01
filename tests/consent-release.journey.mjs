@@ -202,7 +202,10 @@ const timedCard = [{
   const stillPaused = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer does not decrement while paused', pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
   await page.getByTestId('pause-resume').click();
-  await page.waitForFunction((p) => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining < p, pausedAt, { timeout: 8000 }).catch(() => {});
+  // The flicker fix (c2aecf4) persists the countdown only every 10s (seconds % 10 === 0),
+  // so the first persisted tick after resume from 120 lands at 110 ~10s later — 8s was
+  // shorter than the persist cadence. The on-screen timer still ticks every second.
+  await page.waitForFunction((p) => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining < p, pausedAt, { timeout: 15000 }).catch(() => {});
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
   await page.reload({ waitUntil: 'networkidle' });

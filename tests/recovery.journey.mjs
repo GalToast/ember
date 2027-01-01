@@ -41,6 +41,7 @@ check('app booted before error', (await page.getByTestId('recovery-screen').coun
 await page.evaluate(() => {
   localStorage.setItem('ember.night', JSON.stringify({ cardId: 'spark-001', sentinel: 'recovery-test' }));
   localStorage.setItem('ember.recovery.sentinel', 'keep-me');
+  localStorage.setItem('ember.seeds', '[]');
 });
 
 await triggerError();
@@ -61,7 +62,10 @@ const dlPath = await download.path();
 let exported = null;
 try { exported = JSON.parse(readFileSync(dlPath, 'utf8')); } catch { /* checked below */ }
 check('export is valid JSON with local data', !!exported && exported.app === 'ember' && !!exported.localStorage);
-check('export includes ember.night + sentinel', /recovery-test/.test(exported?.localStorage?.['ember.night'] || '') && exported?.localStorage?.['ember.recovery.sentinel'] === 'keep-me');
+// fix300 #44: the recovery export carries only keys Privacy import accepts (so the file
+// re-imports); allowlisted keys ride along, the non-allowlisted sentinel is dropped.
+check('export includes ember.night + importable keys', /recovery-test/.test(exported?.localStorage?.['ember.night'] || '') && exported?.localStorage?.['ember.seeds'] === '[]');
+check('export drops non-importable sentinel', !!exported?.localStorage && !('ember.recovery.sentinel' in exported.localStorage));
 check('export status is announced', /saved ember-recovery-data\.json/i.test((await page.getByTestId('recovery-status').textContent().catch(() => '')) || ''));
 
 // Reload: page reloads and the app mounts clean (recovery is in-memory only).

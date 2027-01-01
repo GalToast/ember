@@ -98,7 +98,8 @@ function check(name, cond, detail = '') {
   // Vibe tiles fully visible
   const vibeTilesA = pageA.locator('[data-testid^="mode-"]');
   const vibeCountA = await vibeTilesA.count();
-  check('(a) exactly 6 vibe tiles in DOM', vibeCountA === 6, `count=${vibeCountA}`);
+  // 7 since 2026-12-31 (bbc9d7a): All Cards joined the vibe row as the seventh tile.
+  check('(a) exactly 7 vibe tiles in DOM', vibeCountA === 7, `count=${vibeCountA}`);
   for (let i = 0; i < vibeCountA; i++) {
     const b = await vibeTilesA.nth(i).boundingBox();
     check(`(a) vibe tile ${i} in vertical bounds`, !!b && b.y >= 0 && b.y + b.height <= 568,

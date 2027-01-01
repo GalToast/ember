@@ -36,19 +36,33 @@ function check(name, cond, detail = '') {
     }, [testid, prev], { timeout: ms }).catch(() => {});
   };
   // Consent is session-scoped and its gate renders asynchronously after the deck
-  // chunk lands. Wait for EITHER the consent gate OR the controls nav, then
-  // re-affirm mutual consent if the gate is shown before asserting controls.
+  // chunk lands. Wait for the gate OR a settled, ungated card, then re-affirm
+  // mutual consent if the gate is shown before asserting controls.
+  // Poll instead of a one-shot race: after a reload Browse mounts on the default
+  // spark deck, then the retire-review effect jumps to the retired card's deck
+  // when its chunk lands. If that deck is 18+ the gate re-appears and the
+  // controls disable — a one-shot race resolved on the transient spark card and
+  // left the Restore button disabled (browse journey, 2026-12-31).
   const settleAdultConsent = async (ms = 10000) => {
     const gate = page.getByTestId('browse-adult-confirm');
     const controls = page.getByTestId('browse-controls');
-    // Controls render (disabled) even behind the gate, so racing them resolves
-    // before the gate appears. Wait for gate-or-card, then confirm if gated.
-    await Promise.race([
-      gate.waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
-      page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
-    ]);
-    if (await gate.isVisible().catch(() => false)) await gate.click();
-    await controls.waitFor({ state: 'visible', timeout: ms });
+    const deadline = Date.now() + ms;
+    let lastChip = null;
+    let stableSince = Date.now();
+    while (Date.now() < deadline) {
+      if (await gate.isVisible().catch(() => false)) {
+        await gate.click().catch(() => {});
+        await page.waitForTimeout(150);
+        lastChip = null;
+        continue;
+      }
+      const chip = await page.locator('.dchip.on').textContent().catch(() => null);
+      if (chip !== lastChip) { lastChip = chip; stableSince = Date.now(); }
+      const cardOk = await page.getByTestId('browse-card').isVisible().catch(() => false);
+      const nextOk = await controls.locator('button', { hasText: 'Next' }).isEnabled().catch(() => false);
+      if (cardOk && nextOk && chip && Date.now() - stableSince >= 800) return;
+      await page.waitForTimeout(100);
+    }
   };
   const waitRetiredCount = async (want, ms = 8000) => {
     await page.waitForFunction((w) => {

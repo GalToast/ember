@@ -26,17 +26,16 @@ const check = (name, ok, detail) => {
 async function openPhone(label) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  // Loaded CI root cause (#479): startTower() uses Date.now() and endHold() uses
-  // Math.random() for seed/roll/tremble, so a 600ms hold randomly collapses on
-  // some runs. Pin a deterministic PRNG in the test context only — no app hook,
-  // same gameplay, replayable seed/roll across phones.
+  // Constant HIGH client roll (2026-12-31): the rooms STORE stamps the authoritative
+  // collapse roll (validate.ts store authority — it never takes the client's roll), so
+  // this only keeps the optimistic local append from flashing a collapse while the
+  // send/refresh round trip is in flight. The real outcome is handled by safePull().
   await page.addInitScript(() => {
-    let a = 0x9e3779b9 >>> 0;
-    Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    Math.random = () => 0.97;
   });
   await page.addInitScript((who) => {
-    // Distinct QA identity per phone: a shared Math.random seed would otherwise
-    // make both contexts generate the same room identity and B's join 409s.
+    // Distinct QA identity per phone (a shared random source would otherwise
+    // make both contexts generate the same room identity and B's join 409s).
     localStorage.setItem('ember.identity.v1', JSON.stringify({ id: 'qa-tower-' + who, name: who, rooms: [] }));
   }, label);
   page.on('pageerror', (e) => console.log('  pageerror:', e.message)); page.on('console', (m) => { if (m.type()==='error') console.log('  console:', m.text().slice(0,160)); });
@@ -85,6 +84,36 @@ async function waitTurn(page, substr) {
   );
 }
 
+// Pick the safest pullable block: the highest legal layer (lowest depth risk), low heat first.
+async function selectForPull(page, faceCheckLabel) {
+  const low = page.locator('.tower-async .block.legal.h-low');
+  const pool = (await low.count()) > 0 ? low : page.locator('.tower-async .block.legal');
+  await pool.last().click();
+  await page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  if (faceCheckLabel) check(faceCheckLabel, ((await page.locator('.tower-async .face-text').textContent()) || '').trim().length > 20);
+}
+
+// The ROOM STORE stamps the collapse roll (validate.ts store authority — Math.random on the
+// store process, never the phone's), so no client-side PRNG can pin the outcome (this was the
+// #479 flake: the old seeded PRNG only pinned the phone roll and ~15% of pulls collapsed).
+// A collapse is a legal outcome here: press "Back to the tower" (restacks every block) and
+// pull again — the turn stays with the puller after a collapse (pull() does not flip turn).
+async function safePull(page) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await holdPull(page);
+    await page.waitForTimeout(600); // KEPT ON PURPOSE: let the room send + refresh (store-stamped outcome) land
+    const fell = (await page.locator('.tower-async .fall-pile').count()) > 0 || /It fell/.test(await turnOf(page));
+    if (!fell) return true;
+    await page.getByRole('button', { name: /Back to the tower/ }).click();
+    await page.waitForFunction(() => {
+      const t = document.querySelector('.tower-async .turn-line')?.textContent || '';
+      return !/It fell/.test(t) && !document.querySelector('.tower-async .fall-pile');
+    }, null, { timeout: 20000 });
+    await selectForPull(page);
+  }
+  return false;
+}
+
 // ---- phone A: create tower-async room, start tower, pull -------------------
 const A = await openPhone('A');
 await bootToHub(A.page);
@@ -107,10 +136,8 @@ await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 20000 
 await A.page.getByRole('button', { name: /Start the tower/ }).click();
 await A.page.locator('.tower-async .block.legal').first().waitFor({ state: 'visible', timeout: 25000 }).catch(() => {});
 check('A: init sent, your move', (await turnOf(A.page)).includes('Your move'), await turnOf(A.page));
-await A.page.locator('.tower-async .block.legal').first().click();
-await A.page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-check('A: face panel shows prompt', ((await A.page.locator('.tower-async .face-text').textContent()) || '').trim().length > 20);
-await holdPull(A.page);
+await selectForPull(A.page, 'A: face panel shows prompt');
+await safePull(A.page);
 await waitTurn(A.page, 'Waiting for').catch(() => {});
 const aAfter = await turnOf(A.page);
 check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
@@ -132,9 +159,8 @@ check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-a
 await waitTurn(B.page, 'Your move').catch(() => {});
 const bTurn = await turnOf(B.page);
 check('B: replay shows A already pulled — your move', bTurn.includes('Your move'), bTurn);
-await B.page.locator('.tower-async .block.legal').first().click();
-await B.page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-await holdPull(B.page);
+await selectForPull(B.page);
+await safePull(B.page);
 await waitTurn(B.page, 'Waiting for').catch(() => {});
 const bAfter = await turnOf(B.page);
 check('B: pull sent back, waiting on A', bAfter.includes('Waiting for'), bAfter);

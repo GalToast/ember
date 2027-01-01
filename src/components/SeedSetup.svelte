@@ -120,7 +120,7 @@
           {/each}
         </span>
         <label class="field">
-          <span class="dim small">Anything else, in your words — a note for the end of the night. Words alone can't filter cards, so tap a tag above for anything that must stay off the table.</span>
+          <span class="dim small">Anything else, in your words — a private note that is never read out at the end. Words alone can't filter cards, so tap a tag above for anything that must stay off the table.</span>
           <input
             bind:value={boundary}
             maxlength="180"

@@ -124,7 +124,9 @@ await page.waitForFunction(() => { try { const k = JSON.parse(localStorage.getIt
   // warm landing comes first (peak-end), then the anchor closing ritual, then celebration
   await finishToCelebration(page);
   const finStats = (await page.getByTestId('finale-recap-stats').textContent()) || '';
-  check('finale shows the recap stats', /3 cards\b/.test(finStats), finStats.slice(0, 60));
+  // 3 played + the warm-landing card: endNight() deals the landing as a real card and counts
+  // it (#71 — landing keeps a dealt card's bookkeeping so the finale does not under-count).
+  check('finale shows the recap stats', /4 cards\b/.test(finStats), finStats.slice(0, 60));
   check('finale stats never say NaN', !/NaN/.test(finStats));
   check('finale shows the chosen keeper', (await page.getByTestId('finale-keeper').count()) === 1, firstChipText.slice(0, 30));
   check('finale keeper names a card, not a raw id', /[a-z]/i.test((await page.getByTestId('finale-keeper').textContent()) || ''));

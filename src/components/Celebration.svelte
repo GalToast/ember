@@ -216,12 +216,6 @@
             {:else}
               <span class="s-when dim">never came up</span>
             {/if}
-            <!-- Overflow: the free-text boundary was collected as "a note
-                 for the end of the night" and then never rendered anywhere.
-                 The reveal names the author, so their note belongs here. -->
-            {#if s.boundary}
-              <span class="s-when dim" data-testid="seed-boundary-note">off the table, in their words: “{s.boundary}”</span>
-            {/if}
           </div>
         {/each}
         {#if seeds.some((s) => s.boundaryTags?.length)}

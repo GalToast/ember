@@ -91,20 +91,24 @@ async function beginNight(page) {
     await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   }
   const finish = page.getByTestId('finish');
-  if (await finish.count()) check('warm landing card is dealt before the finale', true);
+  const landing = (await finish.count()) > 0;
+  if (landing) check('warm landing card is dealt before the finale', true);
   await finishToCelebration(page).catch(() => {});
   check('finale renders', (await page.getByTestId('celebration').count()) === 1);
 
+  // #71: endNight() deals the warm-landing card as a real card and counts it, so the finale
+  // reports the 3 played cards + the landing card. The .stat line is CSS-uppercased.
+  const expected = dealt + (landing ? 1 : 0);
   const finale = (await page.getByTestId('celebration').innerText()).replace(/\s+/g, ' ');
   check(
-    `finale reports the ${dealt} cards actually dealt`,
-    new RegExp(`\\b${dealt} cards tonight`).test(finale),
+    `finale reports the ${expected} cards actually dealt`,
+    new RegExp(`\\b${expected} cards tonight`, 'i').test(finale),
     finale.slice(0, 120),
   );
   check(
     'finale reports night #1, not night #0',
-    /night #1 of yours/.test(finale),
-    (finale.match(/night #\d+ of yours/) || ['(none)'])[0],
+    /night #1 of yours/i.test(finale),
+    (finale.match(/night #\d+ of yours/i) || ['(none)'])[0],
   );
 
   const savedNights = await page.evaluate(() => {

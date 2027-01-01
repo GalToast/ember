@@ -21,10 +21,14 @@ const draw = async (sel, dy = 0) => {
   const box = await page.locator(sel).boundingBox();
   const x0 = box.x + box.width * 0.15;
   const y0 = box.y + box.height * (0.4 + dy);
+  // Wave amplitude scales with the canvas: a fixed 12px bend sits on the
+  // MIN_STROKE_DEVIATION (0.045) edge and can read as "too small or too
+  // straight" when the layout height differs. 12% of the height always bends.
+  const amp = box.height * 0.12;
   await page.mouse.move(x0, y0);
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x0 + (box.width * 0.7 * i) / 12, y0 + Math.sin(i / 2) * 12);
+    await page.mouse.move(x0 + (box.width * 0.7 * i) / 12, y0 + Math.sin(i / 2) * amp);
   }
   await page.mouse.up();
 };
@@ -76,14 +80,17 @@ check('shape 1 verdict', /close/i.test(v1), v1);
 check('shape 1 line carries a number', /\d/.test((await page.getByTestId('blind-draw-line').textContent()) || ''));
 
 // ---- shape 2 ----
+// Each shape is drawn in its own y-band: the repeat-shape guard rejects a
+// shape that matches one already shown this run, so identical strokes for
+// shapes 2 and 3 would (correctly) keep Done disabled.
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 2 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0.22);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 2 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();
 check('shape 2 moves to copy', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0.22);
 await page.getByTestId('blind-draw-done-copy').click();
 check('shape 2 moves to judge', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'judge');
 await page.getByTestId('blind-draw-band-close').click();
@@ -95,12 +102,12 @@ check('shape 2 line carries a number', /\d/.test((await page.getByTestId('blind-
 // ---- shape 3 ----
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 3 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', -0.22);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 3 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();
 check('shape 3 moves to copy', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', -0.22);
 await page.getByTestId('blind-draw-done-copy').click();
 check('shape 3 moves to judge', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'judge');
 await page.getByTestId('blind-draw-band-close').click();
