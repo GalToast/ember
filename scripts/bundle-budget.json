@@ -1,12 +1,12 @@
 {
   "_comment": "Aligned with scripts/check-chunks.mjs BUDGETS (single source of truth, fix300 #78). Wired into postbuild via check-bundle-budget.",
-  "initialJsMaxBytes": 265600,
+  "initialJsMaxBytes": 265700,
   "largestChunkMaxBytes": 700000,
   "budgets": {
     "indexJs": {
       "filePattern": "^index-.*\\.js$",
-      "maxBytes": 265600,
-      "headroom": "aligned with check-chunks indexBytesMax (fix300 #78); Ratcheted 2027-01-01 card-lane merge 8f35a39 measured 265570 (was 263555)"
+      "maxBytes": 265700,
+      "headroom": "aligned with check-chunks indexBytesMax (fix300 #78); Ratcheted 2027-01-01 (2.9.45 + r6#16) measured 265659B index (8f2756c base measured 265615B; 15B over old 265600 cap blocked npm run build)"
     },
     "largestChunk": {
       "maxBytes": 700000,

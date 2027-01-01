@@ -4,6 +4,8 @@
   import type { Seed } from '../lib/seeds';
   import { buildFinaleLines, shareRecapPng } from '../lib/record/recap';
   import { bumpComprehension } from '../lib/instrument/session-counters';
+  import { MODES } from '../lib/game.svelte';
+  const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id;
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
     cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
@@ -261,7 +263,7 @@
       <div class="history">
         <div class="h-label dim">your nights</div>
         {#each recent as n, i (n.date + n.mode + i)}
-          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
+          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
         {/each}
       </div>
     {/if}

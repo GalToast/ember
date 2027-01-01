@@ -142,8 +142,8 @@ const timedCard = [{
   const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
   await page.waitForFunction(() => /600 cards in tonight's decks/.test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), null, { timeout: 10000 }); // lazy decks settle (slice B) — same race e31ca27 fixed for the next check down
   check('eligible count is visible', /600 cards in tonight's decks/.test(await counter()));
-  await page.waitForFunction((n) => new RegExp(`${n} total`).test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), LIBRARY_TOTAL, { timeout: 10000 }); // lazy decks settle (slice B)
-  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} total`).test(await counter()));
+  await page.waitForFunction((n) => new RegExp(`${n} total`).test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), LIBRARY_TOTAL.toLocaleString('en-US'), { timeout: 10000 }); // lazy decks settle (slice B)
+  check(`library total matches the decks on disk (${LIBRARY_TOTAL.toLocaleString('en-US')})`, new RegExp(`${LIBRARY_TOTAL.toLocaleString('en-US')} total`).test(await counter()));
   check('adult decks require consent', await page.getByTestId('start').isDisabled());
   check('disabled reason explains consent', /consent|18\+/i.test(await page.getByTestId('start-reason').textContent() || ''));
   await page.getByTestId('adult-consent').check();

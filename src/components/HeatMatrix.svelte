@@ -236,7 +236,7 @@
 {:else}
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{pool.count}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    <b>{pool.count}</b> cards in tonight's decks · {(libraryTotal ?? model.total).toLocaleString('en-US')} total
     {#if pool.recipe}<span class="dim" data-testid="count-recipe">{pool.recipe}</span>{/if}
   </p>
 
