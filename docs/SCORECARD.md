@@ -58,7 +58,7 @@ ember-filled bead), organic card stock (fibre + soft-grain + mottling; regular r
 removed), `.sheet` inner foil rule DELETED + pressed rim, SAY THIS printed marginalia slip,
 embossed art frame, hero engraving fills the stage dead band, tabletop = fibre 192px +
 soft-grain 640px + felt 256px cloth with warm lamp pool and deep edge shade, stage close =
-crimson bookmark ribbon tab, CSS cap 259,300 -> 263,400 (measured 262,273B).
+crimson bookmark ribbon tab, CSS cap 259,300 -> 263,400 (measured 262,116B).
 
 Calibrated scorecard (unmodified 360x780@2x stage capture, probe-verified Gemini lanes):
 
