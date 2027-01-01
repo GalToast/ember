@@ -204,7 +204,9 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
   }
-  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
+  /* r6#5: 24px fade still sliced "After Dark" mid-glyph at 390px; 56px lets the
+     overflowing chip dissolve into a deliberate "more decks this way" cue. */
+  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 56px), transparent 100%); }
   .deckrow::-webkit-scrollbar { display: none; }
   .deckrow .dchip { flex: none; }
   .dchip {

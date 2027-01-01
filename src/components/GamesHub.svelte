@@ -483,6 +483,11 @@
     width: 100%;
     padding-top: 12px;
     padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
+    /* r6#15: fade the roster's last 30px into the reserved More-games strip so a
+       tile crossing the fold dissolves as a scroll cue instead of being sliced
+       mid-sentence under the pill (fresh 390x844 audit 2027-01-01). */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 30px), transparent 100%);
   }
   .hub-list {
     width: 100%;
