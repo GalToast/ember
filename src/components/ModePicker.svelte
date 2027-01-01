@@ -84,7 +84,7 @@
     <div class="modes" bind:this={strip}>
       {#each MODES as m, idx (m.id)}
         {#if idx === 4}
-          <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="Show 3 more vibes: Inferno, Extreme, and Mindfuck" onclick={scrollModes}><span>More vibes</span><small>Inferno + 2 ›</small></button>
+          <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="Show 3 more vibes: Inferno, Extreme, and Mindfuck" onclick={scrollModes}><span>More</span><small>3 vibes ›</small></button>
         {/if}
         <button
           class="mode"
