@@ -183,9 +183,9 @@ const SEGMENT_OUTCOME = {
     check('no wheel legend entry truncated', legendClipped.length === 0, legendClipped.join(' | '));
   }
   check('segment has known outcome contract', !!expected, `segment=${segmentId}`);
-  
+
   await page.getByTestId('wheel-accept').click();
-  
+
   // For H08/H09 (wildcard/your-call), a picker appears before the card is dealt
   if (segmentId === 'H08' || segmentId === 'H09') {
     await page.waitForSelector('[data-testid="wheel-pick"]', { state: 'visible', timeout: 5000 });
@@ -199,11 +199,11 @@ const SEGMENT_OUTCOME = {
     await page.getByTestId('wheel-end-yes').click();
     await finishToCelebration(page).catch(() => {});
   }
-  
+
   // The wheel screen must close for all segments
   await page.waitForSelector('[data-testid="wheel-screen"]', { state: 'detached', timeout: 15000 });
   check('the wheel closed on accept', (await page.getByTestId('wheel-screen').count()) === 0);
-  
+
   // Segment-aware outcome verification
   const cardText = await page.locator('.card .text').first().textContent().catch(() => null);
   const cardDealt = (cardText || '').trim().length > 0;
@@ -211,10 +211,10 @@ const SEGMENT_OUTCOME = {
   const privateScreen = (await page.getByTestId('private-card').count()) === 1;
   const handoffScreen = (await page.getByTestId('handoff').count()) === 1;
   const celebrationScreen = (await page.getByTestId('celebration').count()) === 1;
-  
+
   let outcomeOk = false;
   let outcomeDetail = '';
-  
+
   if (expected.type === 'play-screen') {
     outcomeOk = cardDealt && nightStill;
     outcomeDetail = `card=${cardDealt} dock=${nightStill} (expected: play screen with card + dock)`;
@@ -225,7 +225,7 @@ const SEGMENT_OUTCOME = {
     outcomeOk = celebrationScreen;
     outcomeDetail = `celebration=${celebrationScreen} (expected: celebration screen)`;
   }
-  
+
   check(
     `the landing produced the correct outcome for ${segmentId} (${expected.desc})`,
     outcomeOk,
