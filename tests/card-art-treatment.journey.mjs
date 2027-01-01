@@ -31,7 +31,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 
 // Precondition gate (adult-art precedent): staged art exists ONLY in an
 // APK-mode build (public/ is tracked; the Pages build is art-free by

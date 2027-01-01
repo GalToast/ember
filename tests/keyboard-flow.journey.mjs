@@ -14,7 +14,9 @@
  */
 import { chromium } from 'playwright';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
 

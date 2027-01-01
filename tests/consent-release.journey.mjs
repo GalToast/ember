@@ -16,7 +16,9 @@ const LIBRARY_TOTAL = readdirSync(ROOT + 'content/decks')
   .filter((f) => f.endsWith('.json'))
   .reduce((sum, f) => sum + JSON.parse(readFileSync(`${ROOT}content/decks/${f}`, 'utf8')).cards.length, 0);
 const { chromium } = require(ROOT + 'node_modules/playwright/index.js');
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let failures = 0;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);

@@ -7,7 +7,9 @@ import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const b = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
 const page = await b.newPage({ viewport: { width: 390, height: 844 } });
 page.on('pageerror', (e) => console.log(`  pageerror: ${e.message}`));

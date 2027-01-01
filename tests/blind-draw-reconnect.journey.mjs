@@ -19,7 +19,9 @@ import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 import { chromium } from 'playwright';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const ROOMS_URL = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
 // Precondition guard: this journey needs a REAL room store AND a build made with
 // VITE_ROOMS_URL pointing at it. Without an explicit ROOMS_URL the runner is serving a

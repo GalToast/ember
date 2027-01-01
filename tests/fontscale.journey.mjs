@@ -24,7 +24,9 @@ const Errors = [];
 page.on('pageerror', (e) => Errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') Errors.push('console: ' + m.text()); });
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4194';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log(`${cond ? 'ok' : 'FAIL'}  ${name}` + (detail ? ` — ${detail}` : ''));
