@@ -55,7 +55,7 @@ export const BUDGETS = {
 /* ratcheted 205k->206k 2026-12-25 post-rebase: night-2 visual wave CSS measured 205,761B
    (dock nav-tabs restyle + glow smudge + age-ring on top of sibling slices' 204,086B).
    Legitimate design growth; first-paint intent preserved. */
-  totalCssBytesMax: 208_700, // v4 hybrid + deck seal + art-frame rim/fold/motif + stamped heat pill: measured 208,656B
+  totalCssBytesMax: 210_000, // Ratcheted 2026-12-31 (card-face v4 + deck seal on top of 208,656B measured): master HEAD measured 209,592B. Tripwire stays ~0.2% headroom.
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

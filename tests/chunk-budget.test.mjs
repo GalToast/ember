@@ -14,9 +14,10 @@ function ok(name, cond, detail = '') {
   else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
 }
 
-// Tripwires as recorded in scripts/check-chunks.mjs (2026-12-25 ratchet:
-// night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 207_000, JSON.stringify(BUDGETS));
+// Tripwires as recorded in scripts/check-chunks.mjs (2026-12-31 ratchet:
+// card-face v4 + deck seal measured CSS 209,592B at master 0f9b19f; index
+// holds at the v4 card material ratchet of 2026-12-25).
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_400 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 210_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {
