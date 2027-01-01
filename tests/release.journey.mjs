@@ -61,20 +61,46 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await waitRelease(page, { holder: 'b', state: 'held' });
   check('release star shows while held', await page.getByTestId('release').count() === 1);
 
-  // S23 audit 2026-12-22 V1: at 360px the label is visually hidden, not removed from the
-  // accessibility tree - the star must still be named "release".
+  // r6#10 (2027-01-01): at 360 the release star used to shed its label and sit as a bare
+  // glyph between Requests and Skips. The label is the word "release" at every width now,
+  // so the star names itself; the holder stays in the aria-label/title and the popover
+  // header ("<name> holds the release").
   await page.setViewportSize({ width: 360, height: 780 });
-  const relA11y = await page.evaluate(() => {
+  const rel360 = await page.evaluate(() => {
     const rel = document.querySelector('[data-testid="release"]');
     const lbl = rel?.querySelector('.rel-lbl');
-    if (!rel || !lbl) return null;
+    const sk = document.querySelector('.skips');
+    if (!rel || !lbl || !sk) return null;
     const r = lbl.getBoundingClientRect();
-    return { display: getComputedStyle(lbl).display, w: Math.round(r.width), h: Math.round(r.height) };
+    const rb = rel.getBoundingClientRect();
+    const sb = sk.getBoundingClientRect();
+    return { text: (lbl.textContent || '').trim(), w: Math.round(r.width), h: Math.round(r.height), relRight: Math.round(rb.right), skipsLeft: Math.round(sb.left), docW: document.documentElement.scrollWidth };
   });
   const relNamed = await page.getByRole('button', { name: /release/i }).count();
-  check('360px: release label is visually hidden but still names the button',
-    !!relA11y && relA11y.display !== 'none' && relA11y.w <= 1 && relA11y.h <= 1 && relNamed === 1,
-    JSON.stringify({ relA11y, relNamed }));
+  check('360px: release shows the word label (not a bare star), names the button, and clears Skips',
+    !!rel360 && rel360.text === 'release' && rel360.w > 20 && rel360.h > 8 && relNamed === 1 && rel360.relRight <= rel360.skipsLeft && rel360.docW <= 360,
+    JSON.stringify({ rel360, relNamed }));
+  // Same row at 1.3 text scale: the word label must still sit clear of Skips, no h-overflow.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('*')) {
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs > 0) el.style.setProperty('font-size', (fs * 1.3) + 'px', 'important');
+    }
+  });
+  await page.waitForTimeout(150);
+  const rel13 = await page.evaluate(() => {
+    const rel = document.querySelector('[data-testid="release"]');
+    const lbl = rel?.querySelector('.rel-lbl');
+    const sk = document.querySelector('.skips');
+    if (!rel || !lbl || !sk) return null;
+    const rb = rel.getBoundingClientRect();
+    const sb = sk.getBoundingClientRect();
+    return { gap: Math.round(sb.left - rb.right), docW: document.documentElement.scrollWidth, labelW: Math.round(lbl.getBoundingClientRect().width), labelText: (lbl.textContent || '').trim() };
+  });
+  check('360px + 1.3 text scale: release label clears Skips on one row with no h-overflow',
+    !!rel13 && rel13.labelText === 'release' && rel13.labelW > 20 && rel13.gap >= 2 && rel13.docW <= 360,
+    JSON.stringify(rel13));
+  await page.evaluate(() => { for (const el of document.querySelectorAll('*')) el.style.removeProperty('font-size'); });
   await page.setViewportSize({ width: 390, height: 844 });
 
   // 2. Fred holds it → the gift/keep buttons show on his turn
@@ -126,7 +152,9 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await page.getByTestId('release-close').click(); // modal Close (star is inert while open)
   await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
   const night1 = await readNight(page);
-  check('gift flips holder to a', night1.release?.holder === 'a' && night1.release?.state === 'held', JSON.stringify(night1.release));
+  // fix300 #38 (72e787e): RELEASE_GIFT records state 'gifted' + gifted:true so the
+  // celebration can name the hand-off; the new holder can still spend or re-gift it.
+  check('gift flips holder to a and records the hand-off', night1.release?.holder === 'a' && night1.release?.state === 'gifted' && night1.release?.gifted === true, JSON.stringify(night1.release));
   await page.getByTestId('release').click();
   await waitTestId(page, 'release-pop');
   check('popover shows non-holder note', await page.getByTestId('release-pop').count() === 1 && /holds/.test(await page.getByTestId('release-pop').textContent() || ''), (await page.getByTestId('release-pop').textContent() || ''));
@@ -141,21 +169,22 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await resume.click().catch(() => {});
   await waitTestId(page, 'release');
   const night2 = await readNight(page);
-  check('gifted state survives resume', night2.release?.holder === 'a', JSON.stringify(night2.release));
+  check('gifted state survives resume', night2.release?.holder === 'a' && night2.release?.state === 'gifted', JSON.stringify(night2.release));
 
-  // 5. gift back (Christen's turn comes around) and spend — celebration line
-  // advance until b holds the release AND it's b's turn (gifting auto-flips holder; draws flip turn)
+  // 5. the new holder spends it — spending ends the night (fix300 #38): the warm
+  // landing or the celebration comes up and the saved night is cleared once the log
+  // is written, so "spent" is read on the Celebration line below, not in ember.night.
   let spent = false;
   for (let i = 0; i < 8 && !spent; i++) {
     const n = await readNight(page);
-    if (n.release?.holder === 'a' && n.turn === 'a' && n.release?.state === 'held') {
+    if (n.release?.holder === 'a' && n.turn === 'a' && n.release?.state !== 'spent') {
       if (await page.getByTestId('release').count()) {
         await page.getByTestId('release').click();
         await waitTestId(page, 'release-pop');
       }
       if (await page.getByTestId('release-spend').count()) {
         await page.getByTestId('release-spend').click();
-        await waitRelease(page, { state: 'spent' });
+        await waitFn(page, () => !!document.querySelector('[data-testid="finish"], [data-testid="closer-skip-intro"], [data-testid="celebration"]'));
         spent = true;
       }
     } else {
@@ -165,9 +194,7 @@ const waitRelease = (page, want, timeout = WAIT) =>
       await waitFn(page, (b) => JSON.stringify(JSON.parse(localStorage.getItem('ember.night') || '{}')) !== b, before);
     }
   }
-  check('release spendable on holder turn', spent);
-  const night3 = await readNight(page);
-  check('spent state persisted', night3.release?.state === 'spent', JSON.stringify(night3.release));
+  check('release spendable on holder turn (spending ends the night)', spent);
   check('release star hidden after spend', await page.getByTestId('release').count() === 0);
 
   // 6. spending the release ends the night warm (fix300 #38): the warm

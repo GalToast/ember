@@ -1163,7 +1163,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <span class="tk {who}" class:cur={night.turn === who} role="img" aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).split(' ')[0].slice(0, 9)}</span>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state !== 'spent'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release — {(night.release.holder === 'a' ? names.a : names.b) || 'held'} holds it" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">{(night.release.holder === 'a' ? names.a : names.b) || 'release'}</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release — {(night.release.holder === 'a' ? names.a : names.b) || 'held'} holds it" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
@@ -1956,12 +1956,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .topbar .modetag { display: none; }
     .topbar .tokens { gap: 3px; }
     .topbar .tk { min-width: 20px; height: 20px; padding: 0 4px; }
-    .topbar .rel { width: 44px; min-width: 44px; height: 44px; }
-    /* At 360 the economy row cannot carry the holder name beside Requests/Skips
-       (the 44px star button above would paint it over its neighbours). Hide the
-       label VISUALLY only — the button's aria-label ("Release — <holder> holds
-       it") still names it for assistive tech (S23 audit V1; release journey pin). */
-    .rel-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    /* r6#10 (2027-01-01): at 360 the release star used to shed its label and sit as a
+       bare glyph between Requests and Skips. The label is the word "release" at every
+       width now, so the star names itself; the button keeps its 44px height and grows
+       sideways past the 44px touch floor to fit the word (360 @1.3: ~9px clear of Skips).
+       Who holds it stays in the aria-label/title and the popover header. */
+    .topbar .rel { min-width: 44px; height: 44px; }
     .topbar .rel::after { display: none; }
     .dock { gap: 3px; padding: 4px; }
     .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
