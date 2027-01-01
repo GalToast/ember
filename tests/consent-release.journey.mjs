@@ -202,9 +202,19 @@ const timedCard = [{
   const stillPaused = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer does not decrement while paused', pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
   await page.getByTestId('pause-resume').click();
-  await page.waitForFunction((p) => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining < p, pausedAt, { timeout: 8000 }).catch(() => {});
+  // N6 fix (pi-main 2027-01-01, board 1798180798309): the countdown ticks in memory
+  // (Card.svelte .timer[role=timer]) every second, but App.svelte:1196 onRemaining only
+  // persists to localStorage when `seconds % 10 === 0`. Watching localStorage with an 8s
+  // window therefore false-fails on a WORKING resume (mem=119 at t=1s while ls stays 120
+  // until the 10s boundary; measured probe-n6.mjs). Read the IN-MEMORY timer for the resume
+  // pin: it decrements immediately on a real resume and stays frozen on a genuine no-restart
+  // — a stronger regression pin with no cadence false-negative. Persistence stays covered by
+  // the 'survives reload' check below, which correctly reads localStorage (kept as `resumed`).
+  const timerSecs = () => { const t = document.querySelector('.timer[role="timer"]'); const m = ((t && t.getAttribute('aria-label')) || '').match(/(\d+)\s*seconds/); return m ? Number(m[1]) : null; };
+  await page.waitForFunction((p) => { const t = document.querySelector('.timer[role="timer"]'); const m = ((t && t.getAttribute('aria-label')) || '').match(/(\d+)\s*seconds/); return m !== null && Number(m[1]) < p; }, pausedAt, { timeout: 8000 }).catch(() => {});
+  const resumedMem = await page.evaluate(timerSecs);
+  check('timer resumes after pause', resumedMem !== null && resumedMem < pausedAt, `${pausedAt} -> ${resumedMem}`);
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
-  check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page);
   await page.getByRole('button', { name: /resume/i }).click();
