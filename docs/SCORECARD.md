@@ -46,3 +46,42 @@ Engineering gates are green: 129/129 unit suites, 74 journeys (store-bound journ
 - Live capture `C:/tmp/r10-scorecard/base.png` (2.9.47, curious night resumed in stage mode, 360x780 @2x; the resumed night deals a level-3 ICE card): `cardcraft` **7.5 / 8.0**, `tabletop-shell` **7.0 / 7.0** (`C:/tmp/ember-scorecard-cal-r10-base.md`). The jurors now name the bare stage-exit x, the glossy HEAT pill, flat border/divider strokes and the digital-looking background vignette.
 - Finishing lab `docs/labs/card-finishing-r10-20270101.html` (+ `.md`): a CSS-only slice (die-cut corner variance + stacked-deck lip, pressed-foil inner rule, matte debossed HEAT cartouche, etched exit chip, debossed engraving filter) injected into the same live capture scored `tabletop-shell` **9.0 / 9.0** (+2.0 on both jurors) and `cardcraft` 7.5 / 7.5 (flat) — gate still NOT MET (`C:/tmp/ember-scorecard-cal-r10-diecut.md`). Not landed: owner call, wash restoration, and `cardcraft` still needs real metallic/pressed geometry.
 
+
+
+## 2027-01-01 r10 card polish pass (2.9.48, commits 419d646 + 28f262b)
+
+Owner brief: "cards still very buggy, layout messy" + "really polish the cards up".
+Landed locally on `integrate/unified-20261231` (uni-wt): matte deboss stamp system for the
+SPICE BOMB/LANDING badge and HEAT cartouche + deck eyebrow (no 1px vector borders), HEAT as
+a punched chamfered paper tag, brass-eyelet heat pips (unlit = recessed foil hole, lit =
+ember-filled bead), organic card stock (fibre + soft-grain + mottling; regular rag grid
+removed), `.sheet` inner foil rule DELETED + pressed rim, SAY THIS printed marginalia slip,
+embossed art frame, hero engraving fills the stage dead band, tabletop = fibre 192px +
+soft-grain 640px + felt 256px cloth with warm lamp pool and deep edge shade, stage close =
+crimson bookmark ribbon tab, CSS cap 259,300 -> 263,400 (measured 262,273B).
+
+Calibrated scorecard (unmodified 360x780@2x stage capture, probe-verified Gemini lanes):
+
+| capture | cardcraft | tabletop-shell |
+|---|---|---|
+| base 2.9.47 (curious-107) | 7.5 / 8.0 | 7.0 / 7.0 |
+| r10-polish2 (matte/deboss slice 1) | 7.5 / 7.5 | 7.5 / 7.5 |
+| r10-polish3 (+ organic tabletop, stamped badges) | 7.5 / 7.5 | 8.5 / 9.0 |
+| r10-polish4 (+ wax pips, punched tag, no inner rule) | 7.5 / 7.5 | 9.0 / 9.0 |
+| r10-polish5 (+ organic stock, eyelets) | 7.5 / 7.5 | 9.0 / 9.0 |
+| r10-polish6 (+ ribbon close; different deal) | 7.5 / 7.5 | 9.0 / 8.5 |
+
+`tabletop-shell` reaches the 9.5-gate neighborhood (9.0/9.0 twice, 9.0/8.5 on a third
+deal); `cardcraft` stays at 7.5/7.5 — the gate is NOT met. Remaining cardcraft gaps named
+by the jurors: flat vector leaf/border strokes vs true pressed/foil-pressed relief on the
+engraving art itself (asset-side, `deck-faces/plate-*.svg`), metadata still read as UI
+badges by some jurors, and press depth CSS inset shadows do not fully sell. Next step for
+cardcraft is asset-level baked relief/normals or new deck art, not more CSS.
+
+Gates on 2.9.48: battery 10/10 PASS (card-art-treatment, card-fit, card-resize-fit,
+fontscale13, fontscale13-small, consent-release, setup-item1, heatmatrix, a11y,
+dialog-focus); `npm run build:apk` EXIT 0; `check:types` 0 new; `check:svelte` 0 errors;
+APK `/c/tmp/ember-apk-release-28f262b.apk` signed (release cert e6fbae21), installed on S23
+(RFCW6046DDY) as 2.9.48, launched, logcat no FATAL/Uncaught; S23 @1.3 MINDFUCK card fits
+all lines. Annotated A/B: `C:/tmp/ember-248-AB.png` (before `s23-247-2.png`, after
+`s23-248-card.png`).
