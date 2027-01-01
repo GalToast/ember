@@ -150,7 +150,9 @@ if (staging) {
       if (statSync(p).isDirectory()) walkStaging(p);
       else {
         const rel = relative(root, p).replaceAll('\\', '/');
-        if (!distRel.has(rel) && !/^cordova(_plugins)?\.js$/.test(rel)) {
+        // .build-info.json is dist provenance (postbuild) that cap sync copies; the dist walk
+        // exempts it because Gradle strips dotfiles from the APK - exempt it here too.
+        if (!distRel.has(rel) && !/^cordova(_plugins)?\.js$/.test(rel) && rel !== '.build-info.json') {
           problems.push(`staging has stale file not in dist: ${rel}`);
         }
       }
