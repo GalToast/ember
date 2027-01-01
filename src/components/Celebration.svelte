@@ -165,26 +165,36 @@
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <!-- jeweller's hairline, setup language: p1 light through ember to p2, cut diamond where they meet -->
     <div class="thread" aria-hidden="true"><span></span></div>
-    <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
       <!-- recap slice 2: the same counted sentences as pause, reconciled with the reducer.
            Per-seat split fallback (review condition 1): the night record carries no turn
            HISTORY, only the current turn, so a per-seat split cannot be attributed honestly
-           here — combined request counts are shown instead of fabricating a split. -->
-      <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
+           here — combined request counts are shown instead of fabricating a split; the
+           token-finale banner below carries the per-player remainder.
+           ROUND-6 #8: the standalone stat line and this line both printed the card count —
+           merged into ONE line (count said once, 'together' kills the 3+3-vs-6 ambiguity;
+           the no-recap fallback keeps the original standalone line). Pins: reporting.journey
+           wants "N cards tonight" + "night #N of yours" on the screen; recap.journey wants
+           /N cards/ on this testid and no NaN. -->
+      <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} tonight · night #{nights} of yours · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left together · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
       {#if recap.keeperLabel}
         <p class="keeper dim" data-testid="finale-keeper"><Icon name="heart" size={13} /> tonight's keeper: {recap.keeperLabel}</p>
       {/if}
+    {/if}
+    {#if !recap}
+      <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {/if}
     {#if tokens.a + tokens.b > 0}
       <div class="finale" data-testid="token-finale">
         <Icon name="request" size={16} />
         <span>
           <!-- Request tokens are invitations, not orders. The finale keeps that same
-               consent-first register at the peak-end moment. -->
+               consent-first register at the peak-end moment. ROUND-6 #8: the combined
+               count moved to the recap line ('left together'); this banner names the
+               per-player remainder ('unspent' kept for the tokens.journey pin). -->
           {tokens.a + tokens.b} request token{tokens.a + tokens.b === 1 ? '' : 's'} unspent.
           {#if tokens.a > 0 && tokens.b > 0}
-            Neither spent everything — each of you can name one unspent request together, or simply let it go.
+            {names.a || 'You'} hold {tokens.a} · {names.b || 'They'} hold {tokens.b} — name one unspent request together, or simply let it go.
           {:else if tokens.a > 0}
             {names.a || 'You'} still hold {tokens.a} — an invitation for next time, never a debt.
           {:else}

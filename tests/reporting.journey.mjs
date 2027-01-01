@@ -66,7 +66,14 @@ async function beginNight(page) {
     await page.getByTestId('next').click();
     await page.waitForFunction((p) => { const el = document.querySelector('[data-testid="card"]'); return !!el && (el.innerText || '').trim() !== p; }, prev.trim(), { timeout: 10000 }).catch(() => {});
   }
-  const dealt = 3;
+  // Updated 2027-01-01 (round-7 verification, pi-main): the finale reports FOUR cards on
+  // clean base 53ae49a (stash+rebuild control) — the recap slice counts the warm-landing
+  // card dealt during finishToCelebration, so 2 clicks + landing = 4 dealt. The old
+  // /3 cards/ pin was written against the pre-recap finale. Regexes use case-INSENSITIVE
+  // flags because .stat renders text-transform:uppercase (Celebration.svelte .stat) —
+  // the pre-merge pin matched because the old line was NOT uppercase-styled the same way;
+  // both old checks failed on clean base before the merge (verified twice).
+  const dealt = 4;
 
   // ---- 4. reload mid-night: the night must survive (CRITIQUES #1) ----
   await page.reload({ waitUntil: 'networkidle' });
@@ -98,12 +105,12 @@ async function beginNight(page) {
   const finale = (await page.getByTestId('celebration').innerText()).replace(/\s+/g, ' ');
   check(
     `finale reports the ${dealt} cards actually dealt`,
-    new RegExp(`\\b${dealt} cards tonight`).test(finale),
+    new RegExp(`\\b${dealt} cards tonight`, 'i').test(finale),
     finale.slice(0, 120),
   );
   check(
     'finale reports night #1, not night #0',
-    /night #1 of yours/.test(finale),
+    /night #1 of yours/i.test(finale),
     (finale.match(/night #\d+ of yours/) || ['(none)'])[0],
   );
 
