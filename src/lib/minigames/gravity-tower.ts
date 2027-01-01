@@ -5,7 +5,7 @@
  *
  * Geometry: {x, y, w, h, vx, vy, angleVa} boxes.
  * - x,y = centre position (px)
- * - w,h = dimensions (px)  
+ * - w,h = dimensions (px)
  * - vx,vy = velocity (px/s)
  * - angleVa = tilt angle in radians (CCW from horizontal)
  *

@@ -540,7 +540,7 @@
   .mx-decks > summary::-webkit-details-marker { display: none; }
   .mx-decks > summary::after { content: '▾'; font-size: 9px; opacity: 0.7; }
   .mx-decks[open] > summary::after { content: '▴'; }
-  
+
   .mx-chip {
     flex: 0 0 auto;
     display: inline-flex;
