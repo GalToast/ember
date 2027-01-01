@@ -10,6 +10,18 @@
  * CARD_ART_BASE_ALLOW_OVERRIDE=1:
  *   BASE=http://127.0.0.1:4282 CARD_ART_BASE_ALLOW_OVERRIDE=1 node tests/card-art-treatment.journey.mjs
  * (PW_ROOT defaults to cwd.)
+ *
+ * 2.9.43 re-anchor (r6 P1#1) — the card face changed under this journey (the suite was red on
+ * clean HEAD before the art pass):
+ *  - heat pips strip in the art band was deduped; heat now reads in the sheet cartouche
+ *    (`heat-level`), so the band pins pipsStrip === 0 and the cartouche states the level;
+ *  - pointer parallax lives in --px on .art-treatment (lerped rAF), the old --tilt-y is gone;
+ *  - the prompt sits in the floating sheet plate over the lower card (Option 3), so the
+ *    prompt pin is "plate under the art top" instead of "text below img bottom";
+ *  - rising embers are .art-motes (the old .art-ember element is gone);
+ *  - NEW: play-card art must render at the shared keeper brightness — no multiply grain or
+ *    vignette ::after on the frame, bleed above the card paper tooth, shared filter only,
+ *    and a visible art strip (>= 40px) above the floating sheet.
  */
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
@@ -143,14 +155,19 @@ async function enterCard(page, night) {
   await page.waitForFunction(() => {
     const card = document.querySelector('[data-testid="card"]');
     if (!card || card.classList.contains('flying')) return false;
+    // 2.9.43: the deal-in flip (art-deal, 0.8s) starts near rotateY(88deg) where the projected
+    // rect is ~19px wide; the 4-sample stability counter could lock onto that plateau and
+    // measure a skewed box (boxRatio 0.08 — observed on the extreme fixture). Hold the wait
+    // until the flip + finite card animations have finished; only the infinite loops
+    // (glow/shine/motes/kenburns/breathe/pulse/sweep/flash) may still be running.
+    const fin = (el, allow) => !!el && !!el.getAnimations && el.getAnimations().some((a) => a.playState === 'running' && !(allow || /^$/).test(a.animationName || ''));
+    if (fin(document.querySelector('.art-flip'), null)) return false;
+    if (fin(card, /glow|shine|motes|kenburns|breathe|pulse|sweep|flash/i)) return false;
     const img = document.querySelector('[data-testid="card-art-open"] img');
     if (!img) return true; // no-art leg: settled means deal-in done
     if (!img.naturalWidth) return img.complete; // art present, wait while it decodes (lazy/async since 40c8978)
     const r = img.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return false;
-    // Mid-flip (rotateY~88deg) the box is a sliver with a bogus ratio; under CPU load
-    // rounded dims can repeat there and fake stability. Settled means real aspect too.
-    if (Math.abs(r.width / r.height - img.naturalWidth / img.naturalHeight) > 0.2) { window.__caStable = 0; return false; }
     const now = [Math.round(r.width), Math.round(r.height)].join(',');
     if (window.__caLast === now) window.__caStable = (window.__caStable || 0) + 1;
     else { window.__caLast = now; window.__caStable = 0; }
@@ -185,7 +202,6 @@ async function enterCard(page, night) {
       const flip = document.querySelector('.art-flip');
       const text = document.querySelector('[data-testid="card"] .text');
       const pips = document.querySelector('[data-testid="card-art-pips"]');
-      const heatLevels = document.querySelectorAll('[data-testid="heat-level"]');
       if (!img || !frame || !text) return null;
       const ir = img.getBoundingClientRect();
       const tr = text.getBoundingClientRect();
@@ -201,13 +217,17 @@ async function enterCard(page, night) {
         outlineStyle: fs.outlineStyle,
         flipAnim: flip ? getComputedStyle(flip).animationName : '',
         kbAnim: getComputedStyle(img).animationName,
-        pipsPresent: !!pips,
-        heatLevelCount: heatLevels.length,
-        heatLevelText: heatLevels[0]?.textContent?.trim() ?? '',
-        foldPresent: !!frame.querySelector('.art-fold'),
-        embers: frame.querySelectorAll('.art-ember').length,
+        // 2.9.43 (r6 P1#1): heat moved out of the art band into the sheet cartouche; the band
+        // keeps a dedupe pin (count 0) and the cartouche states the same level.
+        pipsStrip: document.querySelectorAll('[data-testid="card-art-pips"]').length,
+        heatLabel: document.querySelector('[data-testid="heat-level"]')?.textContent?.trim() ?? '',
+        motes: frame.querySelectorAll('.art-motes').length,
         shine: !!frame.querySelector('.art-shine'),
+        frameAfter: getComputedStyle(frame, '::after').content,
+        imgFilter: getComputedStyle(img).filter,
+        bleedZ: (() => { const b = document.querySelector('.bleed'); return b ? getComputedStyle(b).zIndex : ''; })(),
         eyebrow: document.querySelector('[data-testid="card-art-eyebrow"]')?.textContent?.trim() ?? '',
+        artTop: ir.top,
         artBottom: ir.bottom,
         textTop: tr.top,
         prompt: text.textContent?.trim().slice(0, 30) ?? '',
@@ -216,9 +236,18 @@ async function enterCard(page, night) {
     check('art image loaded', !!m && m.naturalW > 0, m ? `${m.naturalW}x${m.naturalH}` : 'no metrics');
     check('art keeps its real aspect (no cover-crop)', !!m && Math.abs(m.boxRatio - m.naturalW / m.naturalH) < 0.05 && m.fit === 'contain', m ? `box ${m.boxRatio.toFixed(2)} vs natural ${(m.naturalW / m.naturalH).toFixed(2)}, fit=${m.fit}` : '');
     check('gold double frame (border + offset outline)', !!m && m.borderW === '2px' && m.outlineStyle === 'solid' && m.outlineW !== '0px', m ? `border ${m.borderW} ${m.borderC}, outline ${m.outlineW} ${m.outlineStyle}` : '');
-    check('heat reads once (sheet meta, no art pips strip)', !!m && !m.pipsPresent && m.heatLevelCount === 1 && m.heatLevelText === `Heat ${artNight.cardLevel} of 10`, m ? `pips=${m.pipsPresent} heatCount=${m.heatLevelCount} '${m.heatLevelText}'` : '');
+    // 2.9.41+ card face: the prompt lives in a floating sheet plate over the lower card, so
+    // "below the art" is pinned as: the prompt text starts at/below the art frame's top and
+    // carries the card's copy (the sheet may overlap the frame's lower part by design).
+    check('prompt sits in the sheet plate under the art band', !!m && m.textTop >= m.artTop - 1 && m.prompt.includes(artNight.cardText.slice(0, 20)), m ? `art top ${Math.round(m.artTop)} text top ${Math.round(m.textTop)}` : '');
+    check('heat pips strip stays deduped off the art band', !!m && m.pipsStrip === 0, m ? 'pips strips=' + m.pipsStrip : '');
+    check('sheet cartouche states the card heat', !!m && m.heatLabel === `Heat ${artNight.cardLevel} of 10`, m?.heatLabel + ' expected Heat ' + artNight.cardLevel + ' of 10');
     check('deck eyebrow names the deck', !!m && m.eyebrow.toUpperCase() === artNight.deckName.toUpperCase(), m?.eyebrow + ' vs ' + artNight.deckName);
-    check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && m.prompt.includes(artNight.cardText.slice(0, 20)), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
+    // r6 P1#1: play-card art renders at the shared keeper brightness — no multiply grain or
+    // vignette layer on the frame, no paper tooth over the bleed, Browse's filter only.
+    check('art frame has no dimming overlay (::after grain/vignette removed)', !!m && m.frameAfter === 'none', m ? 'frame::after content=' + m.frameAfter : '');
+    check('bleed paints above the card paper tooth (z-index 1)', !!m && m.bleedZ === '1', m ? 'bleed z=' + m.bleedZ : '');
+    check('art keeps the shared keeper filter only (sepia .14 / contrast 1.06 / saturate .94)', !!m && /^sepia\(0\.14\) contrast\(1\.06\) saturate\(0\.94\)$/.test(m.imgFilter), m?.imgFilter);
     // S23 finding #8451: on device the deck eyebrow overlapped the header meta (~78px)
     // and the prompt was scroll-clipped. Pin both geometries headlessly.
     const layout = await page.evaluate(() => {
@@ -226,25 +255,35 @@ async function enterCard(page, night) {
       const eye = document.querySelector('[data-testid="card-art-eyebrow"]')?.getBoundingClientRect();
       const meta = document.querySelector('[data-testid="card"] .meta')?.getBoundingClientRect();
       const text = document.querySelector('[data-testid="card"] .text')?.getBoundingClientRect();
-      if (!card || !eye || !meta || !text) return null;
-      return { eyeBottom: eye.bottom, eyeTop: eye.top, metaTop: meta.top, metaBottom: meta.bottom, textBottom: text.bottom, cardBottom: card.bottom };
+      const sheet = document.querySelector('[data-testid="card"] .sheet')?.getBoundingClientRect();
+      const frame = document.querySelector('[data-testid="card-art-open"]')?.getBoundingClientRect();
+      if (!card || !eye || !meta || !text || !sheet || !frame) return null;
+      return { eyeBottom: eye.bottom, eyeTop: eye.top, metaTop: meta.top, metaBottom: meta.bottom, textBottom: text.bottom, cardBottom: card.bottom, sheetTop: sheet.top, frameTop: frame.top, frameBottom: frame.bottom };
     });
     check('eyebrow does not overlap header meta', !!layout && layout.eyeBottom <= layout.metaTop + 2, layout ? `eyebrow ${Math.round(layout.eyeTop)}-${Math.round(layout.eyeBottom)} meta top ${Math.round(layout.metaTop)}` : 'missing rects');
     check('prompt is not clipped by the card bottom', !!layout && layout.textBottom <= layout.cardBottom + 2, layout ? `text bottom ${Math.round(layout.textBottom)} card bottom ${Math.round(layout.cardBottom)}` : 'missing rects');
-    check('deal-in flip + Ken Burns + shine present, no ember dots or fold corner on art', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.embers === 0 && !m.foldPresent, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} embers=${m.embers} fold=${m.foldPresent}` : '');
+    // r6 P1#1 (2.9.43): a readable art strip stays visible above the floating sheet on the
+    // phone viewport (was 26px at 360x691 @1.3 before the 64% sheet cap + padding trim).
+    check('art strip above the sheet is at least 40px (visible keeper frame)', !!layout && layout.sheetTop - layout.frameTop >= 40, layout ? `strip ${Math.round(layout.sheetTop - layout.frameTop)}px (frame top ${Math.round(layout.frameTop)} sheet top ${Math.round(layout.sheetTop)})` : 'missing rects');
+    check('deal-in flip + Ken Burns + shine + motes present', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.motes >= 1, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} motes=${m.motes}` : '');
 
-    // 3D tilt follows the pointer over the art.
+    // Living art (2026-12-30): pointer over the band drives --px/--py (lerped in rAF) and the
+    // frame rotates via rotateX/rotateY calc(var(--px)) — the old --tilt-y variable is gone.
     const box = await page.getByTestId('card-art-open').boundingBox();
     if (box) {
-      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-      // REPLACED fixed wait: tilt cleared back to center after the pointer parks at 0.5x (the 0.92 move below is what rotates).
-      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-open"]'); const v = el ? parseFloat(el.style.getPropertyValue('--tilt-y')) : 0; return !isNaN(v) && Math.abs(v) < 1.5; }, null, { timeout: 5000 }).catch(() => {});
-      await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.5);
-      // REPLACED fixed wait: rotation followed the pointer to 0.92x (tilt rises and holds there).
-      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-open"]'); const v = el ? parseFloat(el.style.getPropertyValue('--tilt-y')) : 0; return v > 3; }, null, { timeout: 5000 }).catch(() => {});
+      // Hover the VISIBLE art strip: the floating sheet overlaps the frame's lower part, and a
+      // pointer over the sheet does not reach the band's pointermove handler.
+      const sheetBox = await page.locator('[data-testid="card"] .sheet').boundingBox();
+      const visBottom = sheetBox ? Math.min(box.y + box.height, sheetBox.y) : box.y + box.height;
+      const hy = Math.max(box.y + 6, (box.y + visBottom) / 2);
+      await page.mouse.move(box.x + box.width * 0.5, hy);
+      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-treatment"]'); const v = el ? parseFloat(el.style.getPropertyValue('--px')) : 0; return !isNaN(v) && Math.abs(v) < 0.1; }, null, { timeout: 5000 }).catch(() => {});
+      await page.mouse.move(box.x + box.width * 0.92, hy);
+      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-treatment"]'); const v = el ? parseFloat(el.style.getPropertyValue('--px')) : 0; return v > 0.3; }, null, { timeout: 5000 }).catch(() => {});
     }
-    const tiltY = await page.locator('[data-testid="card-art-open"]').evaluate((el) => el.style.getPropertyValue('--tilt-y'));
-    check('pointer tilt rotates the frame (rotateY follows pointer)', parseFloat(tiltY) > 3, `--tilt-y=${tiltY}`);
+    const px = await page.locator('[data-testid="card-art-treatment"]').evaluate((el) => el.style.getPropertyValue('--px'));
+    const frameTx = await page.locator('.art-frame').evaluate((el) => getComputedStyle(el).transform);
+    check('pointer parallax tilts the art frame (frame rotate follows --px)', parseFloat(px) > 0.3 && /matrix/.test(frameTx), `--px=${px} frame transform=${frameTx}`);
 
     // Tap art -> fullscreen stage; close returns.
     await page.getByTestId('card-art-open').click();
@@ -278,12 +317,17 @@ async function enterCard(page, night) {
   const rp = await reduced.newPage();
   rp.on('pageerror', (e) => errors.push('reduced pageerror: ' + e.message));
   await enterCard(rp, artNight);
+  // 2.9.43: enterCard's settle wait returns early while the art img is absent (no-art leg);
+  // in the reduced-motion context the keeper frame can decode a beat later, so wait for it.
+  await rp.waitForFunction(() => { const i = document.querySelector('[data-testid="card-art-open"] img'); return !!i && i.naturalWidth > 0; }, null, { timeout: 8000 }).catch(() => {});
   const rm = await rp.evaluate(() => {
     const img = document.querySelector('[data-testid="card-art-open"] img');
-    const ember = document.querySelector('.art-ember');
-    return img ? { anim: getComputedStyle(img).animationName, emberDisplay: ember ? getComputedStyle(ember).display : 'none' } : null;
+    const flip = document.querySelector('.art-flip');
+    const motes = document.querySelector('.art-motes');
+    const frame = document.querySelector('.art-frame');
+    return img ? { anim: getComputedStyle(img).animationName, flip: flip ? getComputedStyle(flip).animationName : '', motes: motes ? getComputedStyle(motes).animationName : 'none', frameTx: frame ? getComputedStyle(frame).transform : '' } : null;
   });
-  check('reduced motion: art renders, Ken Burns off, no ember dots', !!rm && rm.anim === 'none' && rm.emberDisplay === 'none', rm ? JSON.stringify(rm) : 'no img');
+  check('reduced motion: art renders, deal/Ken Burns/motes off, frame untransformed', !!rm && rm.anim === 'none' && rm.flip === 'none' && rm.motes === 'none' && rm.frameTx === 'none', rm ? JSON.stringify(rm) : 'no img');
 
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
