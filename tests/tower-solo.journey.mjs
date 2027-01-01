@@ -20,6 +20,8 @@ const check = (name, ok, detail) => {
   if (ok) pass++; else fail++;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
 };
+// 684e88e moved the progress fill to transform: scaleX(); the Points meter carries the same count.
+const pointsNow = () => page.getByRole('meter', { name: 'Points' }).evaluate((el) => Number(el.getAttribute('aria-valuenow') || 0));
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
@@ -84,19 +86,15 @@ await page.locator('.tower-pull .tower-wrap.struggling').waitFor({ state: 'attac
 await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is part of the pull gesture input
 await page.mouse.up();
 await page.waitForFunction(() => {
-  const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  const built = m ? Number(m[1]) : 0;
+  const el = document.querySelector('.tower-pull [role="meter"][aria-label="Points"]');
+  const built = el ? Number(el.getAttribute('aria-valuenow') || 0) : 0;
   const pile = document.querySelector('.tower-pull .fall-pile');
   const fellVisible = !!pile && pile.offsetParent !== null;
   const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
   return built > 0 || fellVisible || fell;
 }, null, { timeout: 10000 }).catch(() => {});
 const after = ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
-const builtAfter = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-  const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  return m ? Number(m[1]) : 0;
-});
+const builtAfter = await pointsNow();
 const fellVisible = await page.locator('.tower-pull .fall-pile').isVisible().catch(() => false);
 const resolved = builtAfter > 0 || fellVisible || after.includes('fell');
 check('solo pull resolves to a real state', resolved, { after, builtAfter, fellVisible });
@@ -125,14 +123,10 @@ if (await admit.isVisible().catch(() => false)) {
   for (let i = 1; i <= 6; i++) await page.mouse.move(cx + (bb.width * 0.3 * i) / 6, cy);
   await page.mouse.up();
 await page.waitForFunction(() => {
-  const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  return (m ? Number(m[1]) : 0) === 0;
+  const el = document.querySelector('.tower-pull [role="meter"][aria-label="Points"]');
+  return (el ? Number(el.getAttribute('aria-valuenow') || 0) : 0) === 0;
 }, null, { timeout: 8000 }).catch(() => {});
-  const builtAfterShort = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
-  });
+  const builtAfterShort = await pointsNow();
   check('short drag aborts (no placement consumed)', builtAfterShort === 0, builtAfterShort);
   // long drag: 90% out -> commit (placement or collapse)
   const blk2 = page.locator('.tower-pull .block.legal').first();
@@ -144,24 +138,29 @@ await page.waitForFunction(() => {
   await page.waitForTimeout(250); // KEPT ON PURPOSE: pause while the drag is held - part of the gesture
   await page.mouse.up();
 await page.waitForFunction(() => {
-  const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  const built = m ? Number(m[1]) : 0;
+  const el = document.querySelector('.tower-pull [role="meter"][aria-label="Points"]');
+  const built = el ? Number(el.getAttribute('aria-valuenow') || 0) : 0;
   const pile = document.querySelector('.tower-pull .fall-pile');
   const fellVisible = !!pile && pile.offsetParent !== null;
   const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
   return built > 0 || fellVisible || fell;
 }, null, { timeout: 10000 }).catch(() => {});
-  const builtAfterLong = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
-  });
+  const builtAfterLong = await pointsNow();
   const fell = ((await page.locator('.tower-pull .turn-line').textContent()) || '').includes('fell');
   check('long drag commits (placement or collapse)', builtAfterLong > 0 || fell, { builtAfterLong, fell });
   await page.screenshot({ path: 'C:/tmp/tower-drag-journey.png', fullPage: true });
 }
 
 // solo steady self-spend label
+// 2027-01-01 (#481): the long drag may have collapsed the tower (unseeded Math.random) — in the
+// fallen phase the build-phase actions disappear and the steady read timed out. Walk back to a
+// live build first (mirrors the tower-pull suite's ensureBuild); the steady assertion itself is
+// unchanged.
+const soloFell = ((await page.locator('.tower-pull .turn-line').textContent().catch(() => '')) || '').includes('fell');
+if (soloFell) {
+  await page.getByRole('button', { name: /Rebuild/ }).click().catch(() => {});
+  await page.waitForTimeout(200);
+}
 const steadyLabel = ((await page.getByRole('button', { name: /Steady yourself/ }).first().textContent()) || '').trim();
 check('steady button is self-addressed (solo)', /Steady yourself \(\d+ left\)/.test(steadyLabel), steadyLabel);
 
