@@ -56,9 +56,19 @@
   // Overflow UI: a returning user's selected vibe (e.g. Extreme/Mindfuck)
   // sat off-strip with no cue it was chosen. Bring it into view on mount,
   // instantly (never a smooth glide, reduced-motion or not).
+  // Only scroll when the tile is actually clipped: the old unconditional
+  // `offsetLeft - 2` also dragged a fully visible tile (Mixup, tile 2) to the
+  // left edge, hiding Chill and pulling Inferno into the first frame — fails
+  // the vibe-strip contract (tile 5 must start past the strip edge).
   $effect(() => {
     const el = strip?.querySelector<HTMLElement>('.mode.on');
-    if (el && strip) strip.scrollLeft = Math.max(0, el.offsetLeft - 2);
+    if (!el || !strip) return;
+    const left = el.offsetLeft;
+    const right = left + el.offsetWidth;
+    const viewLeft = strip.scrollLeft;
+    const viewRight = viewLeft + strip.clientWidth - 2;
+    if (left < viewLeft + 2) strip.scrollLeft = Math.max(0, left - 2);
+    else if (right > viewRight) strip.scrollLeft = right - strip.clientWidth + 2;
   });
 </script>
 
