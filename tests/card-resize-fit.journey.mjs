@@ -32,7 +32,9 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 await page.evaluate(() => {
   localStorage.setItem('ember.v1', JSON.stringify({ names: { a: 'Fred', b: 'Christen' }, nights: [{ date: '2026-11-25', cards: 1, mode: 'mixup' }], retired: [] }));
-  localStorage.setItem('ember.night', JSON.stringify({ mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-006', count: 1, skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1, safeword: '', landing: false, heatCeiling: 6, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' } }));
+  // Slow Burn is an adult deck since 2026-12-24: without adultConsent the merged consent
+  // gate holds resume and the card never appears (same fixture rule as card-fit.journey.mjs).
+  localStorage.setItem('ember.night', JSON.stringify({ mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-006', count: 1, skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1, safeword: '', landing: false, adultConsent: true, heatCeiling: 6, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' } }));
 });
 await page.reload({ waitUntil: 'networkidle' });
 await stepThroughSplash(page);
