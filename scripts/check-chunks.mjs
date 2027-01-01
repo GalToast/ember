@@ -88,7 +88,12 @@ export const APK_BUDGETS = {
      build 12 pre-rebase; +2.3k from wave-2). APK budget had never been re-run on master-era
      code before build 13 â€” this is the first APK gate on the rebased tree, not a regression
      introduced tonight. */
-  indexBytesMax: 350_000,
+  /* ratcheted 350k->381k 2027-01-01 (buffy, 2.9.43): measured index 377,045B in the APK
+     build after the art reseed (1676 staged frames in art-local; the manifest rides the entry
+     chunk via art.apk.ts). The 350k cap dated from 900 staged frames (332,141B measured
+     2026-12-25); the growth is the keeper-art corpus, not first-paint logic — 2.9.43 itself
+     adds 0 bytes to index (377,045B before and after the card CSS pass). Headroom ~1%. */
+  indexBytesMax: 381_000,
   totalJsBytesMax: 1_700_000,
 };
 

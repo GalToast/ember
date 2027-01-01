@@ -63,7 +63,13 @@
 <style>
   /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
      positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
-  .bleed { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+  /* z-index 1 (2.9.43, r6 P1#1): the card's paper-rag tooth (.card::before) sits at z-index 1
+     and used to multiply a 32% grain OVER the staged art (bleed was z0) — the play-card art
+     read half-bright next to the same keeper frame elsewhere. The bleed is later in DOM order,
+     so at the same level it paints above the tooth; .sheet stays z2 and .card::after (rim,
+     DOM-last) still paints above. Art-less plates carry their own tooth
+     (CardArt .plate-live::after), so those cards look unchanged. */
+  .bleed { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
      as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and
@@ -83,7 +89,12 @@
        Art shows as a margin on three sides, so the object reads as layered stock
        with depth while the prompt keeps a solid, legible ground. The 46% floor
        keeps the prompt hero-sized instead of fit-shrinking it under the plate. */
-    position: absolute; inset: auto 10px 10px; padding: 12px 20px 16px; max-height: 74%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
+    /* max-height 72% (2.9.43, r6 P1#1): at the old 74% cap a long prompt on a short phone
+       (S23 @ font_scale 1.3) left only ~26px of the keeper frame visible above the sheet in
+       the 1.3 emulation. 72% + trimmed chrome (padding 12/16 -> 10/12; the art eyebrow/gap
+       lost 8px) keeps the 360x640 @1.3 strict pin green (slowburn-091 fits at the 0.54 floor)
+       and still hands the art band ~60-90px more visible frame than before. */
+    position: absolute; inset: auto 10px 10px; padding: 10px 20px 12px; max-height: 72%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
     /* Card 10/10 pass: the staged art frame is 3D-transformed (perspective + rotate), which made
        it composite ABOVE the later sheet sibling — it painted over the timer row / meta row at the
        seam. An explicit level keeps the opaque sheet plate on top of the art, as designed. */
@@ -103,6 +114,13 @@
       inset 0 1px 0 rgba(255, 232, 188, 0.24),
       inset 0 -1px 0 rgba(0, 0, 0, 0.45);
   }
+  /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): the card is tall enough that a long
+     prompt still fits at a comfortable size inside a 66% sheet, so the keeper-frame band gets
+     the extra 6% (~+30px of visible art on the S23). Short phones (<=700px, e.g. 360x640 /
+     320x568) keep the 72% cap above so the prompt never falls below the 0.54 fit floor
+     (fontscale13 360x640 strict pin). Placed before the landscape/desktop sheet rules so
+     those keep their own overrides. */
+  @media (min-height: 700px) { .sheet { max-height: 66%; } }
   /* Inner printed frame: a second, quieter gilded rule inside the plate edge —
      the double-rule border of a real playing card. Sits inside the padding, so
      it never crosses type. */
