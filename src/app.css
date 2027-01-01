@@ -126,7 +126,7 @@ body::after {
 #app {
   background:
     radial-gradient(ellipse 120% 80% at 50% 110%, rgba(255, 107, 53, 0.04), transparent 60%),
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(74, 158, 255, 0.03), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255, 107, 53, 0.02), transparent 60%), /* 2.9.38: was blue rgba(74,158,255,.03) - tinted the camera safe-area band blue vs the warm sheet (top seam, owner). Warm ember now = continuous top. */
     var(--bg);
   transition: background 1.5s ease;
 }
