@@ -46,7 +46,9 @@ export function clampLevel(n: number | undefined | null): HeatLevel {
 }
 
 /** Full deck structure as stored in content/decks/*.json (measured shape:
- *  id/name/adult/cards — decks carry NO blurb field; cards may carry art_spec. */
+ *  id/name/adult/cards at runtime — the source JSON also carries a deck
+ *  `blurb` and per-card `art_spec`, both stripped by vite.config.ts's
+ *  strip plugin before bundling (no runtime consumer reads either). */
 export interface Deck {
   id: DeckId;
   name: string;
@@ -67,7 +69,7 @@ export interface Card {
   timebox?: number;
   /** auto-generated lower-heat variant */
   soften?: string;
-  /** both partners play simultaneously */
+  /** both partners actively play at once (not take-turns); CardMeta shows a Together chip */
   together?: boolean;
   /** spice bomb: surprising heat for its deck; draw engine occasionally favors these */
   bomb?: boolean;

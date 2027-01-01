@@ -1,106 +1,100 @@
-/* ========================================================================
-   minigame-shared.css — shared chrome for the minigame components
-   ========================================================================
-   Canonical values copied verbatim from the scoped <style> blocks of
-   Trade, BlindDraw, Stack and HotCold. A class is only applied to a
-   component element when every property matches exactly; components whose
-   values differ keep their scoped rules untouched (see the M1 audit report
-   at docs/audits/2026-12-18/M1-MINIGAME-CSS.md for the touched/skipped list).
+/* minigame-shared.css — one chrome authority for every minigame (imported
+   from app.css). Faces match setup: --cta-* primary, carved shell-stock
+   ghost, spring press. Grouped selectors are the CSS reclaim that funds it. */
 
-   Imported once from src/app.css so every minigame renders the same chrome
-   from one authority instead of seven lookalike copies.
------------------------------------------------------------------------- */
-
-/* ---- shell — root page wrapper ----------------------------------------- */
-
-.mg-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(100%, 560px);
-  margin: 0 auto;
+.mg-shell, .mg-room-shell {
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(100%, 560px); margin: 0 auto;
   padding: clamp(10px, 2.5vmin, 22px);
-  min-height: 100%;
-  box-sizing: border-box;
 }
-
-/* ---- top bar ----------------------------------------------------------- */
-
-.mg-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.mg-shell { min-height: 100%; }
+.mg-top, .mg-room-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-
-/* ---- exit button ------------------------------------------------------- */
-
-.mg-exit {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--edge-strong);
-  background: transparent;
-  color: var(--ink-dim);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
+.mg-exit, .mg-room-ghost {
+  min-height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
+  background: var(--shell-stock); color: var(--ink-dim);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 30%, transparent);
+  font: inherit; font-size: 13px; cursor: pointer;
+  transition: transform .38s var(--spring-pop);
 }
-
-/* ---- meta / stage text ------------------------------------------------- */
-
-.mg-meta {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
+.mg-exit:active, .mg-room-ghost:active { transform: scale(0.94, 0.9); transition-duration: 0.08s; }
+.mg-meta, .mg-meta-sm, .mg-who, .mg-score, .mg-outcome {
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim);
 }
-
-/* ---- panel ------------------------------------------------------------- */
-
+.mg-meta { font-size: 12px; }
+.mg-meta-sm { font-size: 11px; }
+.mg-who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; }
+.mg-score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; }
+.mg-outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; color: var(--gold); }
 .mg-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  text-align: center;
-  justify-content: center;
-  flex: 1;
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+  text-align: center; justify-content: center; flex: 1;
 }
-
-/* ---- primary button ---------------------------------------------------- */
-
-.mg-primary {
-  min-height: 52px;
-  padding: 0 20px;
-  border-radius: 14px;
-  border: 0;
-  background: linear-gradient(135deg, var(--ember), var(--p2));
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
+.mg-primary, .mg-primary-flush, .mg-primary-ink {
+  min-height: 52px; padding: 0 20px; border-radius: var(--cta-radius);
+  border: 1px solid var(--cta-border); background: var(--cta-bg);
+  color: var(--cta-ink); box-shadow: var(--cta-shadow);
+  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: transform .38s var(--spring-pop);
 }
-
-/* ---- ghost button ------------------------------------------------------ */
-
+.mg-primary-flush { padding: 0; }
+.mg-primary:active, .mg-primary-flush:active, .mg-primary-ink:active {
+  transform: scale(0.94, 0.9); transition-duration: 0.08s;
+  box-shadow: var(--glow-cta); filter: brightness(1.08);
+}
+@media (hover: hover) {
+  .mg-primary:hover, .mg-primary-flush:hover, .mg-primary-ink:hover { box-shadow: var(--glow-cta); }
+  .mg-exit:hover, .mg-room-ghost:hover, .mg-ghost:hover { color: var(--ink); }
+}
 .mg-ghost {
-  min-height: 52px;
-  padding: 0 18px;
-  border-radius: 14px;
-  border: 1px solid var(--edge-strong);
-  background: transparent;
-  color: var(--ink-dim);
-  font: inherit;
-  cursor: pointer;
+  min-height: 52px; padding: 0 18px; border-radius: var(--cta-radius);
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
+  background: var(--shell-stock); color: var(--ink-dim);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent),
+    inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+  font: inherit; cursor: pointer;
+  transition: transform .38s var(--spring-pop);
 }
-
-/* ---- action groups ----------------------------------------------------- */
-
+.mg-ghost:active { transform: scale(0.94, 0.9); transition-duration: 0.08s; }
 .mg-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 8px;
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px;
 }
+.mg-hrow {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 12px;
+  color: var(--ink-dim); padding: 4px 8px; border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+}
+.mg-gone {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 18px 12px; text-align: center;
+  border: 1px dashed var(--edge-strong); border-radius: 16px;
+}
+.mg-hint-center { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
+.mg-hint { margin: 0 auto; max-width: 38ch; text-align: center; font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
+.mg-card {
+  background: var(--shell-stock); border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 30%, transparent),
+    inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+}
+.mg-prompt {
+  margin: 0; text-align: center; font-family: var(--font-display);
+  font-size: clamp(19px, 4.2vmin, 25px); line-height: 1.3;
+}
+.mg-rule, .mg-rule-wide { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
+.mg-rule-wide { max-width: 40ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-primary, .mg-primary-flush, .mg-primary-ink,
+  .mg-ghost, .mg-exit, .mg-room-ghost { transition: none; }
+  :is(.mg-primary,.mg-primary-flush,.mg-primary-ink,.mg-ghost,.mg-exit,.mg-room-ghost):active { transform: none; }
+}
+.mg-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 6vmin, 38px); }
+.mg-headline { margin: 0; text-align: center; font-family: var(--font-display); font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
+.mg-line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
+.mg-goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.mg-of { margin: -4px 0 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); }
+.mg-sub { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
+.mg-primary:disabled, .mg-primary-flush:disabled, .mg-primary-ink:disabled { opacity: .4; cursor: default; }

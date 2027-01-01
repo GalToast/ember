@@ -169,6 +169,13 @@ export function planWrites(
 	if (next.night !== prev.night) {
 		const n = next.night;
 		const night: Partial<NightState> = {
+			// mode/decks/ptp are night truth too (#74): omitting them left App's
+			// copies stale, and persistNight overwrote the reducer's decks
+			// (an emptied deck list resurrected from the local) and ptp flag.
+			mode: n.mode,
+			decks: n.decks ? [...n.decks] : [],
+			ptp: n.ptp ?? false,
+			ptpPending: n.ptpPending ?? false,
 			count: n.count,
 			skips: n.skips,
 			seen: n.seen,
@@ -177,12 +184,14 @@ export function planWrites(
 			turn: n.turn,
 			landing: n.landing,
 			lastType: n.lastType,
+			lastLevel: n.lastLevel,
 			typeRun: n.typeRun,
 			lastBombIndex: n.lastBombIndex,
 			heatCeiling: n.heatCeiling,
 			adultConsent: n.adultConsent,
 			timeRemaining: n.timeRemaining,
 			softenNext: n.softenNext,
+			soft: n.soft ?? false,
 			// RESUME restores the saved token/turn/release triple through the reducer.
 			release: n.release,
 			// Safeword gate mirrors (P0): the reducer owns the held card + the word.
@@ -196,6 +205,19 @@ export function planWrites(
 			keeper: n.keeper ?? null,
 			// SKIP/SOFTEN append to night.outcomes in the reducer; the pause recap reads it.
 			outcomes: n.outcomes,
+			// Strike-outs are reducer truth once the night starts: START_NIGHT merges
+			// seed boundary tags into night.strikeOut, but the setup chips never see
+			// them. Without this mirror App's night kept the pre-start set and the
+			// next persistNight() erased the seed tags after one draw.
+			strikeOut: n.strikeOut ? [...n.strikeOut] : [],
+			// D2 award cap: GAME_AWARD reads awardsDealt from the night App hands
+			// back to the reducer. Omitting the tally here left App's copy at 0, so
+			// the cap never engaged and minigame awards were farmable; the stamp
+			// rides along so the award framing line survives the same write-back
+			// (key present even when undefined, so a fresh night clears a stale one).
+			awardsDealt: n.awardsDealt ?? 0,
+			pendingAward: n.pendingAward ?? false,
+			lastAwardCardId: n.lastAwardCardId,
 		};
 		// COMMAND spends a request token in the reducer; mirror it here so the dock
 		// tally and persisted night cannot disagree with the card just dealt.
@@ -210,13 +232,13 @@ export function planWrites(
 		// REDUCER decides it and the App mirrors it - the App never writes the night
 		// itself for a game move. The chosen heat ceiling and adult opt-in travel with
 		// the night; setup is the only place either is changed.
-		if (n.mode !== current.mode) plan.mode = n.mode;
+		plan.mode = n.mode;
 		// GATE_STAY_UNDER lowers the ceiling in the reducer; mirror it to the local
 		// or persistNight would restore the old ceiling on the next write.
 		if (n.heatCeiling && n.heatCeiling !== current.heatCeiling) plan.heatCeiling = n.heatCeiling;
-		if (n.decks?.length && n.decks.join() !== current.decks.join()) {
-			plan.decks = [...n.decks];
-		}
+		// Empty is a real deck list (#74): plan.decks stayed null for [], so
+		// App kept its stale local and persistNight wrote that back.
+		plan.decks = n.decks ? [...n.decks] : [];
 		// The reducer owns the night's numbers now; these component mirrors must
 		// follow it or the dock tally and the finale drift from the real night.
 		// (Phase 6 deleted advance(), which was the only thing that wrote them.)

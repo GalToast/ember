@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
+  import { dialogFocus } from '../../lib/app-focus';
   import { type Names } from '../../lib/setup-data';
   import { prefetchState, prefetchBadgeLabel } from '../../lib/pwa/prefetch.svelte';
 
@@ -26,7 +27,7 @@
 
 <header>
   <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
+  <div class="brand"><Icon name="heart" size={24} /> Ember</div>
   {#if !resumeLabel}
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
     <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
@@ -34,7 +35,7 @@
     <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
          length and no timer (no duration anywhere in src), so this line states the four real
          steps and claims no duration. -->
-    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together, skipping is free — stop whenever you want.</p>
   {:else}
     <h1 class="display return-title">Welcome back{#if names.a?.trim()}<em class="return-names">{names.a.trim()}{names.b?.trim() ? ` & ${names.b.trim()}` : ''}</em>{:else}.{/if}</h1>
   {/if}
@@ -42,10 +43,6 @@
     <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
   {/if}
 </header>
-{#if !resumeLabel}
-  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
-{/if}
-
 {#if resumeLabel}
   <!-- UX rescue 2026-12-25: on a resumed night the old surface showed a bare green pill,
        a black caption pill and an underlined raw link floating over an empty photo — all
@@ -71,7 +68,7 @@
        and a quiet discard stays available once the form is open. -->
   {#if showFreshForm}
     {#if freshArmed}
-      <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
+      <div class="fresh-confirm" role="alertdialog" aria-modal="true" aria-label="Discard this night?" use:dialogFocus={{ close: () => (freshArmed = false), initial: '[data-testid="fresh-cancel"]' }}>
         <span class="fc-q">Discard the night in progress?</span>
         <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
         <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
@@ -84,23 +81,11 @@
 
 {#if !resumeLabel || showFreshForm}
 <section class="names" data-testid="names">
-  <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
-       the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
-       both dots at every viewport width; CSS/variables do the colour and the reduced-motion stop. -->
-  <svg class="ember-thread" data-ember-thread viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="name-thread-gradient" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="var(--p1)" />
-        <stop offset="50%" stop-color="var(--ember)" />
-        <stop offset="100%" stop-color="var(--p2)" />
-      </linearGradient>
-    </defs>
-    <path class="ember-path" data-ember-thread d="M0 13 Q50 2 100 13" fill="none" stroke="url(#name-thread-gradient)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-  </svg>
-  <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
-       the label becomes that player's name in their colour once it is typed. The input's
-       accessible name stays stable (aria-label wins over <label for>) so a screen reader
-       does not lose the role when the visible label changes to a name. -->
+  <!-- Premium flourish (Fred 2026-12-30: the wavy SVG thread read cheap).
+       A jeweller's hairline instead: p1 light fading through ember to p2,
+       a cut diamond at the centre where the two meet, and a slow light
+       sweep travelling the line like light across a ring band. -->
+  <div class="thread" aria-hidden="true"><span class="thread-diamond"></span></div>
   <div class="nfield">
     <label class="plabel p1" for="name-a">
       <span class="dot p1"></span><span class="pname">You</span>
@@ -135,9 +120,9 @@
        scrollable overflow (tap-targets measured +190px at 780x360 and +105px
        at 320x568 on 2026-12-22). */
     position: fixed; inset: 0;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 65%, transparent), transparent 72%),
-                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 30%, transparent), transparent 50%),
-                linear-gradient(color-mix(in srgb, var(--ember) 8%, transparent), transparent 85%);
+    background: radial-gradient(closest-side, #ff6b3533, transparent 72%),
+                radial-gradient(closest-side, #ffc46b1a, transparent 50%),
+                linear-gradient(#ff6b350a, transparent 85%);
     animation: ember-breathe 9s ease-in-out infinite alternate;
     pointer-events: none; z-index: 0;
   }
@@ -186,7 +171,6 @@
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
   .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
-  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
@@ -254,20 +238,9 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); max-width: 100%; }
-  .ember-thread {
-    position: absolute; left: 0; top: 0; width: 100%; height: 24px;
-    overflow: visible; pointer-events: none; z-index: 0; }
-  .ember-path {
-    opacity: 0.82; filter: drop-shadow(0 0 5px var(--ember));
-    animation: threadGlow 4s ease-in-out infinite; }
-  @keyframes threadGlow {
-    0%, 100% { opacity: 0.65; }
-    50% { opacity: 1; }
-  }
+  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(88vw, 520px); max-width: 100%; box-sizing: border-box; padding-inline: 6px; } /* re-audit: You/Them dots clipped at sheet edges */
   @media (prefers-reduced-motion: reduce) {
-    .ember-path { animation: none !important; opacity: 0.82; }
-  }
+    }
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   /* Direction B (2026-12-28): ruled lines, not boxes - scoped to the name fields. */
   .nfield input[type='text'] {
@@ -281,9 +254,10 @@
     /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
-    background: #efe3cc; }
-  /* 2026-12-30 ruling (muse-vm 8108): bright labels win — player labels carry the full
-     --p1/--p2 token, not a muted 55% mix. The page-colour plate (P0 6308) is untouched. */
+    background: color-mix(in srgb, var(--bg) 82%, transparent); }
+  /* 2026-12-30 ruling (muse-vm 8108): bright labels win — full --p1/--p2 tokens,
+     not a muted 55% mix. Plate stays the page-colour dark fill (P0 6308) — the
+     cream #efe3cc plate fights the dark/homogenous sheet (2.9.25 + dark felt 12-30). */
   .plabel.p1 { color: var(--p1); }
   .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
@@ -296,7 +270,7 @@
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; text-shadow: 0 0 20px color-mix(in srgb, var(--ember-soft) 30%, transparent); }
+    50% { opacity: 1; text-shadow: 0 0 20px #ffc46b1a; }
   }
 
   @media (max-height: 900px) {
@@ -307,15 +281,20 @@
     .brand { display: none; }
     h1 { font-size: clamp(17px, 3.4vmin, 24px); }
     header, .teach { gap: 2px; }
-    .teach, .contract-strip { display: none; }
+    .teach { display: none; }
     .resume, .fresh { min-height: 40px; }
   }
   @media (max-height: 780px) {
-    .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
+    /* Overflow UI: the You/Them label used to vanish once a name was typed
+       (placeholder gone too), leaving two anonymous fields. Keep it as a
+       small overlay chip on the field edge — same height budget. */
+    .nfield .plabel { position: absolute; top: -8px; z-index: 2; font-size: 10.5px;
+      padding: 0 5px; background: var(--bg); border-radius: 999px; }
+    .nfield .plabel.p1 { left: 8px; }
+    .nfield .plabel.p2 { right: 8px; left: auto; }
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
-    .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
-    .contract-strip { display: none; }
+    .names:has(input:not(:placeholder-shown)) .thread { opacity: 0; }
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
   }
   @media (max-height: 660px) {
@@ -329,12 +308,88 @@
     /* RESTORED 2026-12-16: at 320x568 this keeps the h1 at 19px on ONE line. */
     h1 { font-size: 19px; margin: 4px 0 0; }
     .brand { font-size: 11px; }
-    .names { margin-top: 8px; }
-    .plabel { display: none; }
+    .names { margin-top: 14px; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
     .names { grid-area: names; }
     .teach { display: none; }
 
+  }
+  /* Micro-polish 2026-12-30: drifting embers crossed the headline text.
+     Confine them to the brand row's band so the type stays clean. */
+  .embers { inset: 0 0 auto; height: 34px; }
+  .embers i { bottom: 2px; }
+  @keyframes ember-rise {
+    0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+    15%  { opacity: 0.85; }
+    100% { transform: translateY(-26px) scale(1.1); opacity: 0; }
+  }
+  /* Name fields: faint ruled lines gave no input affordance (and the focused
+     field suddenly grew a rounded box its sibling lacked). Both fields now
+     wear the same quiet plate; focus only deepens it. Height unchanged. */
+  .nfield input[type='text'] {
+    background: color-mix(in srgb, var(--shell-stock) 78%, transparent);
+    border: 1px solid var(--edge-strong);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.8; }
+  .nfield input[type='text']:focus {
+    border-color: var(--ember-soft);
+    background: color-mix(in srgb, var(--shell-stock) 92%, var(--ember) 8%);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 22%, transparent), 0 0 22px color-mix(in srgb, var(--ember) 28%, transparent);
+    outline: none;
+  }
+  /* Final polish 2026-12-30: one column edge (names match picker/matrix/Start
+     at 92vw), thread ends under the dots instead of streaking past the labels,
+     teach line steps below the headline, labels lose the black pill. */
+  .names { width: min(92vw, 480px); padding-inline: 0; }
+  .teach { font-weight: 550; color: color-mix(in srgb, var(--ink) 84%, transparent); }
+  .plabel { background: none; padding-inline: 0; text-shadow: 0 0 9px var(--bg), 0 0 5px var(--bg); }
+  .nfield input[type='text'] { border-radius: var(--r-sm); }
+
+  /* --- premium flourish: hairline + diamond + light sweep --- */
+  .thread {
+    position: absolute; left: 10px; right: 10px; top: 13px; height: 1px;
+    pointer-events: none; z-index: 0;
+    background: linear-gradient(90deg,
+      transparent,
+      color-mix(in srgb, var(--p1) 75%, transparent) 18%,
+      color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%,
+      color-mix(in srgb, var(--p2) 75%, transparent) 82%,
+      transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent);
+    transition: opacity 0.4s ease;
+  }
+  /* travelling light: a bright segment sweeps the band every 6s */
+  .thread::before {
+    content: ''; position: absolute; inset: -1px 0;
+    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent);
+    background-size: 22% 100%; background-repeat: no-repeat;
+    animation: thread-sweep 6s ease-in-out infinite;
+    opacity: 0.85;
+  }
+  @keyframes thread-sweep {
+    0% { background-position: -30% 0; }
+    55%, 100% { background-position: 130% 0; }
+  }
+  /* the cut diamond where You and Them meet */
+  .thread-diamond {
+    position: absolute; left: 50%; top: 50%;
+    width: 7px; height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent),
+                inset 0 0 2px rgba(255, 255, 255, 0.9);
+    animation: diamond-breathe 4s ease-in-out infinite;
+  }
+  @keyframes diamond-breathe {
+    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 55%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
+    50% { box-shadow: 0 0 18px color-mix(in srgb, var(--ember) 95%, transparent), inset 0 0 3px rgba(255,255,255,1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thread::before { animation: none; opacity: 0; }
+    .thread-diamond { animation: none; }
   }
 </style>

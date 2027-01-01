@@ -3,25 +3,45 @@
  * NO dice, NO text prompts. 2D rigid-body-lite for axis-aligned blocks.
  * Fred directive: actual physics and game loop, non-word-based.
  *
- * Geometry: {x, y, w, h, vx, vy, angleVa} boxes.
- * - x,y = centre position (px)
- * - w,h = dimensions (px)  
- * - vx,vy = velocity (px/s)
- * - angleVa = tilt angle in radians (CCW from horizontal)
+ * Coordinates are CANVAS space: x right, y DOWN, groundY is the floor line.
+ * A block rests with its bottom at groundY (centre y = groundY - h/2).
+ * - x,y = centre position (px); w,h = dimensions (px)
+ * - vx,vy = velocity (px/s, vy positive = falling)
+ * - angleVa = tilt in radians (canvas rotate() direction)
  *
- * Physics: fixed-dt substeps, AABB collision with positional correction,
- *          friction, and angular topple via support-polygon check.
+ * Physics: fixed-dt substeps, gravity, AABB stacking (a falling block lands
+ * ON the block below and rests there — vy is killed on contact, never
+ * accumulated through the stack), friction, and support-polygon toppling:
+ * a block whose centre of mass leaves the overlap with its support tips
+ * toward the unsupported side until hasToppled() ends the game.
  * Deterministic: same initial state + same dt → same final state.
  */
 
 export type BlockKind = 'light' | 'mid' | 'heavy';
+
+/**
+ * Mass by kind (fix300 #26): mass used to be unused — heavy was just a
+ * narrower mid, strictly dominated. Mass now prices the gust (accel / mass),
+ * landing impact (a heavy block landing on a light one shoves it), and slide
+ * friction, so heavy is the base you want and the top you fear.
+ */
+export const BLOCK_MASS: Record<BlockKind, number> = { light: 1, mid: 2, heavy: 4 };
+export const blockMass = (kind: BlockKind): number => BLOCK_MASS[kind];
+
+/** The run's target and budget (fix300 #26): there was no goal and no end —
+ *  keyboard drops stacked to 2500px over 100 blocks without toppling. */
+export const GOAL_HEIGHT = 240;
+export const BLOCK_BUDGET = 16;
+/** Gusts per run: the gust was a free conveyor belt, spammable forever. */
+export const GUSTS_PER_RUN = 3;
+export const ARENA_W = 600;
 
 export interface Block {
   id: string;
   kind: BlockKind;
   /** centre x position (px) */
   x: number;
-  /** centre y position (px) */
+  /** centre y position (px, down-positive) */
   y: number;
   /** width (px) */
   w: number;
@@ -29,18 +49,21 @@ export interface Block {
   h: number;
   /** x-velocity (px/s) */
   vx: number;
-  /** y-velocity (px/s) */
+  /** y-velocity (px/s, positive = falling) */
   vy: number;
-  /** tilt angle in radians (CCW from +x) */
+  /** tilt angle in radians */
   angleVa: number;
   /** angular velocity rad/s */
   omega: number;
+  /** settled on the ground or on another block (not falling/tipping) */
+  resting: boolean;
+  /** has rested on another block at some point (a stack member, not floor clutter) */
+  wasStacked: boolean;
 }
 
 export interface GravityState {
-  /** all blocks in the tower */
   blocks: Block[];
-  /** ground y position (px) — blocks rest on or above this */
+  /** ground y position (px) — block bottoms rest at or above this */
   groundY: number;
   /** gravity acceleration (px/s²) */
   gravity: number;
@@ -48,15 +71,16 @@ export interface GravityState {
   friction: number;
   /** vertical restitution (0 = sticky, 1 = bouncy) */
   restitution: number;
-  /** fixed timestep per substep (s) — total step = dt = substeps * dtSub */
+  /** fixed timestep per substep (s) */
   dtSub: number;
   /** number of substeps per step */
   substeps: number;
   /** next block id generator */
   nextId: number;
+  /** seconds simulated — drives the high-tower sway deterministically */
+  time: number;
 }
 
-/** Create a new gravity state with given ground level and physics params. */
 export function createState(opts: {
   groundY: number;
   gravity?: number;
@@ -65,227 +89,278 @@ export function createState(opts: {
   dtSub?: number;
   substeps?: number;
 }): GravityState {
-  const groundY = opts.groundY ?? 0;
-  const gravity = opts.gravity ?? 800; // px/s² — reasonable for a "light" feel
-  const friction = opts.friction ?? 0.45; // GD feel adjudication: settle without skate (was 0.15)
-  const restitution = opts.restitution ?? 0.3;
-  const dtSub = opts.dtSub ?? 1 / 60; // 60 Hz fixed timestep
-  const substeps = opts.substeps ?? 4; // 4 substeps per logical step → 15 Hz logical
   return {
     blocks: [],
-    groundY,
-    gravity,
-    friction,
-    restitution,
-    dtSub,
-    substeps,
+    groundY: opts.groundY ?? 0,
+    gravity: opts.gravity ?? 800,
+    friction: opts.friction ?? 0.45,
+    restitution: opts.restitution ?? 0.3,
+    dtSub: opts.dtSub ?? 1 / 60,
+    substeps: opts.substeps ?? 4,
     nextId: 1,
+    time: 0,
   };
 }
 
-/** Spawn a new block of the given kind at the top of the tower. */
+/** Half-extents of the rotated block's AABB. */
+function halfExtents(b: Block): { hx: number; hy: number } {
+  const ca = Math.abs(Math.cos(b.angleVa));
+  const sa = Math.abs(Math.sin(b.angleVa));
+  return { hx: (ca * b.w + sa * b.h) / 2, hy: (ca * b.h + sa * b.w) / 2 };
+}
+
+const topOf = (b: Block) => b.y - halfExtents(b).hy;
+const bottomOf = (b: Block) => b.y + halfExtents(b).hy;
+const leftOf = (b: Block) => b.x - halfExtents(b).hx;
+const rightOf = (b: Block) => b.x + halfExtents(b).hx;
+
+/** Y of the highest block top (groundY when empty). */
+function stackTopY(state: GravityState): number {
+  let top = state.groundY;
+  for (const b of state.blocks) top = Math.min(top, topOf(b));
+  return top;
+}
+
+/**
+ * Spawn a new block above the stack (the unaimed default drop).
+ * The x is a deterministic hash offset in ±22px (fix300 #26): the old
+ * three near-centre slots (±8px) let blind keyboard drops stack forever —
+ * 100 drops, 2500px, never a topple. An unaimed drop now lands where it
+ * lands; aiming (drag, or keyboard arrows on the ghost) is the skill.
+ */
 export function spawnBlock(state: GravityState, kind: BlockKind): Block {
-  const id = `b${state.nextId++}`;
-  // Start at the top, centered above the ground with some x offset for determinism
+  const n = state.nextId++;
   const w = kind === 'light' ? 60 : kind === 'mid' ? 50 : 40;
   const h = kind === 'light' ? 20 : 25;
-  // Place on top of existing stack or at ground level
-  const stackH = towerHeight(state);
-  const x = (600 - w) / 2; // spawn centered in 600px wide arena
-  const y = stackH + h / 2 + 10; // start slightly above the stack
+  const hash = ((n * 2654435761) >>> 0) / 4294967296;
+  const offset = Math.round((hash * 2 - 1) * 22);
   return {
-    id,
+    id: `b${n}`,
     kind,
-    x, y, w, h,
+    x: 300 + offset,
+    y: stackTopY(state) - h / 2 - 12,
+    w, h,
     vx: 0, vy: 0, angleVa: 0, omega: 0,
+    resting: false,
+    wasStacked: false,
   };
 }
 
-/** Apply an impulse with drag to a block (pointer-release simulation). */
-export function applyImpulseDrag(block: Block, impulsePx: number, angleRad: number, drag: number): void {
-  const speed = impulsePx; // pixels per frame → convert to px/s via step timing
-  block.vx = Math.cos(angleRad) * speed;
-  block.vy = Math.sin(angleRad) * speed;
-  block.omega = -sign(drag) * 2; // opposing spin from drag
-}
 
-/** Helper: sign of a number */
-function sign(x: number): number { return x < 0 ? -1 : x > 0 ? 1 : 0; }
-
-/** Compute the support span (projected x-range) for a block given its tilt. */
-function supportSpan(block: Block): { min: number; max: number } {
-  // For a rectangle centered at (x,y) with width w, height h, and angle a:
-  // The four corners' x-projections determine the support interval.
-  const { x, y: _y, w, h, angleVa: a } = block;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  // Corner offsets from centre: (±w/2, ±h/2)
-  const corners = [
-    { dx: w / 2, dy: h / 2 },
-    { dx: -w / 2, dy: h / 2 },
-    { dx: -w / 2, dy: -h / 2 },
-    { dx: w / 2, dy: -h / 2 },
-  ];
-  const proj = corners.map(({ dx, dy }) => x + dx * ca + dy * sa); // x-projection after rotation
-  return { min: Math.min(...proj), max: Math.max(...proj) };
-}
-
-/** Check if a block's COM projection is within its support span on the block below. */
-function isStableOnBelow(block: Block, below: Block | null): boolean {
-  if (!below) return true; // no block underneath → stable on ground
-  const span = supportSpan(block);
-  const belowSpan = supportSpan(below);
-  // Block is stable if its projection overlaps the support span of the block below
-  return span.max >= belowSpan.min && span.max <= belowSpan.max + 1e-3; // overlap check; be generous
-  // Simplified: if the block's centre x is within the below block's horizontal span + half its own width
-  // const blockCenter = block.x;
-  // const belowLeft = below.x - below.w / 2;
-  // const belowRight = below.x + below.w / 2;
-  // return blockCenter >= belowLeft && blockCenter <= belowRight;
+/**
+ * The support under `b`: every block whose top is at b's bottom (within
+ * tolerance) with real horizontal overlap. Returns the COMBINED support
+ * interval [min,max] across all of them, or null. A block bridging two
+ * pillars is stable with its centre over the gap between them — pricing
+ * support by the single largest overlap made a bridged block tip and slide
+ * off a span that was holding it on both sides.
+ */
+function supportFor(state: GravityState, b: Block): { below: Block; min: number; max: number } | null {
+  let best: { below: Block; min: number; max: number } | null = null;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const o of state.blocks) {
+    if (o === b) continue;
+    if (Math.abs(topOf(o) - bottomOf(b)) > 6) continue;
+    const lo = Math.max(leftOf(b), leftOf(o));
+    const hi = Math.min(rightOf(b), rightOf(o));
+    if (hi - lo < 4) continue;
+    min = Math.min(min, lo);
+    max = Math.max(max, hi);
+    if (!best || hi - lo > best.max - best.min) best = { below: o, min: lo, max: hi };
+  }
+  return best ? { below: best.below, min, max } : null;
 }
 
 /** Perform one physics step with fixed-dt substeps. */
 export function stepPhysics(state: GravityState, dt: number): void {
   if (state.blocks.length === 0) return;
-  // Fixed timestep integration with substeps for determinism and stability
-  const deltaT = dt ?? state.dtSub; // use logical dt if provided, else substep width
-  const stepSize = deltaT / state.substeps; // each substep duration
+  state.time = (state.time ?? 0) + (dt ?? state.dtSub);
+  const stepSize = (dt ?? state.dtSub) / state.substeps;
 
-  // Process all blocks through the same substeps
   for (let s = 0; s < state.substeps; s++) {
-    // 1. Apply gravity and integrate velocities (Euler for determinism)
+    // 1. Integrate. Resting blocks stay put unless their support vanished
+    //    or their centre of mass has left the support (then they tip).
     for (const b of state.blocks) {
-      // Gravity only affects vertical velocity
+      const onGround = bottomOf(b) >= state.groundY - 0.5;
+      const support = onGround ? null : supportFor(state, b);
+      if (b.resting && (onGround || support)) {
+        if (support && (b.x < support.min || b.x > support.max)) {
+          // COM beyond the support edge: tip toward the unsupported side.
+          const dir = b.x < support.min ? -1 : 1;
+          b.omega += dir * 6 * stepSize;
+          b.vx += dir * 90 * stepSize;
+          b.angleVa += b.omega * stepSize;
+          b.x += b.vx * stepSize;
+          if (Math.abs(b.angleVa) > 0.12) b.resting = false; // committed to the fall
+          continue;
+        }
+        // High-tower sway (fix300 #26): above ~150px a resting stacked block
+        // feels a slow deterministic sway, phase-shifted by height so layers
+        // drift against each other. A perfectly centred tower is stable low
+        // and increasingly alive high — finishing is a decision, not a
+        // formality. Mass resists: heavy layers barely move.
+        if (support && state.groundY - topOf(b) > 150) {
+          const sway = Math.sin(state.time * 1.3 + b.y * 0.02) * 26;
+          b.vx += (sway / blockMass(b.kind)) * stepSize;
+        }
+        // Settled, but a resting block with real horizontal velocity SLIDES:
+        // friction bleeds it, it does not vanish. Zeroing vx every substep
+        // made the gust decoration — it could add at most ~2.3 px/s per frame
+        // against a 25 px/s un-rest threshold that was never reached.
+        // Slide friction is mass-scaled: heavy keeps its momentum longer.
+        if (Math.abs(b.vx) > 0.5) {
+          b.x += b.vx * stepSize;
+          b.vx *= Math.max(0, 1 - (state.friction * 6 * stepSize) / Math.sqrt(blockMass(b.kind)));
+          if (Math.abs(b.vx) <= 0.5) b.vx = 0;
+        } else {
+          b.vx = 0;
+        }
+        b.vy = 0; b.omega = 0;
+        b.angleVa *= Math.max(0, 1 - 8 * stepSize);
+        if (Math.abs(b.angleVa) < 0.001) b.angleVa = 0;
+        continue;
+      }
+      b.resting = false;
       b.vy += state.gravity * stepSize;
-      // Apply friction to horizontal velocity (linear drag)
-      const frictionFactor = 1 - state.friction * stepSize;
-      b.vx *= frictionFactor;
-      // Integrate position
+      b.vx *= Math.max(0, 1 - state.friction * stepSize);
       b.x += b.vx * stepSize;
       b.y += b.vy * stepSize;
-      // Integrate angle (angular toppling approximation)
-      // If COM projection outside support span → apply rotational acceleration toward fall
-      const hasBelow = state.blocks.some(b2 => b2.id !== b.id && Math.abs(b2.y - b.y) < 50); // rough "below" check
-      if (hasBelow && !isStableOnBelow(b, /* find block below */ null)) {
-        // Topple: accelerate rotation toward falling direction based on COM position
-        const span = supportSpan(b);
-        // If COM (block.x) is left of support min, fall CCW; if right, fall CW
-        if (b.x < span.min) {
-          b.omega += -0.5 * stepSize; // rotate CCW (negative)
-        } else if (b.x > span.max) {
-          b.omega += 0.5 * stepSize; // rotate CW (positive)
-        }
-      }
       b.angleVa += b.omega * stepSize;
+      b.omega *= Math.max(0, 1 - 0.6 * stepSize);
     }
 
-    // 2. AABB collision detection & resolution (pairwise)
-    for (let i = 0; i < state.blocks.length; i++) {
-      for (let j = i + 1; j < state.blocks.length; j++) {
-        const a = state.blocks[i];
-        const b = state.blocks[j];
-        if (aabbCollision(a, b)) {
-          resolveCollision(a, b, state.friction, state.restitution);
+    // 2. Stacking collisions: a falling block lands ON the block below.
+    //    Resolve lowest pairs first so stacks settle bottom-up.
+    const ordered = [...state.blocks].sort((a, b) => b.y - a.y);
+    for (const b of ordered) {
+      // Combined contact span across everything b is landing on: a bridging
+      // block touches two supports with its centre over the gap, and must
+      // not tip off the first contact it is checked against.
+      let contactMin = Infinity;
+      let contactMax = -Infinity;
+      for (const o of state.blocks) {
+        if (o === b || o.y <= b.y) continue;
+        const lo = Math.max(leftOf(b), leftOf(o));
+        const hi = Math.min(rightOf(b), rightOf(o));
+        if (hi - lo <= 2) continue;
+        const pen = bottomOf(b) - topOf(o);
+        if (pen <= 0 || pen > b.h) continue;
+        contactMin = Math.min(contactMin, lo);
+        contactMax = Math.max(contactMax, hi);
+      }
+      for (const o of state.blocks) {
+        if (o === b || o.y <= b.y) continue; // o must be below b
+        const minX = Math.max(leftOf(b), leftOf(o));
+        const maxX = Math.min(rightOf(b), rightOf(o));
+        if (maxX - minX <= 2) continue;
+        const pen = bottomOf(b) - topOf(o);
+        if (pen <= 0 || pen > b.h) continue; // not touching, or already past
+        if (b.x < contactMin || b.x > contactMax) {
+          // COM beyond the contact edge: tip off the corner and fall past
+          // it — never hover with velocity killed by the contact.
+          const dir = b.x < minX ? -1 : 1;
+          b.omega = dir * Math.max(Math.abs(b.omega), 1.6);
+          b.vx = dir * Math.max(Math.abs(b.vx), 55);
+          b.wasStacked = true;
+          continue;
+        }
+        b.y -= pen;
+        if (b.vy > 160) {
+          b.vy = -b.vy * state.restitution * 0.4; // small bounce on a hard landing
+        } else {
+          // Mass landing (fix300 #26): a much heavier block landing on a
+          // lighter support shoves it — heavy belongs at the base.
+          if (blockMass(b.kind) >= 2 * blockMass(o.kind) && o.resting) {
+            o.vx += (b.x < o.x ? -1 : 1) * 14 + b.vx * 0.5;
+          }
+          b.vy = 0;
+          b.vx *= 1 - state.friction;
+          if (Math.abs(b.vx) < 4) b.vx = 0;
+          b.omega *= 0.4;
+          b.resting = true;
+          b.wasStacked = true;
         }
       }
     }
 
-    // 3. Ground collision for each block
+    // 3. Ground contact.
     for (const b of state.blocks) {
-      // Ground: y + h/2 + (rotational offset) hits ground
-      // For simplicity with small angles, check centre-y + half-height
-      const effectiveH = Math.abs(Math.cos(b.angleVa)) * b.h / 2 + Math.abs(Math.sin(b.angleVa)) * b.w / 2;
-      if (b.y + effectiveH / 2 > state.groundY) {
-        // Push block down to ground level
-        const penetration = b.y + effectiveH / 2 - state.groundY;
-        b.y -= penetration;
-        // Vertical velocity bounce with restitution
+      const pen = bottomOf(b) - state.groundY;
+      if (pen <= 0) continue;
+      b.y -= pen;
+      if (b.vy > 220) {
         b.vy = -b.vy * state.restitution;
-        // Kill residual angular velocity on solid ground contact
-        b.omega *= 0.5; // damp rotation
+        b.omega *= 0.5;
+      } else {
+        b.vy = 0;
+        b.vx *= 1 - state.friction;
+        if (Math.abs(b.vx) < 4) b.vx = 0;
+        b.omega *= 0.4;
+        if (Math.abs(b.angleVa) <= 0.5) b.resting = true;
       }
     }
   }
 }
 
-/** Check AABB collision between two blocks, accounting for rotation. */
-function aabbCollision(a: Block, b: Block): boolean {
-  // Convert each block's AABB in its rotated frame to world AABB
-  const ax = getRotatedAABB(a);
-  const bx = getRotatedAABB(b);
-  // Simple overlap test on x and y intervals — sufficient for small tilt angles
-  return ax.min < bx.max && ax.max > bx.min && ax.minY < bx.maxY && ax.maxY > bx.minY;
+/** Tower height in px above the ground (0 when empty). */
+export function towerHeight(state: GravityState): number {
+  return Math.max(0, state.groundY - stackTopY(state));
 }
 
-function getRotatedAABB(b: Block): { min: number; max: number; minY: number; maxY: number } {
-  const { x, y, w, h, angleVa: a } = b;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  // Four corners in local space, transformed to world
-  const corners = [
-    { dx: w / 2, dy: h / 2 },
-    { dx: -w / 2, dy: h / 2 },
-    { dx: -w / 2, dy: -h / 2 },
-    { dx: w / 2, dy: -h / 2 },
-  ];
-  const projX = corners.map(({ dx, dy }) => x + dx * ca + dy * sa);
-  const projY = corners.map(({ dx, dy }) => y + dx * sa - dy * ca); // y-rotation transform (CW positive)
+/**
+ * One frame of wind (fix300 #26). The old gust fed every block the same
+ * vx — a conveyor belt that carried the whole tower sideways, spammable
+ * forever. Wind now prices mass and height: accel is divided by mass,
+ * scaled by how high the block sits, and blocks resting on the ground
+ * (the base) barely feel it. The surface limits gusts to GUSTS_PER_RUN.
+ */
+export function applyGust(state: GravityState, dir: 1 | -1, dt: number, strength = 150): void {
+  for (const b of state.blocks) {
+    const heightFrac = Math.max(0, Math.min(1, (state.groundY - bottomOf(b)) / Math.max(1, state.groundY)));
+    const baseFactor = bottomOf(b) >= state.groundY - 0.5 ? 0.15 : 0.35 + heightFrac;
+    b.vx += (dir * strength * baseFactor * dt) / blockMass(b.kind);
+  }
+}
+
+/**
+ * Where a dragged block may be released (fix300 #26): inside the arena and
+ * never below the ground line — releasing under the plank used to teleport
+ * the block up onto it via ground-contact resolution.
+ */
+export function clampDrop(state: GravityState, kind: BlockKind, x: number, y: number): { x: number; y: number } {
+  const w = kind === 'light' ? 60 : kind === 'mid' ? 50 : 40;
+  const h = kind === 'light' ? 20 : 25;
   return {
-    min: Math.min(...projX),
-    max: Math.max(...projX),
-    minY: Math.min(...projY),
-    maxY: Math.max(...projY),
+    x: Math.max(w / 2, Math.min(ARENA_W - w / 2, x)),
+    y: Math.max(h / 2, Math.min(state.groundY - h / 2, y)),
   };
 }
 
-/** Resolve a collision between two blocks with positional correction + friction. */
-function resolveCollision(a: Block, b: Block, friction: number, restitution: number): void {
-  // Translational overlap resolution (push apart along minimum translation vector)
-  const overlapX = (a.w / 2 + b.w / 2) - Math.abs(a.x - b.x);
-  const overlapY = (a.h / 2 + b.h / 2) - Math.abs(a.y - b.y);
-  if (overlapX > 0 && overlapY > 0) {
-    // Resolve by separating along the shallowest axis
-    if (overlapX < overlapY) {
-      // Horizontal separation
-      const dir = sign(b.x - a.x);
-      a.x -= overlapX / 2 * dir;
-      b.x += overlapX / 2 * dir;
-      // Friction: reduce horizontal velocity component
-      const vDiff = a.vx - b.vx;
-      a.vx -= vDiff * friction * 0.5;
-      b.vx += vDiff * friction * 0.5;
-    } else {
-      // Vertical separation (ground-like)
-      const dir = sign(b.y - a.y);
-      a.y -= overlapY / 2 * dir;
-      b.y += overlapY / 2 * dir;
-      // Vertical velocity with restitution already applied in stepPhysics
-    }
-  }
+/** The run is won: goal height reached, settled, standing, within budget. */
+export function hasWon(state: GravityState): boolean {
+  return (
+    state.blocks.length > 0 &&
+    state.blocks.length <= BLOCK_BUDGET &&
+    towerHeight(state) >= GOAL_HEIGHT &&
+    state.blocks.every((b) => b.resting) &&
+    !hasToppled(state)
+  );
 }
 
-/** Compute the tower height (y-position of the highest block tops). */
-export function towerHeight(state: GravityState): number {
-  if (state.blocks.length === 0) return state.groundY;
-  // For each block, compute its top y in its rotated state, take the maximum
-  let maxTop = state.groundY;
-  for (const b of state.blocks) {
-    // Rough top computation: centre y + half effective height
-    const effectiveH = Math.abs(Math.cos(b.angleVa)) * b.h / 2 + Math.abs(Math.sin(b.angleVa)) * b.w / 2;
-    const top = b.y + effectiveH / 2;
-    if (top > maxTop) maxTop = top;
-  }
-  return maxTop;
-}
-
-/** Check if the tower has toppled (any block's angle exceeds threshold or is unsupported). */
+/**
+ * The tower has toppled when a block tips past ~28°, or a former stack
+ * member ends up resting on the ground (it fell off the tower).
+ */
 export function hasToppled(state: GravityState): boolean {
-  // Topple if any block has extreme angle or fails support check
-  const maxAngle = Math.max(...state.blocks.map(b => Math.abs(b.angleVa)));
-  if (maxAngle > 0.5) return true; // >~28 degrees → toppled
-  // Check support for all non-ground blocks
   for (const b of state.blocks) {
-    if (!isStableOnBelow(b, null)) return true; // no valid support → toppled
+    if (Math.abs(b.angleVa) > 0.5) return true;
+    if (b.wasStacked && b.resting && bottomOf(b) >= state.groundY - 0.5) {
+      // On the floor after being stacked — unless it IS the base with
+      // another block still resting on it.
+      const carries = state.blocks.some((o) => o !== b && o.resting && Math.abs(topOf(b) - bottomOf(o)) <= 6);
+      if (!carries) return true;
+    }
   }
   return false;
 }

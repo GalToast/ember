@@ -67,6 +67,8 @@ function runCapture(cwd, file, args = []) {
 // Minimal stored-entry ZIP writer: enough for verify-apk (local headers,
 // central directory, EOCD). Used to build an archive whose central directory
 // exceeds the old 66,000 B tail-scan window.
+const CRC_TABLE = Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+function crc32(buf){let c=0xffffffff;for(const b of buf)c=CRC_TABLE[(c^b)&0xff]^(c>>>8);return (c^0xffffffff)>>>0;}
 function storedZip(entries) {
   const local = [];
   const central = [];
@@ -76,6 +78,7 @@ function storedZip(entries) {
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);
+    lh.writeUInt32LE(crc32(data), 14);
     lh.writeUInt32LE(data.length, 18);
     lh.writeUInt32LE(data.length, 22);
     lh.writeUInt16LE(nameBuf.length, 26);
@@ -84,6 +87,7 @@ function storedZip(entries) {
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(20, 4);
     ch.writeUInt16LE(20, 6);
+    ch.writeUInt32LE(crc32(data), 16);
     ch.writeUInt32LE(data.length, 20);
     ch.writeUInt32LE(data.length, 24);
     ch.writeUInt16LE(nameBuf.length, 28);
@@ -230,7 +234,13 @@ async function main() {
       writeFileSync(join(dir, 'dist', 'index.html'),
         '<link rel="stylesheet" href="/assets/index-BwBI-kAv.css" />' +
         '<script type="module" src="/assets/index-BAhKqkTU.js"></script>\n');
-      // Staging mirrors what `cap sync` copies; only the bundle assets matter.
+      // Staging mirrors what `cap sync` copies: the whole dist tree,
+      // index.html included (completeness gate, bug #52).
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BAhKqkTU.js'), 'x');
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BwBI-kAv.css'), 'x');
+      writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'index.html'),
+        '<link rel="stylesheet" href="/assets/index-BwBI-kAv.css" />' +
+        '<script type="module" src="/assets/index-BAhKqkTU.js"></script>\n');
       writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'assets', 'index-BAhKqkTU.js'), 'x');
       writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'assets', 'index-BwBI-kAv.css'), 'x');
       const st = runIn(decoy, join(dir, 'scripts', 'verify-apk.mjs'), ['--staging']);
@@ -262,9 +272,15 @@ async function main() {
         '<script type="module" src="/assets/index-BigCd002.js"></script>\n');
       writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd001.css'), 'x');
       writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd002.js'), 'x');
+      // postbuild provenance dotfile: aapt can never carry it into the APK,
+      // so the gate must exempt it instead of failing every release build.
+      writeFileSync(join(dir, 'dist', '.build-info.json'), '{}');
       // The index assets come FIRST in the archive, so their central-directory
       // entries sit far outside the last 66,000 bytes once the art set follows.
       const entries = [
+        { name: 'assets/public/index.html', data: Buffer.from(
+          '<link rel="stylesheet" href="/assets/index-BigCd001.css" />' +
+          '<script type="module" src="/assets/index-BigCd002.js"></script>\n') },
         { name: 'assets/public/assets/index-BigCd001.css', data: Buffer.from('x') },
         { name: 'assets/public/assets/index-BigCd002.js', data: Buffer.from('x') },
       ];
@@ -338,6 +354,43 @@ async function main() {
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true });
       rmSync(outerCwd, { recursive: true, force: true });
+    }
+  }
+
+  // assert-apk-art: an APK-mode build from a tree with no art-local must fail
+  // loud instead of silently shipping only the public spark/closer frames
+  // (2026-12-30: clean S23 build clone, 1,609 staged frames missing in app).
+  {
+    const guard = join(root, 'scripts', 'assert-apk-art.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'ember-artguard-'));
+    const registry = join(dir, 'art-registry.json');
+    writeFileSync(registry, JSON.stringify({ totals: { staged: 3 } }));
+    const runGuard = (artDir, env = {}) => {
+      const r = spawnSync(process.execPath, [guard, '--dir', artDir, '--registry', registry], {
+        cwd: dir, encoding: 'utf8', timeout: 30_000,
+        env: { ...process.env, EMBER_ALLOW_NO_ART: '', EMBER_REQUIRE_FULL_ART: '', ...env },
+      });
+      return { rc: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+    };
+    try {
+      const missing = runGuard(join(dir, 'no-such-art-local'));
+      eq('art guard: missing art-local rc 1', missing.rc, 1);
+      ok('art guard: missing art-local names the seed step', /seed-art/.test(missing.out), missing.out.trim());
+      const emptyDir = join(dir, 'art-local');
+      mkdirSync(emptyDir);
+      eq('art guard: empty art-local rc 1', runGuard(emptyDir).rc, 1);
+      eq('art guard: EMBER_ALLOW_NO_ART=1 rc 0', runGuard(emptyDir, { EMBER_ALLOW_NO_ART: '1' }).rc, 0);
+      writeFileSync(join(emptyDir, 'EXA-001.webp'), 'x');
+      const partial = runGuard(emptyDir);
+      eq('art guard: partial set warns rc 0', partial.rc, 0);
+      ok('art guard: partial set names the shortfall', /1\/3 staged/.test(partial.out), partial.out.trim());
+      eq('art guard: partial + EMBER_REQUIRE_FULL_ART=1 rc 1',
+        runGuard(emptyDir, { EMBER_REQUIRE_FULL_ART: '1' }).rc, 1);
+      writeFileSync(join(emptyDir, 'EXA-002.webp'), 'x');
+      writeFileSync(join(emptyDir, 'EXA-003.webp'), 'x');
+      eq('art guard: full set rc 0', runGuard(emptyDir, { EMBER_REQUIRE_FULL_ART: '1' }).rc, 0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 

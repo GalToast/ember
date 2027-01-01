@@ -107,6 +107,7 @@ for (const x of sendPick(0, 'p05')) await CB.send(x.type, x.payload);
 await CA.send(...Object.values(publishPickAs('a', 0, 'p01')));
 await CB.send(...Object.values(publishPickAs('b', 0, 'p05')));
 await CA.send(...Object.values(turnPage(0)));
+await CB.send(...Object.values(turnPage(0))); // both turn (fix300 #93)
 await sync();
 let viewA = tradeProject(CA.events, 'a');
 check('the pre-reset game is in progress', viewA.roundIndex === 1 && !viewA.done, { idx: viewA.roundIndex, done: viewA.done });
@@ -135,6 +136,9 @@ check('after concurrent resets both seats are fresh', viewA.phase === 'rank' && 
   // drain the cursor first so the LATER reset is what arrives in the catch-up
   await CA.catchUp();
   const cursor = CA.head;
+  // A redundant reset now coalesces (fix200 #19: nothing live to reset), so
+  // put a live move in first — the marker under test must actually append.
+  await CA.send('move', { n: 'live-before-reset' });
   await CB.send('reset', {});
   const fresh = await CA.catchUp();
   check('a caught-up client still learns about a reset the server appended behind it', fresh.some((e) => e.type === 'reset'), fresh.map((e) => e.type));

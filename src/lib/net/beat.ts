@@ -163,12 +163,25 @@ export interface ClockSample {
  * error tightest, so that sample wins. No usable sample means zero offset.
  */
 export function probeOffset(samples: ClockSample[]): number {
-  let best: { rtt: number; offset: number } | null = null;
+  const usable: { rtt: number; offset: number }[] = [];
   for (const s of samples) {
     if (!Number.isFinite(s.clientAt) || !Number.isFinite(s.storeAt) || !Number.isFinite(s.receivedAt)) continue;
-    const rtt = Math.max(0, s.receivedAt - s.clientAt);
-    const offset = s.storeAt - (s.clientAt + s.receivedAt) / 2;
-    if (best === null || rtt < best.rtt) best = { rtt, offset };
+    const rtt = s.receivedAt - s.clientAt;
+    // A reply received before it was sent (clock step / crafted sample)
+    // clamped to rtt 0 and WON, installing a wild offset (998049ms seen).
+    // A multi-second round trip bounds nothing either.
+    if (rtt < 0 || rtt > 30_000) continue;
+    usable.push({ rtt, offset: s.storeAt - (s.clientAt + s.receivedAt) / 2 });
   }
-  return best ? best.offset : 0;
+  if (!usable.length) return 0;
+  // One wild sample with the tightest rtt used to beat consistent ones.
+  // With 3+ samples, only offsets near the median may win.
+  let pool = usable;
+  if (usable.length >= 3) {
+    const sorted = [...usable].sort((a, b) => a.offset - b.offset);
+    const median = sorted[Math.floor(sorted.length / 2)].offset;
+    const near = usable.filter((u) => Math.abs(u.offset - median) <= 1000);
+    if (near.length) pool = near;
+  }
+  return pool.reduce((best, u) => (u.rtt < best.rtt ? u : best)).offset;
 }

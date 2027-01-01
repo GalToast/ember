@@ -10,8 +10,8 @@ const ok = (name, cond, detail = '') => {
   else { fail++; console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`); }
 };
 
-ok('haptic vocabulary has one duration per named action', JSON.stringify(HAPTIC_MS) === JSON.stringify({ deal: 10, next: 12, skip: 8, bomb: 10, bombGap: 18, landed: 18, tap: 6 }), JSON.stringify(HAPTIC_MS));
-for (const name of ['deal', 'next', 'skip', 'bomb', 'landed', 'tap']) ok(`haptics.${name} is callable`, typeof haptics[name] === 'function');
+ok('haptic vocabulary has one duration per named action', JSON.stringify(HAPTIC_MS) === JSON.stringify({ deal: 10, next: 12, skip: 8, bomb: 10, bombGap: 18, landed: 18, tap: 6, vibeChill: 6, vibeMixup: 8, vibeHeat: 12, vibeDeep: 12, vibeDeepGap: 26, start: 14, startGap: 30 }), JSON.stringify(HAPTIC_MS));
+for (const name of ['deal', 'next', 'skip', 'bomb', 'landed', 'tap', 'vibe', 'start']) ok(`haptics.${name} is callable`, typeof haptics[name] === 'function');
 
 const icon = readFileSync('src/components/Icon.svelte', 'utf8');
 ok('Icon root svg is decorative by default', /<svg[^>]*aria-hidden="true"/.test(icon));

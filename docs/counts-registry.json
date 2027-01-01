@@ -40,8 +40,11 @@
   },
   "artStaged": {
     "present": true,
-    "webp": 1415,
+    "webp": 1689,
     "byPrefix": {
+      "afterdark": 144,
+      "closer": 98,
+      "curious": 69,
       "EXA": 50,
       "EXB": 50,
       "EXC": 50,
@@ -54,34 +57,33 @@
       "EXJ": 50,
       "EXK": 50,
       "EXL": 50,
-      "afterdark": 139,
-      "closer": 96,
-      "inferno": 198,
-      "mindfuck": 199,
-      "slowburn": 83,
+      "EXN": 13,
+      "inferno": 199,
+      "mindfuck": 366,
+      "slowburn": 100,
       "spark": 100
     },
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
       "generatedFrom": {
-        "commit": "76e7ea5",
+        "commit": "2f4ccb8",
         "corpusSrc": "C:/tmp/ember-art-full-recovery"
       },
       "totals": {
         "cards": 1820,
-        "staged": 1415,
-        "resolvable": 1415,
-        "corpus": 1415,
+        "staged": 1689,
+        "resolvable": 1689,
+        "corpus": 1689,
         "stagedNotInDecks": [],
         "corpusNotInDecks": []
       },
-      "stagedCards": 1415
+      "stagedCards": 1689
     }
   },
   "tests": {
     "journey": 75,
-    "unit": 126,
-    "net": 18,
+    "unit": 155,
+    "net": 26,
     "netJourney": 10
   }
 }

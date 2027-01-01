@@ -29,7 +29,12 @@ export interface DialRange {
 export const DIALS: Record<Dial, DialRange> = {
   heat: { min: 1, max: 10, low: 'cool', high: 'scorching' },
   pace: { min: 1, max: 5, low: 'slow', high: 'urgent' },
-  closeness: { min: 1, max: 5, low: 'playful', high: 'intimate' },
+  // closeness 1..7 (fix300 #22): at 1..5 the only full-value readings were
+  // 2 and 4 (1/5 rails, 3 neutral, all capped), so the two-round repeat
+  // pricing made an honest exact run mathematically unable to reach 18 —
+  // every closeness sequence either repeated or hit a cap. 1..7 gives four
+  // full-value readings (2,3,5,6) to vary across four prompts.
+  closeness: { min: 1, max: 7, low: 'playful', high: 'intimate' },
 };
 
 export const DIAL_ORDER: Dial[] = ['heat', 'pace', 'closeness'];
@@ -50,6 +55,18 @@ export const PROMPTS: string[] = [
   'Money that is tighter than you said out loud.',
   'The first time you said it.',
   'A party where you only know each other.',
+  'The kitchen at midnight, both of you still awake.',
+  'A gift you have not given yet.',
+  'The song that was playing when you met.',
+  'A bill neither of you expected.',
+  'Your partner asleep on the couch, mid-film.',
+  'The last message you sent each other.',
+  'A door you keep meaning to fix.',
+  'The photograph you would save from a fire.',
+  'Breakfast after a night neither of you slept.',
+  'A secret you have not told anyone else.',
+  'The drive to see family at the holidays.',
+  'An empty house for one whole weekend.',
 ];
 
 export const ROUNDS = 4;
@@ -126,15 +143,36 @@ export function psychicFor(roundIndex: number): Who {
 }
 
 /**
- * The prompt a round deals. Rounds 0-1 open two prompts; rounds 2-3 RE-DEAL them in the same order — the
- * second visit has fewer hints and the partner's first read of that prompt is now information you carry in.
- * That is the run's compounding: what you learned in round 1 is re-tested in round 3, not thrown away.
+ * The prompt a round deals: four DISTINCT prompts (fix300 #22). Rounds 2-3
+ * used to re-deal rounds 0-1's prompts, and the reveal had already shown
+ * both meanings — scoring zero for the first half and simply recalling the
+ * revealed dials on the re-deal banked 14, over GOAL, without reading
+ * anyone. A fresh prompt every round means every point is a read, not a
+ * memory test.
+ *
+ * Overflow: the old deal was base + fixed offsets [0,5,2,7] mod 12, so
+ * there were exactly TWELVE possible runs — see one prompt and the other
+ * three were determined. The pool is now shuffled by the seed (mulberry32,
+ * same as Cascade's deck) and rounds take the first four: distinct by
+ * construction, and no prompt predicts its run-mates.
  */
 export function promptIndexFor(seed: number, roundIndex: number): number {
   const n = PROMPTS.length;
-  const base = Math.abs(Math.floor(seed)) % n;
-  const pair = [base, (base + 5) % n];
-  return pair[Math.max(0, Math.floor(roundIndex)) % 2];
+  const order = Array.from({ length: n }, (_, i) => i);
+  let a = (Math.floor(seed) * 2654435761) >>> 0;
+  const rng = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const r = Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)));
+  return order[r];
 }
 
 export function beginSignal(state: SignalState, seed = 0): SignalState {
@@ -150,39 +188,67 @@ export function beginSignal(state: SignalState, seed = 0): SignalState {
 
 export function setDial(state: SignalState, dial: Dial, value: number): SignalState {
   if (state.phase !== 'psychic' && state.phase !== 'guess') return state;
+  // A dial the guesser was TOLD is evidence, not an input: it is fixed at the psychic's
+  // value and cannot be moved, so the reveal can never show a "read" nobody made.
+  if (state.phase === 'guess' && hintsForRound(state.roundIndex).includes(dial)) return state;
   return { ...state, draft: { ...state.draft, [dial]: clamp(dial, value) } };
 }
 
-/** The psychic commits their meaning. */
+/** The psychic commits their meaning. The draft is wiped: the meaning now lives only
+ *  in the round, so no surface (or resumed save) can show it during the handover. */
 export function commitPsychic(state: SignalState): SignalState {
   if (state.phase !== 'psychic') return state;
   const rounds = state.rounds.slice();
   rounds[state.roundIndex] = { ...rounds[state.roundIndex], target: state.draft };
-  return { ...state, phase: 'veil', rounds };
+  return { ...state, phase: 'veil', rounds, draft: neutralReadings() };
 }
 
 export function passVeil(state: SignalState): SignalState {
   if (state.phase !== 'veil') return state;
-  return { ...state, phase: 'guess', draft: neutralReadings() };
+  // The guesser starts from neutral on the dials they must read, with the told dials
+  // pre-filled at the psychic's values — the only part of the meaning they may see.
+  const draft = neutralReadings();
+  const target = currentRound(state).target;
+  if (target) for (const d of hintsForRound(state.roundIndex)) draft[d] = target[d];
+  return { ...state, phase: 'guess', draft };
 }
 
 /**
  * The guesser commits. Scoring counts ONLY the dials they were not told: copying a hint is not reading a person.
- * The told dials are pre-filled into their draft by the surface, so a perfect run is possible but not free.
+ * The told dials were pre-filled into their draft by passVeil, so the recorded guess is honest on every dial.
  */
 export function commitGuess(state: SignalState): SignalState {
   if (state.phase !== 'guess') return state;
   const i = state.roundIndex;
   const round = state.rounds[i];
   if (!round.target) return state;
+  // ANTI-CONVENTION window, per hidden dial: a hidden dial set to the SAME
+  // value as the previous round is a convention, not a meaning — capped at 1.
+  // The old check compared the ENTIRE meaning, so alternating the unscored
+  // pace hint (2,4,2,4) while holding the scored dials constant evaded the
+  // cap and farmed 18/18. Pace is shown, not scored; varying it must not
+  // launder a fixed hidden meaning. The window is the previous TWO rounds
+  // (fix300 #22): pricing only the immediately previous round let an
+  // alternating convention (meaning A, B, A, B with exact guesses) farm
+  // 18/18 — each round differed from its predecessor. A hidden dial that
+  // repeats its value from either of the last two rounds is a convention
+  // cycle, capped at 1; a meaning that follows the prompt keeps paying.
+  // An UNTOUCHED guess is priced the same way: a hidden dial left at the
+  // neutral starting value caps at 1, so sitting on the draft against a
+  // near-neutral meaning (one step away on every dial, 2 points each) no
+  // longer banks the goal untouched.
+  const prevTargets = [state.rounds[i - 1]?.target, state.rounds[i - 2]?.target].filter(Boolean);
+  const neutral = neutralReadings();
   const scored: Partial<Record<Dial, number>> = {};
   for (const d of hiddenForRound(i)) {
-    const delta = Math.abs(round.target[d] - state.draft[d]);
-    scored[d] = delta === 0 ? 3 : delta === 1 ? 2 : 0;
+    const points = scoreDialFor(d, round.target[d], state.draft[d]);
+    const repeatedDial = prevTargets.some((t) => t![d] === round.target![d]);
+    const untouchedGuess = state.draft[d] === neutral[d];
+    scored[d] = repeatedDial || untouchedGuess ? Math.min(points, 1) : points;
   }
   const rounds = state.rounds.slice();
   rounds[i] = { ...round, guess: state.draft, score: scored };
-  return { ...state, phase: 'reveal', rounds };
+  return { ...state, phase: 'reveal', rounds, draft: neutralReadings() };
 }
 
 export function nextRound(state: SignalState, seed = 0): SignalState {
@@ -203,6 +269,36 @@ export function nextRound(state: SignalState, seed = 0): SignalState {
 export function scoreDial(target: number, guess: number): number {
   const delta = Math.abs(target - guess);
   return delta === 0 ? 3 : delta === 1 ? 2 : 0;
+}
+
+/**
+ * ANTI-CONVENTION pricing: landing exactly on NEUTRAL or on a RAIL (either end
+ * of the dial) is worth 1, not 3. Neutral is where both drafts start, so a
+ * pair that touches nothing used to score a perfect 18/18; slamming every
+ * dial to max (or min) on both sides did the same. Both are conventions,
+ * priced like ones: six hidden dials x 1 = 6, under GOAL. Meaning something
+ * specific — off-centre and off the rails — and being read there pays full.
+ */
+export function scoreDialFor(dial: Dial, target: number, guess: number): number {
+  // The cap covers the whole convention TARGET, not just the exact hit:
+  // pricing only the exact read at 1 made missing a rail by one (10 vs 9)
+  // pay 2 — more than reading it exactly. A convention meaning pays at
+  // most 1 however close the read lands, so exact never pays less than near.
+  if (target === mid(dial) || target === DIALS[dial].min || target === DIALS[dial].max) {
+    return Math.min(scoreDial(target, guess), 1);
+  }
+  return scoreDial(target, guess);
+}
+
+/**
+ * How a read is LABELLED at the reveal: by the GAP, never by the points.
+ * A priced exact read (neutral/rail/repeat, 1 point) used to render "far"
+ * because the label keyed off the score — "6 · 6 — far". The label says how
+ * close the read was; the points say what it banked.
+ */
+export function readLabel(target: number, guess: number): 'exact' | 'one step' | 'far' {
+  const gap = Math.abs(target - guess);
+  return gap === 0 ? 'exact' : gap === 1 ? 'one step' : 'far';
 }
 
 export interface Run {
@@ -228,8 +324,11 @@ export function run(state: SignalState): Run {
     for (const d of hiddenForRound(i)) {
       attempted++;
       const gap = Math.abs(r.target[d] - r.guess[d]);
-      if (r.score[d] === 3) exact++;
-      else if (r.score[d] === 2) near++;
+      // Count by the GAP, not the points: a priced exact read (rail/neutral/
+      // repeat, 1 point) IS an exact read — keying off score===3 reported
+      // "0 landed" for a run of exact reads that were merely priced.
+      if (gap === 0) exact++;
+      else if (gap === 1) near++;
       if (!worst || gap > worst.gap) worst = { dial: d, gap };
     }
   }

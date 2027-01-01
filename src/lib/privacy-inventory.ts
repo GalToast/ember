@@ -34,7 +34,9 @@ export function scanEmberInventory(): InventoryItem[] {
     if (typeof localStorage === 'undefined') return items;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith('ember.') || key === 'ember.diag.probe') continue;
+      // diag.probe is transient; data-epoch is the opaque cross-tab marker
+      // (privacy-ops.ts) that survives delete-all — neither is user data.
+      if (!key || !(key.startsWith('ember.') || key.startsWith('ember:')) || key === 'ember.diag.probe' || key === 'ember.data-epoch') continue;
       items.push({ key, category: categorizeEmberKey(key) });
     }
   } catch {

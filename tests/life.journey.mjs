@@ -2,7 +2,8 @@
  * A Life — played to the record, not inspected.
  *
  * Proves the surface carries the mechanics: the two objective veils (no objective visible at the same time),
- * the paired debrief per chapter, the hidden ledger (no resource numbers on screen), the forced chapter when a
+ * private sequential chapter picks (one hand at a time, pass veil between, revealed together), the paired
+ * debrief per chapter, the hidden ledger (no resource numbers on screen), the forced chapter when a
  * resource runs out, and the record with its exposures and the objectives revealed. The rules themselves live in
  * tests/life.test.mjs.
  */
@@ -75,11 +76,27 @@ for (let i = 0; i < 30; i++) {
   if (phase === 'end') break;
   if (phase === 'decide') {
     if ((await page.getByTestId('life-forced').count()) > 0) sawForced = true;
-    // agree on the first option most of the time, split on family to produce an exposure
+    // agree on the first option most of the time, split on family to produce an exposure.
+    // Picks are private and sequential: exactly one hand is on screen, a veil passes the
+    // phone between them, and both picks appear together only once both are locked in.
     const ev = ((await page.getByTestId('life-event').textContent()) || '').toLowerCase();
     const split = /family|parent|sunday|kids/.test(ev);
-    await page.getByTestId('life-a-0').click();
-    await page.getByTestId('life-b-' + (split ? 1 : 0)).click();
+    const pickFor = (who) => (who === 'b' && split ? 1 : 0);
+    for (let turn = 0; turn < 2; turn++) {
+      const hands = await page.locator('[data-testid^="life-hand-"]').count();
+      check('exactly one private hand is on screen', hands === 1, hands);
+      const who = (await page.getByTestId('life-hand-a').count()) === 1 ? 'a' : 'b';
+      check('no pick is shown before it is made', (await page.locator('.opt.picked').count()) === 0);
+      await page.getByTestId(`life-${who}-${pickFor(who)}`).click();
+      if (turn === 0) {
+        await page.getByTestId('life-choice-veil').waitFor({ timeout: 5000 });
+        check('the first pick hides behind the pass veil', (await page.locator('[data-testid^="life-hand-"]').count()) === 0
+          && (await page.getByTestId('life-event').count()) === 0);
+        await page.getByTestId('life-pass-choice').click();
+      }
+    }
+    check('both picks are revealed together', (await page.getByTestId('life-both-in').count()) === 1
+      && (await page.locator('.opt.picked').count()) === 2);
     await page.getByTestId('life-close-chapter').click();
     chapters++;
     await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') === 'chapter'; }, null, { timeout: 5000 }).catch(() => {});

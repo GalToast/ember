@@ -50,9 +50,21 @@ ok('bomb second pulse scheduled at 18ms', timers.length === 1 && timers[0].ms ==
 timers[0]?.fn();
 ok('bomb second pulse fires 10ms', JSON.stringify(calls) === JSON.stringify([10, 10]), JSON.stringify(calls));
 
+// setup vibe picks: felt intensity follows heat; deep vibes double-pulse
+install({ nav: recordingNav(), muted: null });
+haptics.vibe('chill'); haptics.vibe('mixup'); haptics.vibe('heat');
+ok('vibe ms by heat', JSON.stringify(calls) === JSON.stringify([6, 8, 12]), JSON.stringify(calls));
+install({ nav: recordingNav(), muted: null });
+globalThis.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return 0; };
+try { haptics.vibe('inferno'); haptics.start(); } finally { globalThis.setTimeout = realSetTimeout; }
+ok('deep vibe + start first pulses', JSON.stringify(calls) === JSON.stringify([12, 14]), JSON.stringify(calls));
+ok('deep vibe + start second pulses scheduled', timers.length === 2 && timers[0].ms === 26 && timers[1].ms === 30, JSON.stringify(timers.map((t) => t.ms)));
+timers.forEach((t) => t.fn());
+ok('deep vibe + start second pulses fire', JSON.stringify(calls) === JSON.stringify([12, 14, 12, 14]), JSON.stringify(calls));
+
 // muted suppresses everything
 install({ nav: recordingNav(), muted: '1' });
-haptics.deal(); haptics.next(); haptics.skip(); haptics.landed(); haptics.bomb();
+haptics.deal(); haptics.next(); haptics.skip(); haptics.landed(); haptics.bomb(); haptics.vibe('inferno'); haptics.start();
 ok('muted: no vibration for any vocab', calls.length === 0, JSON.stringify(calls));
 
 // missing Vibration API: no-op, no throw

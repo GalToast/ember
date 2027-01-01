@@ -17,6 +17,7 @@
   // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
   import GameArt from './GameArt.svelte';
+  import { dialogFocus } from '../lib/app-focus';
   import Rooms from './Rooms.svelte';
   import { isLoopback } from '../lib/net/session';
   import SignalRoom from './SignalRoom.svelte';
@@ -41,6 +42,8 @@
     onwheel,
     onclose,
     initialRoom,
+    oninitialroomconsumed,
+    registerback,
     firstNight = false,
   }: {
     onplay: (g: GameDef) => void;
@@ -51,6 +54,8 @@
     onshoot: () => void;
     onwheel: () => void;
     onclose: () => void;
+    oninitialroomconsumed?: () => void;
+    registerback?: (handler: (() => boolean) | null) => void;
   } = $props();
 
   const rows: GameDef[] = GAME_LIST;
@@ -118,7 +123,23 @@
   /** The deep link opens once, and only if this phone is actually in that room. */
   $effect(() => {
     if (!initialRoom) return;
-    void openRoom(initialRoom);
+    const code = initialRoom;
+    oninitialroomconsumed?.();
+    void openRoom(code);
+  });
+
+  // Back closes the topmost hub overlay first; only an unhandled back leaves the hub.
+  $effect(() => {
+    registerback?.(() => {
+      if (room) { room = null; return true; }
+      if (towerChooserOpen) { towerChooserOpen = false; return true; }
+      if (towerOpen) { towerOpen = false; return true; }
+      if (soloOpen) { soloOpen = false; return true; }
+      if (asyncOpen) { asyncOpen = false; return true; }
+      if (gravOpen) { gravOpen = false; return true; }
+      return false;
+    });
+    return () => registerback?.(null);
   });
 
   /**
@@ -176,23 +197,11 @@
     <button class="x" onclick={onclose} data-testid="games-close" aria-label="Back">✕</button>
   </header>
 
-  <!-- the ember thread: p1 blue on the left, p2 pink on the right, ember between.
-       It is the rule under the header and the one bold line on this screen. -->
-  <div class="ethread hub-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
-    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ethread-grad-hub" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="var(--thread-a)" />
-          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
-          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
-          <stop offset="1" stop-color="var(--thread-b)" />
-        </linearGradient>
-      </defs>
-      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-hub)" />
-      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
-    </svg>
-    <span class="ethread-cap from" aria-hidden="true"></span>
-    <span class="ethread-cap to" aria-hidden="true"></span>
+  <!-- Premium flourish, same language as setup: a jeweller's hairline
+       (p1 -> ember -> p2) with a cut diamond where the two meet and a slow
+       light sweep. The old wavy SVG thread read cheap (Fred, 2026-12-30). -->
+  <div class="hub-thread" data-testid="ember-thread" style="--thread-energy:{energy}" aria-hidden="true">
+    <span class="hub-diamond"></span>
   </div>
 
   <div class="hub-body">
@@ -271,7 +280,7 @@
                 <span class="chip-intro">Pull a block. Build the night.</span>
               </span>
             </button>
-            <button class="game game-box" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:{toneOf('pulse')}" title="Pulse — two phones, one rhythm.">
+            <button class="game game-box two-phone" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:{toneOf('pulse')}" title="Pulse — two phones, one rhythm.">
               <span class="game-art" aria-hidden="true"><GameArt id="pulse" className="game-motif" /></span>
               <span class="game-copy">
                 <span class="chip-name">Pulse</span>
@@ -279,8 +288,8 @@
                 <span class="chip-intro">Tap together, beat by beat.</span>
               </span>
             </button>
-            {#each realGames as g (g.id)}
-              <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+            {#each realGames as g, i (g.id)}
+              <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)};--i:{i + 1}" title={g.intro}>
                 <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                 <span class="game-copy">
                   <span class="chip-name">{g.name}</span>
@@ -298,8 +307,8 @@
             <section>
               <h3>{group.label}</h3>
               <div class="rack">
-                {#each prompts as g (g.id)}
-                  <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                {#each prompts as g, i (g.id)}
+                  <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)};--i:{i + 1}" title={g.intro}>
                     <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                     <span class="game-copy">
                       <span class="chip-name">{g.name}</span>
@@ -316,12 +325,12 @@
   </section>
 
   {#if moreBelow}
-    <div class="hub-fade" aria-hidden="true"></div>
+    <div class="hub-fade" aria-hidden="true"><span class="hub-more">More games ↓</span></div>
   {/if}
   </div>
   {#if towerChooserOpen}
     <div class="room-veil tower-chooser-veil" data-testid="tower-chooser-veil">
-      <div class="tower-chooser" role="dialog" aria-modal="true" aria-labelledby="tower-chooser-title">
+      <div class="tower-chooser" role="dialog" aria-modal="true" aria-labelledby="tower-chooser-title" use:dialogFocus={{ close: () => (towerChooserOpen = false), initial: '[data-testid="tower-mode-pull"]' }}>
         <header class="tc-head">
           <div>
             <p class="tc-kicker">Tower Pull</p>
@@ -350,30 +359,33 @@
       </div>
     </div>
   {/if}
+  <!-- fix200 #76: every veil is a modal dialog (dialogFocus inerts the hub
+       behind it, traps Tab, Escape closes, focus restores to the tile).
+       Plain veils left the hub tabbable behind them and stranded focus. -->
   {#if towerOpen}
-    <div class="room-veil" data-testid="tower-veil">
+    <div class="room-veil" data-testid="tower-veil" role="dialog" aria-modal="true" aria-label="Tower Pull" use:dialogFocus={{ close: () => (towerOpen = false) }}>
       <TowerPull onclose={() => (towerOpen = false)} />
     </div>
   {/if}
   {#if soloOpen}
-    <div class="room-veil" data-testid="tower-solo-veil">
+    <div class="room-veil" data-testid="tower-solo-veil" role="dialog" aria-modal="true" aria-label="Practice Tower" use:dialogFocus={{ close: () => (soloOpen = false) }}>
       <TowerPull solo onclose={() => (soloOpen = false)} />
     </div>
   {/if}
   {#if asyncOpen}
-    <div class="room-veil" data-testid="tower-async-veil">
+    <div class="room-veil" data-testid="tower-async-veil" role="dialog" aria-modal="true" aria-label="Tower Pull async" use:dialogFocus={{ close: () => (asyncOpen = false) }}>
       <TowerPullAsync onclose={() => (asyncOpen = false)} />
     </div>
   {/if}
   {#if gravOpen}
-    <div class="room-veil" data-testid="tower-grav-veil">
+    <div class="room-veil" data-testid="tower-grav-veil" role="dialog" aria-modal="true" aria-label="Gravity Tower" use:dialogFocus={{ close: () => (gravOpen = false) }}>
       <TowerPhysics onclose={() => (gravOpen = false)} />
     </div>
   {/if}
 
   {#if room}
     <!-- the room sits over the hub rather than replacing it: closing it puts you back in the list you came from -->
-    <div class="room-veil" data-testid="room-veil">
+    <div class="room-veil" data-testid="room-veil" role="dialog" aria-modal="true" aria-label="Two-phone room" use:dialogFocus={{ close: () => (room = null) }}>
       {#if room.game === 'signal'}
         <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'hot-cold'}
@@ -417,6 +429,7 @@
     flex-direction: column;
     gap: 0;
     padding: clamp(16px, 3vmin, 32px);
+    padding-top: calc(var(--safe-top) + clamp(16px, 3vmin, 32px));
     z-index: 1;
     position: relative;
   }
@@ -430,6 +443,7 @@
     margin-inline: auto;
   }
   .hub-head h1 {
+    font-family: var(--font-display); font-weight: 600;
     margin: 0;
     font-size: clamp(24px, 4.4vmin, 40px);
     letter-spacing: -0.01em;
@@ -450,14 +464,6 @@
     color: var(--ink-dim);
     font-size: 15px;
     cursor: pointer;
-  }
-  /* the thread is the header's rule: it costs the roster no height */
-  .hub-thread {
-    flex: none;
-    width: 100%;
-    max-width: 760px;
-    margin: 2px auto 0;
-    height: 24px;
   }
   /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge and
      cues the remaining roster below. It used to be absolute to .hub and sit behind the
@@ -484,32 +490,7 @@
     margin-inline: auto;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-  }
-  .hub-fade {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 44px;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--bg) 78%);
-    z-index: 2;
-  }
-  h3 {
-    margin: 0 0 6px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  /* the roster reads as a rack, not a wall: two comfortable columns on a phone,
-     more only when the width is really there */
-  .rack {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 10px;
+    gap: 22px;
   }
   .start-here {
     display: flex;
@@ -519,7 +500,7 @@
     min-height: 44px;
     margin: 0 0 8px;
     padding: 8px 12px;
-    border-radius: var(--r-md);
+    border-radius: var(--r-surface);
     border: 1px solid color-mix(in srgb, var(--ember) 48%, var(--edge));
     background: color-mix(in srgb, var(--ember) 10%, var(--glass));
     color: var(--ink);
@@ -531,58 +512,16 @@
   .start-here:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .sh-mark { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--ember); }
   .sh-mark :global(.sh-motif) { width: 24px; height: 24px; }
-  .sh-label { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
-  .sh-name { flex: 1; font-weight: 650; font-size: 14px; }
+  .sh-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
+  .sh-name { flex: 1; font-family: var(--font-display); font-weight: 650; font-size: 17px; }
   .sh-go { color: var(--ember); font-size: 16px; }
-  .game {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-height: 52px;
-    padding: 0;
-    border-radius: var(--r-md);
-    border: 1px solid color-mix(in srgb, var(--ember-soft) 38%, var(--edge));
-    background: var(--shell-stock);
-    color: var(--ink);
-    cursor: pointer;
-    text-align: left;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
-    transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
-  }
-  .game-art {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 72px;
-    flex: none;
-    overflow: hidden;
-    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 52%, transparent);
-    background:
-      radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 22%, var(--bg)), transparent 72%),
-      repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 1px, transparent 1px 5px),
-      var(--bg);
-    color: var(--ink);
-  }
-  .game-art::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-    background-size: 200px 200px;
-    mix-blend-mode: overlay;
-    opacity: 0.14;
-    pointer-events: none;
-  }
-  .game-art :global(.game-motif) { position: relative; z-index: 1; width: 54px; height: 54px; }
-  .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ember-soft); }
-  .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
+  .rack .game { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: calc(min(var(--i, 0), 6) * 45ms); }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .game:active { transform: scale(0.97); }
-  .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
-  .chip-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(15px, 2vmin, 17px); line-height: 1.15; }
-  .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
-  .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
+  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--accent, var(--ember)) 75%, transparent); }
+  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--accent, var(--ember)) 65%, var(--edge-strong)); }
+  .game-art :global(.game-motif) { transition: transform .38s var(--spring-pop); }
+  @media (hover: hover) { .game:hover { transform: translateY(-2px); } .game:hover .game-art :global(.game-motif) { transform: scale(1.12) rotate(-3deg); } }
+  .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
 
   .tower-chooser-veil { display: flex; }
   .tower-chooser {
@@ -630,10 +569,11 @@
   }
   .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: var(--bad); }
   .room-note {
-    margin: 0 0 10px; padding: 10px 14px;
-    font-size: 12.5px; line-height: 1.45; color: var(--ink-dim);
-    background: var(--glass); border: 1px solid var(--edge); border-left: 3px solid var(--ember);
-    border-radius: var(--r-sm);
+    margin: 0 0 10px; padding: 12px 16px;
+    font-size: 12.5px; line-height: 1.5; color: var(--ink-dim);
+    background: var(--shell-stock);
+    border: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
+    border-radius: var(--r-surface);
   }
   .room-pending { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; min-height: 60vh; padding: 24px; text-align: center; }
   .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
@@ -650,23 +590,14 @@
     .hub { padding: 8px 14px 6px; }
     .hub-head h1 { font-size: clamp(18px, 4.2vmin, 26px); }
     .hub-head p { margin-top: 0; font-size: 12px; }
-    .hub-thread { height: 14px; margin-top: 0; }
     .hub-scroll { padding-top: 6px; padding-bottom: 6px; }
     .hub-list { gap: 8px; }
-    h3 { margin-bottom: 4px; font-size: 10px; }
-    .rack { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-    .game { min-height: 44px; gap: 0; }
-    .game-art { height: 42px; }
-    .game-art :global(.game-motif) { width: 32px; height: 32px; }
-    .game-copy { padding: 4px 9px 5px; }
-    .chip-name { font-size: 13.5px; }
-    .chip-meta { font-size: 10.5px; }
     .chip-intro { display: none; }
     .hub-fade { height: 22px; }
     .start-here { margin-bottom: 6px; padding: 6px 10px; }
     .sh-mark { width: 18px; height: 18px; }
     .sh-mark :global(.sh-motif) { width: 18px; height: 18px; }
-    .sh-label { font-size: 9.5px; }
+    .sh-label { font-size: 11px; }
     .sh-name { font-size: 12.5px; }
     .tower-chooser { padding: 10px 14px; gap: 10px; }
     .tc-head h2 { font-size: 20px; }
@@ -675,4 +606,86 @@
     .tm-name { font-size: 14px; }
     .tm-desc { font-size: 11px; }
   }
+  /* Visual audit 2026-12-30: the bottom fade was too faint to read as a scroll
+     cue and tile meta was small grey. Stronger fade + a named pill; meta and
+     intro step up in size and contrast. */
+  /* 2026-12-30 re-audit: the pill sat ON the cut-off row's descriptions.
+     It is no longer an overlay at all — a reserved strip in flow below the
+     scrollport, pill bottom-right, so it can never cover copy; the
+     scrollport still reserves bottom padding for the last row. */
+  .hub-fade { position: relative; flex: none; height: 46px; display: flex;
+    align-items: center; justify-content: flex-end;
+    padding: 0 14px calc(env(safe-area-inset-bottom) + 4px); box-sizing: border-box;
+    background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
+  .hub-scroll { padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
+  .hub-more { padding: 6px 14px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--ember-soft) 55%, transparent);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+  .game.two-phone .chip-meta::before { content: '◉ '; }
+  @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
+
+  /* 2026-12-30 hub redesign: editorial rows, equal polish with setup.
+     2-col tiles were tall text walls (thin icons in art bands, shouting
+     meta, intros crammed at 150px). One calm row per game: jewel
+     medallion, name + meta pill, intro at reading width, chevron. */
+  .hub-thread { flex: none; width: 100%; max-width: 760px; margin: 10px auto 0; position: relative; height: 18px; opacity: calc(.55 + var(--thread-energy)*.45); }
+  .hub-thread::before, .hub-thread::after { content: ''; position: absolute; left: 2px; right: 2px; }
+  .hub-thread::before { top: 50%; height: 1px; box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 16%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 84%, transparent); }
+  .hub-thread::after { top: calc(50% - 1px); height: 3px; opacity: .8;
+    background: linear-gradient(90deg, transparent, var(--ink) 50%, transparent) -30% 0/22% 100% no-repeat;
+    animation: hub-sweep 6s ease-in-out infinite; }
+  @keyframes hub-sweep { 55%, 100% { background-position: 130% 0; } }
+  .hub-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; z-index: 1;
+    transform: translate(-50%,-50%) rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent); }
+  h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px;
+    font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  h3::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember)); box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 70%, transparent); }
+  h3::after { content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember-soft) 45%, transparent), transparent); }
+  .rack { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 720px) { .rack { grid-template-columns: 1fr 1fr; } }
+  .game { --a: var(--accent, var(--ember));
+    position: relative; overflow: hidden; display: flex; flex-direction: row; align-items: center;
+    gap: 14px; min-height: 80px; padding: 12px 34px 12px 12px; font: inherit; text-align: left;
+    border-radius: var(--r-surface); cursor: pointer; color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--a) 26%, var(--edge));
+    background: radial-gradient(90% 160% at 0 50%, color-mix(in srgb, var(--a) 13%, transparent), transparent 55%),
+      linear-gradient(160deg, color-mix(in srgb, var(--ink) 4%, var(--shell-stock)), var(--shell-stock) 60%);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 10px 24px -18px var(--bg);
+    transition: border-color .25s var(--spring), transform .38s var(--spring-pop), box-shadow .3s; }
+  .game::after { content: '›'; position: absolute; right: 14px; top: 50%; font-size: 22px; line-height: 1;
+    transform: translateY(-50%); color: color-mix(in srgb, var(--a) 75%, var(--ink-dim));
+}
+  .game-art { position: relative; display: grid; place-items: center; overflow: hidden; flex: none;
+    width: 56px; height: 56px; border-radius: 18px;
+    border: 1px solid color-mix(in srgb, var(--a) 42%, var(--edge));
+    background: radial-gradient(80% 80% at 50% 38%, color-mix(in srgb, var(--a) 34%, transparent), transparent 72%),
+      color-mix(in srgb, var(--bg) 72%, var(--shell-stock));
+    color: color-mix(in srgb, var(--a) 55%, var(--ink));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), 0 0 18px -6px color-mix(in srgb, var(--a) 65%, transparent); }
+  .game-art :global(.game-motif) { width: 36px; height: 36px; }
+  .game-copy { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto;
+    align-items: baseline; column-gap: 10px; row-gap: 3px; }
+  .chip-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.15; }
+  .chip-meta { grid-column: 2; grid-row: 1; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 45%, var(--ember-soft));
+    border: 1px solid color-mix(in srgb, var(--a) 38%, transparent);
+    background: color-mix(in srgb, var(--a) 10%, transparent); }
+  .chip-intro { grid-column: 1/-1; font-size: 13px; line-height: 1.45;
+    color: color-mix(in srgb, var(--ink) 68%, var(--ink-dim)); }
+  @media (max-height: 480px) {
+    .hub-thread { height: 10px; margin-top: 4px; }
+    .rack { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .game { min-height: 56px; padding: 7px 26px 7px 9px; gap: 10px; }
+    .game-art { width: 40px; height: 40px; border-radius: 13px; }
+    .game-art :global(.game-motif) { width: 27px; height: 27px; }
+    .chip-name { font-size: 14.5px; }
+    .game::after { right: 9px; font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hub-thread::after { animation: none; opacity: 0; } }
 </style>

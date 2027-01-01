@@ -1,8 +1,14 @@
 apply plugin: 'com.android.application'
 
-// Single source of truth for version: package.json. versionCode = versionMajor*1000 + versionMinor*100 + versionPatch.
+// Single source of truth for version: package.json.
+// versionCode = major*10000 + minor*100 + patch (minor/patch must stay < 100).
+// The old major*1000 formula collided: 2.10.0 and 3.0.0 both gave 3000, and
+// Android refuses same-code "updates". 2.9.20 -> 20920 (> old 2920, monotonic).
 def pkg = new groovy.json.JsonSlurper().parseText(file('../../package.json').text)
 def (maj, min, pat) = pkg.version.tokenize('.').collect { it.toInteger() }
+if (min >= 100 || pat >= 100) {
+    throw new GradleException("version ${pkg.version}: minor/patch must be < 100 for versionCode encoding")
+}
 def vCode = maj * 10000 + min * 100 + pat
 
 // Release keystore: android/keystore.properties (gitignored, never committed).
@@ -37,8 +43,10 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            // Release signing from android/keystore.properties (gitignored). Falls back to
-            // debug signing so assembleRelease still produces an installable APK on dev boxes.
+            // Release signing from android/keystore.properties (gitignored).
+            // NO silent debug-sign fallback: a debug-signed "release" cannot
+            // update the installed app and looks identical until install.
+            // Explicit opt-in for throwaway builds: -PallowDebugRelease=true.
             if (hasKeystore) {
                 signingConfig signingConfigs.create('release') {
                     // Resolve the keystore relative to android/ (where keystore.properties lives),
@@ -50,24 +58,32 @@ android {
                     keyAlias keystoreProps['keyAlias']
                     keyPassword keystoreProps['keyPassword']
                 }
+            } else if (project.hasProperty('allowDebugRelease')
+                    && project.property('allowDebugRelease').toString().toBoolean()) {
+                // #90: presence alone enabled debug signing, so an explicit
+                // -PallowDebugRelease=false (the safe-looking spelling)
+                // debug-signed the release. The VALUE decides now.
+                logger.warn('WARNING: release build DEBUG-SIGNED (-PallowDebugRelease) — not installable over the real release')
+                signingConfig signingConfigs.debug
             } else {
+                // Fail at task execution for release tasks only, so debug
+                // builds and IDE sync without a keystore still work.
+                gradle.taskGraph.whenReady { graph ->
+                    if (graph.allTasks.any { it.name in ['assembleRelease', 'bundleRelease', 'packageRelease'] }) {
+                        throw new GradleException('android/keystore.properties missing — refusing to silently debug-sign a release build. Restore the keystore, or pass -PallowDebugRelease=true for a throwaway.')
+                    }
+                }
                 signingConfig signingConfigs.debug
             }
         }
     }
 }
 
-// Explicit art (owner option a, 2026-12-26): bundle the LOCAL explicit corpus (art-local,
-// gitignored by design) into the APK so the "explicit APK-only" gate actually ships in the
-// APK. CI-tolerant: onlyIf skips silently when the corpus is absent (CI clones never carry it).
-android.sourceSets.main.assets.srcDirs += file("$buildDir/generated/assets")
-task copyLocalArt(type: Copy) {
-        from rootProject.file('art-local')
-        include '**/*.webp'
-        into file("$buildDir/generated/assets/art-local")
-        onlyIf { rootProject.file('art-local').exists() }
-}
-preBuild.dependsOn copyLocalArt
+// Explicit art ships ONCE: vite --mode apk globs art-local/*.webp into
+// dist/assets (src/lib/art.apk.ts), cap sync copies that into the APK.
+// The old gradle copyLocalArt ALSO copied the corpus to assets/art-local,
+// doubling ~9MB of art nobody read at runtime (#74). Removed; verify-apk
+// now fails if an assets/art-local duplicate reappears.
 
 repositories {
     flatDir{

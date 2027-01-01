@@ -70,13 +70,15 @@ check('locking player two opens the negotiation', (await phase()) === 'negotiate
 check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
 check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
 
-// Talk it out: settle on the first offered prompt.
-await page.getByTestId('trade-open').click();
+// Talk it out: the clock started at the reveal; settle on the first offered prompt.
 await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('the round settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
@@ -98,17 +100,16 @@ check('player two ranks next', (await phase()) === 'rank' && /player two/i.test(
 await fill();
 check('round 2 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
-check('locking round 2 player two opens negotiation', (await phase()) === 'negotiate', await phase());
-check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
-check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
-
-// Talk it out: settle on the first offered prompt (same top → free pick)
-await page.getByTestId('trade-open').click();
+// Same top pick: settles free at the second lock, orders never shown.
+check('locking round 2 player two settles the shared top', (await phase()) === 'play', await phase());
 await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('round 2 settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
@@ -129,17 +130,16 @@ check('player two ranks next', (await phase()) === 'rank' && /player two/i.test(
 await fill();
 check('round 3 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
-check('locking round 3 player two opens negotiation', (await phase()) === 'negotiate', await phase());
-check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
-check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
-
-// Talk it out: settle on the first offered prompt (same top → free pick)
-await page.getByTestId('trade-open').click();
+// Same top pick: settles free at the second lock, orders never shown.
+check('locking round 3 player two settles the shared top', (await phase()) === 'play', await phase());
 await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('round 3 settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);

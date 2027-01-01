@@ -1,25 +1,29 @@
 {
   "version": 1,
   "counts": {
-    "src/components/HeatMatrix.svelte": {
-      "errors": 0,
-      "warnings": 23
-    },
-    "src/components/PrivateCard.svelte": {
+    "src/components/CardArt.svelte": {
       "errors": 0,
       "warnings": 2
     },
     "src/components/HotColdRoom.svelte": {
       "errors": 0,
-      "warnings": 2
+      "warnings": 1
     },
     "src/components/BlindDrawRoom.svelte": {
+      "errors": 0,
+      "warnings": 1
+    },
+    "src/components/minigames/Life.svelte": {
+      "errors": 0,
+      "warnings": 1
+    },
+    "src/App.svelte": {
       "errors": 0,
       "warnings": 1
     }
   },
   "totals": {
     "errors": 0,
-    "warnings": 28
+    "warnings": 6
   }
 }

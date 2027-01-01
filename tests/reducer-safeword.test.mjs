@@ -116,9 +116,12 @@ async function main() {
   // START_NIGHT pre-increments count (1->2 with this fixture's count=1); the hold keeps it, release does not re-count.
   eq('START_NIGHT hold keeps caller count', started.night.count, 2);
 
-  // END from the gate un-counts the never-dealt card.
+  // END from the gate un-counts the never-dealt card; the warm landing that
+  // replaces it counts itself (#71), so the tally is the held slot again —
+  // one shown landing card, zero phantom held cards.
   const ended = reducer(held, { type: 'END' });
-  eq('END from gate un-counts the held card', ended.night.count, 1);
+  eq('END from gate: landing inherits the held count slot', ended.night.count, 2);
+  ok('END from gate lands warm', ended.screen.type === 'play' && ended.screen.landing === true);
   eq('END from gate clears the hold', ended.night.gatedCard, null);
 
   // Stay-under escape: from a held card, ceiling drops to 6 and the next deal is <=6.
@@ -157,7 +160,7 @@ async function main() {
     }
   }
   // Extreme-only stay-under: pool empty at ceiling 6, so the warm landing card
-  // deals instead (drawWarmLanding ignores the ceiling) and inherits the held
+  // deals instead (landing pool is level<=2, under the lowered ceiling) and inherits the held
   // card's count slot — no phantom count, no celebration needed.
   {
     const s = makeState();
@@ -203,12 +206,44 @@ async function main() {
     ok('abandon refuses a public hold (returns same state)', reducer(publicHold, { type: 'GATE_ABANDON' }) === publicHold);
   }
 
+  // Pass-the-phone gate: PTP_NEXT while held must not re-roll the private
+  // draw until a sub-gate card deals (re-roll evasion), and a fresh PTP
+  // night held at the gate (count 0, never counted) counts its first deal
+  // on release so the persisted night is not dropped as corrupt on reload.
+  {
+    const s = makeState({ screen: 'setup' });
+    const fresh = {
+      ...s,
+      screen: { type: 'handoff', turn: 'a', ptp: true },
+      night: { ...s.night, count: 0, cardId: null, ptp: true },
+    };
+    const gated = reducer(fresh, { type: 'PTP_NEXT' });
+    ok('fresh PTP level>=7 draw is held at the gate', !!gated.night.gatedCard && gated.night.gatedFrom === 'ptp');
+    eq('fresh PTP hold is uncounted', gated.night.count, 0);
+    ok('PTP hold leaves the handoff screen up', gated.screen.type === 'handoff', gated.screen.type);
+    ok('PTP_NEXT while gated is a no-op (no re-roll evasion)', reducer(gated, { type: 'PTP_NEXT' }) === gated);
+    const releasedPtp = reducer(gated, { type: 'SET_SAFEWORD', word: 'amber' });
+    ok('PTP gate release deals privately', releasedPtp.screen.type === 'private', releasedPtp.screen.type);
+    eq('PTP gate release counts the first deal', releasedPtp.night.count, 1);
+    eq('PTP gate release card becomes cardId', releasedPtp.night.cardId, gated.night.gatedCard.id);
+    // Ending from a PTP hold un-counts nothing (the hold was never counted);
+    // the warm landing counts itself (#71).
+    const endedPtp = reducer(gated, { type: 'END' });
+    eq('END from PTP gate counts only the landing', endedPtp.night.count, 1);
+  }
+
   // Source-level: the gate is wired where the UI can reach it.
   const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
   ok('Night lifecycle dispatches SET_SAFEWORD', lifecycle.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
   // #467: the gate is reducer truth now; the lifecycle must only dispatch and must not own a second gate.
   ok('Night lifecycle delegates the private draw to the reducer', lifecycle.includes("dispatch({ type: 'PTP_NEXT' })"));
   ok('Night lifecycle no longer owns a private gate', !lifecycle.includes('gatePrivate') && !lifecycle.includes('finishPrivate('));
+  // The PTP hold leaves the handoff screen up, so the gate prompt must render
+  // there too - setup/play alone stranded the couple with no way to answer it.
+  const appSrc = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
+  const handoffBlock = appSrc.slice(appSrc.indexOf("screen === 'handoff'"), appSrc.indexOf("screen === 'private'"));
+  ok('handoff screen renders the safeword gate prompt', handoffBlock.includes('{#if gateCardNow}') && handoffBlock.includes('{@render gatePrompt()}'));
+  ok('resume restores gatedFrom with gatedCard', lifecycle.includes('night.gatedFrom = n.gatedFrom ?? null;'));
   const setup = await readFile(path.join(ROOT, 'src/components/Setup.svelte'), 'utf8');
   const gorow = await readFile(path.join(ROOT, 'src/components/GoRow.svelte'), 'utf8');
   ok('Setup renders GoRow with the safeword field', setup.includes('<GoRow') && gorow.includes('data-testid="safeword-input"'));

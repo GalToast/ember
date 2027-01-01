@@ -13,6 +13,10 @@ export const stagePeek = $state({
 	stageMode: false,
 	chromePeek: false,
 	stageHint: false,
+	// Card-art fullscreen dialog is open (audit #30): App's keyboard/Back
+	// routing and Card's timer must treat it as the modal it is, even though
+	// it lives three components down inside the card face.
+	artStageOpen: false,
 });
 
 let hintTimer: ReturnType<typeof setTimeout> | null = null;
@@ -24,7 +28,11 @@ export function peekChrome(e: PointerEvent) {
 	if (!stagePeek.stageMode) return;
 	// v3 #9: dock/topbar live INSIDE main.stage — their taps bubble here.
 	// Peek is for the stage background; control taps must not toggle it.
-	if ((e.target as HTMLElement).closest('.dock,.topbar')) return;
+	// fix300 #51: the CARD also lives inside main.stage, so every card tap and
+	// every swipe (pointerdown fires before the drag) toggled the chrome —
+	// it strobed on alternate cards. Only a tap on the bare stage background
+	// (not the card, not any control/dialog) toggles the peek.
+	if ((e.target as HTMLElement).closest('.dock,.topbar,.card,button,[role=dialog]')) return;
 	stagePeek.chromePeek = !stagePeek.chromePeek;
 }
 

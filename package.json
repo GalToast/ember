@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/disk-guard.mjs",
     "build": "vite build",
+    "prebuild:apk": "node scripts/disk-guard.mjs && node scripts/assert-apk-art.mjs && node scripts/check-art-staged.mjs",
     "build:apk": "vite build --mode apk",
+    "postbuild:apk": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs --apk && node scripts/write-build-info.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "lint:decks": "node scripts/lint-decks.mjs",
     "lint:games": "node scripts/lint-games.mjs",
@@ -26,25 +29,31 @@
     "verify:sign:installed": "node scripts/signing-verify.mjs --installed",
     "truth:board": "node scripts/board-roster-truth.mjs --tasks",
     "truth:board:json": "node scripts/board-roster-truth.mjs --json",
-    "lint:art": "node scripts/lint-art.mjs --dir content/art",
+    "lint:art": "node scripts/lint-art.mjs --dir public/deck-faces --max-elements 600 && node scripts/lint-art-spec.mjs",
     "lint:recipes": "node scripts/lint-recipes.mjs",
     "preflight:extreme": "node scripts/preflight-extreme-import.mjs",
     "perf:art": "node scripts/measure-card-art.mjs --headed --runs 3",
     "perf:art:headless": "node scripts/measure-card-art.mjs --runs 3",
     "analyze:typing": "node scripts/analyze-extreme-typing.mjs",
-    "postbuild": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs && node scripts/write-build-info.mjs",
+    "postbuild": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs && node scripts/check-bundle-budget.mjs && node scripts/write-build-info.mjs",
     "qa:tap:device": "node scripts/measure-tap-targets-device.mjs",
     "rooms": "node --experimental-strip-types --no-warnings server/rooms.mjs",
-    "test:rooms": "node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/blind-draw-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/beat.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-recovery.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-auth.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport-health.test.mjs",
+    "test:rooms": "node scripts/run-rooms-tests.mjs",
     "qa:rooms": "node scripts/rooms-qa.mjs",
     "counts": "node scripts/count-registry.mjs --write",
-    "coverage": "node scripts/coverage-report.mjs --run"
+    "counts:check": "node scripts/count-registry.mjs --check",
+    "coverage": "node scripts/coverage-report.mjs --run",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "seed-art": "node scripts/seed-art.mjs",
+    "lint:copy": "node scripts/lint-copy.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "playwright": "^1.61.1",
+    "sharp": "^0.35.5",
     "svelte": "^5.16.0",
     "svelte-check": "^4.7.8",
     "typescript": "^5.7.2",
@@ -55,6 +64,10 @@
     "@capacitor/app": "^8.1.3",
     "@capacitor/core": "^8.6.0",
     "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/outfit": "^5.3.0"
+    "@fontsource-variable/outfit": "^5.3.0",
+    "web-push": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

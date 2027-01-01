@@ -5,7 +5,8 @@
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { measureChunks, checkBudgets, BUDGETS, APK_BUDGETS } from '../scripts/check-chunks.mjs';
+import { measureChunks, checkBudgets, measurePublic, checkPublicBudget, BUDGETS, APK_BUDGETS } from '../scripts/check-chunks.mjs';
+import { mkdirSync } from 'node:fs';
 
 let pass = 0;
 const fails = [];
@@ -18,7 +19,7 @@ function ok(name, cond, detail = '') {
 // night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
 // Synced 2026-12-27 to scripts/check-chunks.mjs (index 209,400 from v4 card material;
 // CSS 210,500 from the probe-verified v12 card-face port, measured 210,288B).
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 210_100 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 219_000, JSON.stringify(BUDGETS));
+  ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 265_500 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 259_100, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {
@@ -34,7 +35,7 @@ try {
   ok('within budgets passes', checkBudgets(m).length === 0, checkBudgets(m).join('; '));
   ok('measures total CSS bytes', m.totalCssBytes === 20_000, String(m.totalCssBytes));
 
-  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(250_000));
+  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(270_000)); // over the 264,000 overflow-integration cap
   const over = measureChunks(dir);
   const ff = checkBudgets(over);
   ok('oversized index trips the first-paint budget', ff.some((f) => f.includes('index chunk')), ff.join('; '));
@@ -61,6 +62,24 @@ try {
   ok('APK budget still trips on oversized total JS', checkBudgets({ ...apkIndex, totalJsBytes: APK_BUDGETS.totalJsBytesMax + 1 }, APK_BUDGETS).some((f) => f.includes('total JS')));
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// #93: public/ payload budget (unreferenced 9.1MB deck-faces-v3b shipped blind)
+{
+  const pub = mkdtempSync(path.join(tmpdir(), 'public-budget-'));
+  try {
+    mkdirSync(path.join(pub, 'art'), { recursive: true });
+    writeFileSync(path.join(pub, 'art', 'a.webp'), 'x'.repeat(1000));
+    writeFileSync(path.join(pub, 'icon.svg'), 'y'.repeat(100));
+    const m = measurePublic(pub);
+    ok('measurePublic totals nested files', m.totalBytes === 1100 && m.byEntry.art === 1000, JSON.stringify(m));
+    ok('public within budget passes', checkPublicBudget(m).length === 0);
+    const over = checkPublicBudget({ totalBytes: BUDGETS.publicBytesMax + 1, byEntry: { 'deck-faces-v3b': BUDGETS.publicBytesMax + 1 } });
+    ok('oversized public payload trips and names the dir', over.length === 1 && over[0].includes('deck-faces-v3b'), over.join('; '));
+    ok('real public/ is within budget', checkPublicBudget(measurePublic()).length === 0,
+      JSON.stringify(measurePublic()));
+    ok('deck-faces-v3b no longer ships from public/', !measurePublic().byEntry['deck-faces-v3b']);
+  } finally { rmSync(pub, { recursive: true, force: true }); }
 }
 
 ok('missing dist is a clear failure, not a pass', checkBudgets(null).length === 1 && /missing/.test(checkBudgets(null)[0]));

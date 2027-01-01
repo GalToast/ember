@@ -81,15 +81,32 @@ export function deviceId(random = Math.random): string {
   return s;
 }
 
+/**
+ * Bounds for a parsed identity (overflow audit): an imported identity used
+ * to keep a 100k-char id (sent as senderId on every room call) and 5,000
+ * room records (home list + resync pulls each). Ember mints 16-hex ids;
+ * 64 leaves room for a future format. The room bound is parse-side only
+ * and far above any real couple's list — upsertRoom still never silently
+ * drops a credential in normal use; only a crafted/corrupt blob carrying
+ * more than MAX_STORED_ROOMS records is trimmed, newest first.
+ */
+export const MAX_ID_CHARS = 64;
+export const MAX_STORED_ROOMS = 500;
+
 /** Parse defensively: a corrupt or half-written value must never stop the app booting. */
 export function parseIdentity(raw: string | null): Identity {
   if (!raw) return newIdentity();
   try {
     const parsed = JSON.parse(raw) as Partial<Identity>;
     if (!parsed || typeof parsed !== 'object') return newIdentity();
-    const id = typeof parsed.id === 'string' && parsed.id.length >= 8 ? parsed.id : deviceId();
+    const id = typeof parsed.id === 'string' && parsed.id.length >= 8 && parsed.id.length <= MAX_ID_CHARS ? parsed.id : deviceId();
     const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim().slice(0, 40) : suggestName();
-    const rooms = Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [];
+    // Dedupe by code (first wins = newest first): a duplicated record would
+    // shadow the real credential and resync would pull the room twice.
+    const seenCodes = new Set<string>();
+    const rooms = (Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [])
+      .filter((r) => (seenCodes.has(r.code) ? false : (seenCodes.add(r.code), true)))
+      .slice(0, MAX_STORED_ROOMS);
     return { id, name, rooms };
   } catch {
     return newIdentity(); // defensive parse: corrupt or half-written identity never stops app booting
@@ -101,7 +118,7 @@ export function parseIdentity(raw: string | null): Identity {
 function isStoredRoom(r: unknown): r is StoredRoom {
   if (!r || typeof r !== 'object') return false;
   const o = r as Partial<StoredRoom>;
-  return typeof o.code === 'string' && (o.seat === 'a' || o.seat === 'b');
+  return typeof o.code === 'string' && o.code.trim().length > 0 && (o.seat === 'a' || o.seat === 'b');
 }
 
 function sanitizeRoom(r: StoredRoom): StoredRoom {
@@ -142,7 +159,13 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
   const next = sanitizeRoom(room);
   const existing = identity.rooms.find((r) => r.code === next.code);
   if (!existing) {
-    return { ...identity, rooms: [next, ...identity.rooms].slice(0, 20) };
+    // NO silent cap: this list holds seat TOKENS. Dropping the oldest room
+    // at 21 silently discarded its credential while the seat stayed held
+    // server-side — the couple was locked out with no warning and no way
+    // back short of a re-seat. A room record is ~200 bytes; keeping every
+    // room the user actually joined is the honest behaviour. Leaving a
+    // room is forgetRoom, an explicit act.
+    return { ...identity, rooms: [next, ...identity.rooms] };
   }
   const merged: StoredRoom = {
     ...existing,
@@ -150,8 +173,10 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
     cursor: Math.max(existing.cursor, next.cursor),
     joinedAt: existing.joinedAt || next.joinedAt,
     partner: next.partner ?? existing.partner,
-    // A patch that does not carry a token must not erase the stored credential.
-    token: next.token ?? existing.token,
+    // A patch that does not carry a token must not erase the stored credential —
+    // UNLESS the seat changed: the old seat's token presented for the new
+    // seat is a dead credential that 401s and evicts itself as seat-lost.
+    token: next.token ?? (next.seat === existing.seat ? existing.token : undefined),
     // partnerLastAt only moves forward (new syncs only increase it)
     partnerLastAt: Math.max(existing.partnerLastAt ?? 0, next.partnerLastAt ?? 0) || undefined,
   };

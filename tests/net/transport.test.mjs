@@ -124,9 +124,146 @@ check('storeUrl merges base query with path query', storeUrl('https://store.exam
   const t10 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: fakeFetch });
   await t10.create('signal');
   check('httpTransport.create preserves gateway query', seen[0] === 'https://store.example/room?sharecode=ABC', seen[0]);
-  const t11 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY', log: [], version: 0, seats: {}, turn: null, revealedSeats: [] }) }; } });
+  const t11 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY', game: 'signal', version: 0, head: 0, seats: {}, turn: null, revealedSeats: [], events: [] }) }; } });
   await t11.pull('23ZY', 'a', 0);
   check('httpTransport.pull preserves gateway query', seen[1] === 'https://store.example/room/23ZY?sharecode=ABC&seat=a&since=0', seen[1]);
+}
+
+// ---- reopening with a persisted cursor replays history, it does not blind the client -------------
+// Regression: Signal/Cascade persist the cursor but not `seen`; a fresh client pulling since=cursor
+// never re-fetched history, so its projection reset to round 0 over a live game.
+{
+  const t5 = loopbackTransport();
+  const code5 = await t5.create('signal');
+  await t5.join(code5, 'a', A);
+  await t5.join(code5, 'b', B);
+  const a5 = new RoomClient(t5, code5, 'a', A);
+  const b5 = new RoomClient(t5, code5, 'b', B);
+  const target = { heat: 8, pace: 2, closeness: 4 };
+  await a5.send('move', { round: 0, given: { heat: 8, pace: 2 } });
+  await a5.send('secret', { round: 0, target });
+  await b5.send('move', { round: 0, guess: target });
+  await a5.send('reveal', { seat: 'a', round: 0, target });
+  await b5.catchUp();
+  const storedCursor = b5.position.cursor;
+  check('cursor persisted at the head', storedCursor === 4, b5.position);
+  // reopen: new client, stored cursor, empty seen
+  const reopened = new RoomClient(t5, code5, 'b', B, storedCursor);
+  const fresh = await reopened.catchUp();
+  check('reopen replays the full history into the local view', reopened.events.length === 4, reopened.events);
+  check('replayed history is not reported as fresh news', fresh.length === 0, fresh);
+  check('reopened client knows both seats are taken', reopened.bothSeated === true);
+  // new move after reopen is fresh, exactly once (round 1: B is psychic)
+  await b5.send('move', { round: 1, given: { heat: 3, pace: 3 } });
+  const news5 = await reopened.catchUp();
+  check('post-reopen news arrives once', news5.length === 1 && news5[0].payload.given.heat === 3, news5);
+  check('history plus news, no duplicates', reopened.events.length === 5, reopened.events.map((e) => e.seq));
+}
+
+// ---- concurrent loopback sends are serialized per room, none lost ------------------
+// Regression: send captured the room, awaited the lazy validation import, then
+// appended from the stale capture. Two concurrent sends both landed at seq 0
+// and the second rooms.set overwrote the first move.
+{
+  const tc = loopbackTransport();
+  const cc = await tc.create();
+  await tc.join(cc, 'a', A);
+  await tc.join(cc, 'b', B);
+  const ev = (seat, n) => ({ seq: -1, seat, type: 'move', payload: { n }, at: 0 });
+  const results = await Promise.all([
+    tc.send(cc, A, ev('a', 1)),
+    tc.send(cc, B, ev('b', 2)),
+    tc.send(cc, A, ev('a', 3)),
+    tc.send(cc, B, ev('b', 4)),
+  ]);
+  check('concurrent sends get distinct seqs in call order',
+    results.map((r) => r.seq).join(',') === '0,1,2,3', results);
+  const log = tc.get(cc).log;
+  check('no concurrent move is lost', log.length === 4 && log.map((e) => e.payload.n).join(',') === '1,2,3,4', log);
+  // a rejected send does not poison the queue for the next one
+  const bad = tc.send(cc, 'phone-c', ev('a', 99)).then(() => 'ok', (e) => String(e.message));
+  const after = tc.send(cc, A, ev('a', 5));
+  check('a rejected send rejects only itself', /does not hold/.test(await bad));
+  check('the queue still serves the next send', (await after).seq === 4, tc.get(cc).log.length);
+  // join and send racing: queued in call order, the send sees the joined seat
+  const tj = loopbackTransport();
+  const cj = await tj.create();
+  const pJoin = tj.join(cj, 'a', A);
+  const pSend = tj.send(cj, A, ev('a', 1));
+  await pJoin;
+  check('a send queued behind its join succeeds', (await pSend).seq === 0);
+}
+
+// ---- http transport: timeout, 401 classification + token eviction (audit #21/#22) ----
+{
+  const hung = httpTransport({
+    baseUrl: 'https://store.example',
+    timeoutMs: 30,
+    fetch: () => new Promise(() => {}), // never settles, ignores the abort signal
+  });
+  const err = await hung.pull('ABCD', 'a', 0).then(() => null, (e) => e);
+  check('a hung pull rejects on timeout instead of wedging resync', /timed out/.test(String(err?.message)), err);
+}
+{
+  const seenHeaders = [];
+  let joins = 0;
+  const fakeFetch = async (u, init = {}) => {
+    seenHeaders.push(init.headers ?? {});
+    if (String(u).endsWith('/join')) {
+      joins++;
+      return { ok: true, status: 200, json: async () => ({ seat: 'a', token: 'tok-1', room: { code: 'ABCD', seats: { a: A }, log: [] } }) };
+    }
+    return { ok: false, status: 401, json: async () => ({ error: 'seat token required' }) };
+  };
+  const th = httpTransport({ baseUrl: 'https://store.example', fetch: fakeFetch });
+  await th.join('ABCD', 'a', A);
+  const err = await th.pull('ABCD', 'a', 0).then(() => null, (e) => e);
+  check('a 401 carries its status for classification', err?.status === 401, err);
+  check('the dead token was presented once', seenHeaders.at(-1)['x-room-token'] === 'tok-1', seenHeaders);
+  await th.pull('ABCD', 'a', 0).catch(() => {});
+  check('after a 401 the dead token is evicted, not presented forever', !('x-room-token' in seenHeaders.at(-1)), seenHeaders);
+  void joins;
+}
+
+// ---- syncClock keeps a good offset when probes fail (audit #66) -----------------
+{
+  let probeOk = true;
+  const stub = {
+    create: async () => 'ABCD',
+    join: async () => ({}),
+    send: async () => ({ seq: 0, head: 1 }),
+    pull: async () => ({ code: 'ABCD', game: 'x', seats: {}, turn: null, version: 0, head: 0, revealedSeats: [], events: [] }),
+    subscribe: () => () => {},
+    probe: async (_c, _s, clientAt) => {
+      if (!probeOk) throw new Error('store down');
+      return { clientAt, storeAt: clientAt + 5000 };
+    },
+  };
+  const c = new RoomClient(stub, 'ABCD', 'a', A);
+  const measured = await c.syncClock(1);
+  check('syncClock measures the offset', Math.abs(measured - 5000) < 100, measured);
+  probeOk = false;
+  const kept = await c.syncClock(2);
+  check('a failed probe round keeps the measured offset, not 0', kept === measured, { measured, kept });
+}
+
+// ---- send racing catchUp does not duplicate the event in seen (audit #65) -------
+{
+  let resolveSend;
+  const ev0 = { seq: 0, seat: 'a', type: 'move', payload: { mine: 1 }, at: 1000 };
+  const stub = {
+    create: async () => 'ABCD',
+    join: async () => ({}),
+    send: () => new Promise((r) => { resolveSend = () => r({ seq: 0, head: 1, at: 1000 }); }),
+    pull: async () => ({ code: 'ABCD', game: 'x', seats: { a: A, b: B }, turn: null, version: 1, head: 1, revealedSeats: [], events: [ev0] }),
+    subscribe: () => () => {},
+  };
+  const c = new RoomClient(stub, 'ABCD', 'a', A);
+  const sending = c.send('move', { mine: 1 });
+  await c.catchUp(); // pulls our own event while the send is still in flight
+  resolveSend();
+  await sending;
+  check('send + concurrent catchUp leaves the event exactly once', c.events.length === 1 && c.events[0].seq === 0, c.events);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

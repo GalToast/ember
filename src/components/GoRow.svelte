@@ -55,7 +55,7 @@
   // Install first-run card (below the fold, after the rail): shows until dismissed
   // or installed. Button mirrors Privacy's rule — enabled only by a genuine
   // deferred prompt captured in main.ts, one-shot.
-  let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
+  let installDismissed = $state((() => { try { return localStorage.getItem('ember.install-card-dismissed') === '1'; } catch { return false; } })());
   let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
   let cardInstallReady = $state(!!window.__emberInstallPrompt);
   let cardInstallMsg = $state('');
@@ -68,7 +68,7 @@
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true, 'ember.install-card-dismissed'); } catch { noteStorageWrite(false, 'ember.install-card-dismissed'); }
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -90,7 +90,7 @@
   function dismissInstallCard() {
     bumpComprehension('installDismissed');
     installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true, 'ember.install-card-dismissed'); } catch { noteStorageWrite(false, 'ember.install-card-dismissed'); }
   }
   /** Safeword hint (#8449 sev4): the hint used to be inert text pointing into
    *  the collapsed safety rails — the input was unreachable as presented.
@@ -122,7 +122,7 @@
   </button>
   <section class="rails" data-testid="rails">
     <details class="rails-d" bind:open={railsOpen}>
-      <summary><span class="glance dim">heat ≤{heatCeiling} · soften mutes · never again retires · safe word stops</span></summary>
+      <summary><span class="glance dim">Safety: soften · never again · safe word</span></summary>
       <ul class="rail-list">
         <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
         <li><strong>Soften</strong> — under the card, shows the easier version.</li>
@@ -252,24 +252,16 @@
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
      against the lit haze. The shared card shadow (a token, not a raw colour) lifts it back. */
   .start-btn:not(:disabled) { box-shadow: var(--shadow-card); }
-  /* reference text, not a decision: it lives under the CTA only when there is room.
-     Visibility is defined ONCE here: display:none below 661px, block from 661px up,
-     safeword-needed exception. Do NOT re-declare `.go-row .rails { display:none }`
-     inside the layout media blocks below — the pre-2026-12-21 copies there overrode
-     the min-height:661 rule in source order and hid the rails on every phone-sized
-     viewport (broke coherence/themes/strikeout/safeword/install-card journeys). */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  /* Safeword-required exception (UX50 #5, device #8449): below 661px the rails are
-     display:none as reference text -- but the safeword INPUT is a required decision,
-     not reference. .safeword-needed keys on safewordRequired ALONE (latched: typing
-     the first character must not hide the field mid-entry, and the broader .reserve
-     would force the rails into states that do not need them). Specificity (0,3,0)
-     beats the (0,2,0) hide rules above at every breakpoint. */
-  .go-row.safeword-needed .rails { display: block; }
-  /* compact: only the safeword row shows — the full list would force scroll at small heights */
-  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)):not(.strikeout-li) { display: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
+  /* The rails summary is the ONLY entry to the safeword field, the strike-out
+     chips and the install card, so it is never display:none (audit #12: below
+     661px height all three were unreachable unless the ceiling was >=7).
+     Closed, it costs one 44px summary row; the setup column scrolls and the
+     dock stays sticky if a short phone cannot fit it. */
+  .go-row .rails { grid-area: safety; display: block; background: none; border: 0; padding: 0; box-shadow: none; }
+  /* Compact opened panel on short screens: the decision rows (safeword input,
+     strike-out chips, install) stay; reference rows yield. */
+  @media (max-height: 660px) {
+    .go-row .rail-list li:not(:has(.sw-input)):not(.strikeout-li):not([data-testid="install-card"]) { display: none; }
   }
   /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
      The space is paid for by the strip and the rail, not by shrinking a target. */
@@ -386,4 +378,43 @@
     box-shadow: none;
   }
   .start-btn:disabled { border-color: var(--edge); color: var(--ink-dim); }
+  /* Visual audit 2026-12-30: the rails' 92vw width forced the grid wider than the
+     setup sheet, so Start bled off the right edge; and the transparent stamped
+     outline was the lowest-contrast element on screen. Contain every track to
+     the sheet and give the primary CTA a filled, high-contrast face. */
+  .go-row { width: min(100%, 640px); max-width: 100%; min-width: 0; box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 1fr); }
+  .go-row .rails { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .start-btn { width: 100%; min-width: 0; box-sizing: border-box;
+    border-radius: var(--cta-radius);
+    background: var(--cta-bg);
+    border: 1px solid var(--cta-border); color: var(--cta-ink);
+    box-shadow: var(--cta-shadow); }
+  .start-btn:not(:disabled):hover { filter: brightness(1.06); }
+  /* Juice: enabled Start breathes ember light so the eye lands on it; press squash
+     comes from the global .btn rules. Reduced-motion kills the animation globally. */
+  .start-btn:not(:disabled) { animation: start-breathe 2.6s ease-in-out infinite alternate; }
+  @keyframes start-breathe {
+    from { box-shadow: var(--cta-shadow); }
+    to { box-shadow: var(--glow-cta); }
+  }
+  .consent-chip { transition: transform 0.38s var(--spring-pop), border-color 0.2s ease, background-color 0.2s ease; }
+  .consent-chip:active { transform: scale(0.94, 0.92); transition-duration: 0.08s; }
+  .consent-chip.on .tick { box-shadow: 0 0 10px -1px rgba(126, 201, 138, 0.8); }
+  .tag-chip { transition: transform 0.38s var(--spring-pop), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease; }
+  .tag-chip:active { transform: scale(0.92, 0.9); transition-duration: 0.08s; }
+  .tag-chip.on { box-shadow: 0 4px 16px -6px rgba(255, 122, 61, 0.7); }
+  .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
+    border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
+  /* ROUND-6 #11 (r6-02, 2027-01-01): disabled Start was the largest element on
+     setup, inviting the dead tap. It steps DOWN (44px/13px/dim label) instead of
+     fading — full opacity kept per the 2026-12-23 disabled-CTA decision.
+     Enabled state untouched: 52px + breathe stay the wake-up affordance. */
+  .start-btn:disabled { height: 44px; font-size: 13px; letter-spacing: 0.16em; color: var(--ink-dim); }
+  /* Final polish 2026-12-30: empty chip column + gap inset Start 8px from the
+     column edge every other section shares; gap moves onto the chip itself. */
+  .go-row { column-gap: 0; }
+  .consent-chip { margin-right: 8px; }
+  .start-btn { font-size: 14.5px; letter-spacing: 0.14em; }
+  .go-row .rails-d summary { font-size: 12px; }
 </style>

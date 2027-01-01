@@ -65,7 +65,7 @@ const run = (...args) => {
 for (const gated of ['card-art-treatment', 'adult-art']) {
   const r = run(`--only=${gated}`, '--allow-stale');
   check(`explicit ${gated} skip exits non-zero`, r.code !== 0, `code=${r.code}`);
-  check(`explicit ${gated} skip is named loud`, /EXPLICITLY selected/.test(r.out) && r.out.includes(gated));
+  check(`explicit ${gated} skip is named loud`, /selected journey suite/.test(r.out) && r.out.includes(gated));
   check(`explicit ${gated} never claims PASS`, !/ALL \d+ SELECTED.*PASS/.test(r.out));
 }
 
@@ -95,6 +95,22 @@ for (const gated of ['card-art-treatment', 'adult-art']) {
   });
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
   check('--allow-stale bypasses the trust gate', !/JOURNEY REFUSED/.test(out), out.slice(0, 160).replace(/\n/g, ' '));
+}
+
+
+// 8. --shard=N/M partitions the suite list (CI matrix). It was silently
+//    ignored: every shard ran all suites.
+{
+  const seen = [];
+  for (let n = 1; n <= 4; n++) {
+    const r = run('--list', `--shard=${n}/4`);
+    const lines = r.stdout.trim().split('\n').filter((l) => l.endsWith('.journey.mjs'));
+    check(`shard ${n}/4 exits 0 and is a strict slice`, r.code === 0 && lines.length > 0 && lines.length < all.length, `${lines.length}`);
+    seen.push(...lines);
+  }
+  check('shards partition all suites exactly once', seen.length === all.length && new Set(seen).size === all.length);
+  check('invalid shard exits 2', run('--list', '--shard=5/4').code === 2);
+  check('malformed shard exits 2', run('--list', '--shard=banana').code === 2);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

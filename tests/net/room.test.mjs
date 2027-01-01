@@ -166,6 +166,23 @@ const B = 'device-b';
   check('a fresh seq is a new event even with an identical payload', fresh.ok && fresh.room.log.length === 2, fresh);
 }
 
+// ---- a reveal opens its own round only, never the seat's future secrets ---------------------------
+// Regression: revealedSeats is per-seat and only `reset` cleared it, but Signal/Hot & Cold/Blind Draw
+// never send reset — so after round 0's reveal, round 2's fresh secret crossed the wire in full.
+{
+  let room = join(join(createRoom('LEAK'), 'a', A).room, 'b', B).room;
+  room = append(room, event(room, 'a', 'secret', { round: 0, target: 'round-zero' }), A).room;
+  room = append(room, event(room, 'a', 'reveal', { seat: 'a', round: 0, target: 'round-zero' }), A).room;
+  room = append(room, event(room, 'a', 'secret', { round: 2, target: 'round-two-secret' }), A).room;
+  const wire = viewFor(room, 'b');
+  check('the revealed round is readable by the partner', wire.log[0].payload.target === 'round-zero', wire.log[0]);
+  check('a later round secret stays tombstoned after an earlier reveal', wire.log[2].payload === REDACTED, wire.log[2]);
+  check('the future secret bytes are not on the wire at all', !JSON.stringify(wire).includes('round-two-secret'));
+  // and its own reveal opens it
+  room = append(room, event(room, 'a', 'reveal', { seat: 'a', round: 2, target: 'round-two-secret' }), A).room;
+  check('its own reveal publishes it', viewFor(room, 'b').log[2].payload.target === 'round-two-secret');
+}
+
 // ---- codes are readable aloud ---------------------------------------------------------------------
 {
   const codes = [0.1, 0.5, 0.9].map((s) => createRoom(undefined).code);

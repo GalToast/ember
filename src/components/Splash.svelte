@@ -8,9 +8,9 @@
 </script>
 
 <div class="wrap pop">
-  <EmberBackdrop strength={0.40} />
+  <EmberBackdrop strength={0.56} />
   <div class="glass splash">
-    <Icon name="heart" size={44} />
+    <Icon name="flame" size={44} />
       <h1 class="display">Get close.</h1>
     <p>
       This game is played in close contact — ideally <em>cuddled or spooned</em>.
@@ -18,6 +18,7 @@
       Every card is an invitation. Skipping is always free. Ending warm is the only rule.
     </p>
     <button class="sample" class:flipped={sampleFlipped} type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>
+      <span class="sample-meta" aria-hidden="true"><Icon name="flame" size={13} /> Spark · heat 1 of 10</span>
       {#if sampleFlipped}
         <span class="sample-text">Hold hands for one full breath, then tell each other one good thing about today.</span>
         <span class="sample-note">That is a card. Skipping any card is always free.</span>
@@ -25,16 +26,8 @@
         <span class="sample-text">A taste — tap to turn this card over</span>
       {/if}
     </button>
-    <!-- ember thread: echo of the connecting line, visible in splash -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="var(--p1)" />
-          <stop offset="100%" stop-color="var(--p2)" />
-        </linearGradient>
-      </defs>
-      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="var(--ember)" stroke-width="2" />
-    </svg>
+    <!-- premium flourish: jeweller hairline + diamond (was a wavy SVG) -->
+    <div class="thread" aria-hidden="true"><span class="thread-diamond"></span></div>
     <button class="btn btn-primary ember-cta" onclick={onBegin} data-testid="begin">We're ready</button>
   </div>
 </div>
@@ -58,21 +51,26 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
+    background:#120b0d;
+    position: relative; z-index: 2;
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items:center; justify-content:space-evenly;
     gap: clamp(14px, 2.6vmin, 24px);
-    text-align: center;
+    text-align: center; border-radius: var(--r-surface);
+    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
+    box-shadow:0 20px 50px #0009;
   }
+  @media (min-height: 700px) { .splash { min-height: min(640px, calc(100dvh - 64px)); } }
   .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); animation: breathe 7s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   p {
     font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
     line-height: 1.55;
-    color: var(--ink-dim);
+    color: var(--ink);
     max-width: 46ch;
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
@@ -81,11 +79,14 @@
      inset hairline as the gate card, and the CTA joins the serif voice. */
   .sample {
     position: relative;
-    width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    border-radius: var(--r-md); background: #1a110a; border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
+    width: min(82vw, 380px); min-height: 138px; padding: 18px 22px;
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--deck-spark) 14%, transparent), transparent 70%), #1a110a;
+    display: flex; flex-direction: column; align-items:center; justify-content:space-evenly; gap: 8px;
+    border-radius: var(--r-md); border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
     color: var(--ink); cursor: pointer; touch-action: manipulation;
+    transition:transform .18s ease;
   }
+  .sample:hover, .sample:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
   .sample::before {
     content: '';
     position: absolute;
@@ -99,7 +100,7 @@
     font-weight: 600;
     letter-spacing: 0.02em;
     font-size: 17px;
-    min-height: 52px;
+    min-height: 54px; width: min(100%, 380px);
     padding: 0 34px;
     border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
     border-radius: 999px;
@@ -108,27 +109,32 @@
     /* emboss press-mark */
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.2), inset 0 -3px 0 rgba(60, 20, 5, 0.35); }
-  .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
+  .ember-cta:hover { background: var(--ember); }
+  .sample-meta{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--deck-spark)}
+  .sample-text { font-family:var(--font-display); font-size: clamp(16px, 2.4vmin, 20px); line-height: 1.4; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
   .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
   @keyframes flip-in {
     from { transform: rotateY(90deg); opacity: 0; }
-    to   { transform: rotateY(0deg); opacity: 1; }
+    to   { transform: rotateY(0deg); }
   }
   @media (prefers-reduced-motion: reduce) {
     .sample.flipped .sample-text { animation: none; }
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
-  /* ember thread: echo in splash, static reduced-motion fallback */
-  @media (prefers-reduced-motion: reduce) {
-    .ember-path {
-      stroke-opacity: 0.2;
-    }
-  }
+  .thread { position: relative; width: min(72%, 340px); height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 18%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 82%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent); }
+  .thread::before { content: ''; position: absolute; inset: -1px 0;
+    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent) -30% 0 / 22% 100% no-repeat;
+    animation: thread-sweep 6s ease-in-out infinite; opacity: 0.85; }
+  @keyframes thread-sweep { 0% { background-position: -30% 0; } 55%, 100% { background-position: 130% 0; } }
+  .thread-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
+  @media (prefers-reduced-motion: reduce) { .thread::before { animation: none; opacity: 0; } }
 
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }
   /**
    * Reduced motion (2026-11-25): the 1px hover lift is a MOTION effect, and under

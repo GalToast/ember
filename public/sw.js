@@ -24,9 +24,14 @@ async function pruneAssets(cacheName) {
   // PWA keeper art (279 committed non-explicit frames in /art/, ~3.65MB) is bounded by the
   // allow-list itself; exempt it from the 60-hashed-asset prune so offline nights keep their
   // card art instead of reverting to posters after a few card advances.
+  const boot = new Set(BUILD_ASSETS.map((f) => `/${f}`));
   const assets = keys.filter((req) => {
     const path = new URL(req.url).pathname;
-    return !SHELL_PATHS.test(path) && !/\/art\//.test(path);
+    // Entry JS/CSS are precached FIRST (oldest insertion order), so plain
+    // oldest-first eviction deleted the boot bundle before anything lazy —
+    // offline reload went blank after 60 assets. Boot assets, shell and
+    // /art/ (incl. manifest.json) are exempt; only lazy chunks prune.
+    return !SHELL_PATHS.test(path) && !/\/art\//.test(path) && ![...boot].some((b) => path.endsWith(b));
   });
   const excess = assets.length - MAX_ASSETS;
   for (let i = 0; i < excess; i++) await cache.delete(assets[i]);
@@ -43,7 +48,20 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(SHELL).catch(() => {});
+    // Per-file, ok-only: addAll is all-or-nothing (one 404 icon vetoed the
+    // whole shell) and error responses must never become the cached shell.
+    await Promise.all(SHELL.map(async (f) => {
+      try {
+        const res = await fetch(f, { cache: 'reload' });
+        if (res.ok) await c.put(f, res.clone());
+      } catch { /* best-effort per file */ }
+    }));
+    // Art manifest: without it cached offline, art.pwa loadManifest needs
+    // the network and NO card art resolves offline, even for cached frames.
+    try {
+      const m = await fetch('./art/manifest.json', { cache: 'reload' });
+      if (m.ok) await c.put('./art/manifest.json', m.clone());
+    } catch { /* best-effort */ }
     const scope = self.registration.scope;
     await Promise.all(
       BUILD_ASSETS.map(async (f) => {
@@ -64,7 +82,9 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Only OUR caches: this origin is shared (galtoast.github.io hosts
+      // other apps); deleting every non-matching cache wiped theirs.
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('ember-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => pruneAssets(CACHE))
       .then(() => self.clients.claim()),
   );
@@ -72,14 +92,26 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  // #71: only OUR OWN GET navigations may touch the shell cache. A cross-origin
+  // or non-GET request whose path ends /index.html used to be intercepted here
+  // (before the origin guard below) and cached as the offline shell.
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   const isNavigation = e.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');
   if (isNavigation) {
     // network-first: always prefer the bundled page (fresh build), cache as fallback
     e.respondWith(
       fetch(e.request)
-        .then((res) => {
+        .then(async (res) => {
+          // #83: a 500/404 navigation was cached as the shell, so every
+          // later offline load booted the error page. Only ok responses
+          // are cached; an error falls back to the cached shell if we
+          // have one (the app beats the host's error page).
+          if (!res.ok) {
+            const cached = await caches.match('./index.html', { ignoreVary: true });
+            return cached || res;
+          }
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          e.waitUntil(caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {}));
           return res;
         })
         .catch(() => caches.match('./index.html', { ignoreVary: true })),
@@ -102,6 +134,7 @@ self.addEventListener('fetch', (e) => {
     sameOrigin &&
     !url.search &&
     (SHELL_PATHS.test(url.pathname) ||
+      /\/art\/manifest\.json$/.test(url.pathname) ||
       /^\/(assets|icons|fonts)\//.test(url.pathname) ||
       /\.(js|css|woff2?|png|jpe?g|svg|webp|ico)$/i.test(url.pathname));
   if (!cacheable) return; // let the browser talk to the network, untouched
@@ -112,12 +145,20 @@ self.addEventListener('fetch', (e) => {
       (hit) =>
         hit ||
         fetch(e.request).then((res) => {
-          const copy = res.clone();
-          caches
-            .open(CACHE)
-            .then((c) => c.put(e.request, copy))
-            .then(() => pruneAssets(CACHE))
-            .catch(() => {});
+          // #83: cache-first + caching error responses = a transient 500
+          // for a hashed asset was served forever. Only ok responses enter
+          // the cache; errors pass through and retry next load.
+          if (res.ok) {
+            const copy = res.clone();
+            // waitUntil: without it the worker can be killed before put lands.
+            e.waitUntil(
+              caches
+                .open(CACHE)
+                .then((c) => c.put(e.request, copy))
+                .then(() => pruneAssets(CACHE))
+                .catch(() => {}),
+            );
+          }
           return res;
         }),
     ),
@@ -155,4 +196,22 @@ self.addEventListener('notificationclick', (e) => {
       return clients.openWindow(target);
     }),
   );
+});
+
+// fix300 #46: the push service can rotate/expire a subscription. Without
+// this handler the browser dropped the old endpoint, the room store kept
+// pinging a dead address, and alerts stopped while the toggle claimed on.
+// Re-subscribe with the old options, then tell any open client to
+// re-register the new endpoint for its rooms (the SW holds no seat tokens,
+// so registration itself is the client's job; Rooms also reconciles on
+// mount, covering rotations that happen with no client open).
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil((async () => {
+    const options = e.oldSubscription && e.oldSubscription.options;
+    if (options) {
+      try { await self.registration.pushManager.subscribe(options); } catch { /* permission gone: client reconcile will say so */ }
+    }
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) c.postMessage({ type: 'ember:pushsubscriptionchange' });
+  })());
 });

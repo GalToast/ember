@@ -2,11 +2,16 @@
  * CardArt art-image loading contract (PERF0 #25, 2026-12-18).
  *
  * Static source contract — no browser, no slow CI journey:
- *   - grid art  (art-img):    loading="lazy" + decoding="async", decorative (alt="" aria-hidden)
+ *   - hero art  (art-img):    loading="eager" + fetchpriority="high" + decoding="async",
+ *     decorative (alt="" aria-hidden) — re-decided 2026-12-29: art-img is the
+ *     CURRENT card's art (the LCP element, preloaded/decoded via preloadCardArt),
+ *     not an offscreen grid thumbnail; lazy here caused the art-flash bug.
  *   - stage art  (art-stage-img): decoding="async" (off-main-thread decode) and
  *     loading="lazy" (the image sits in a closed dialog, offscreen, until the
  *     user opens the stage — it must not be fetched eagerly)
- *   - no  in CardArt may load eagerly: every  carries loading="lazy"
+ *   - hero art-img + hero engraving load eagerly (both visible first frame;
+ *     lazy engraving popped in after the plate — flicker fix 2026-12-30);
+ *     the stage img carries loading="lazy"
  *
  * Fails loudly — including the vacuous case (expected tag missing) — so a
  * markup change forces a human to re-decide the contract instead of silently
@@ -38,9 +43,9 @@ const stage = tagFor('art-stage-img');
 ok('grid art  exists (art-img)', !!grid);
 ok('stage art  exists (art-stage-img)', !!stage);
 
-const checkTag = (tag, which) => {
+const checkTag = (tag, which, loading = 'lazy') => {
   if (!tag) return;
-  ok(`${which} loading="lazy" (offscreen images are not fetched eagerly)`, /\bloading="lazy"/.test(tag), tag);
+  ok(`${which} loading="${loading}"`, new RegExp(`\\bloading="${loading}"`).test(tag), tag);
   ok(`${which} decoding="async" (decodes off the main thread)`, /\bdecoding="async"/.test(tag), tag);
   ok(`${which} decorative: alt=""`, /\balt=""/.test(tag), tag);
   ok(`${which} decorative: aria-hidden="true"`, /\baria-hidden="true"/.test(tag), tag);
@@ -48,14 +53,17 @@ const checkTag = (tag, which) => {
   ok(`${which} has no dynamic alt (no filename reaches AT)`, !/\balt=\{/.test(tag), tag);
 };
 
-checkTag(grid, 'grid art-img');
+checkTag(grid, 'hero art-img', 'eager');
+ok('hero art-img fetchpriority=high', !!grid && /\bfetchpriority="high"/.test(grid), grid || '');
 checkTag(stage, 'stage art-stage-img');
 
-// No regressive eager loading: every  in CardArt carries loading="lazy".
+// No regressive eager loading: hero art + engraving eager; stage lazy.
 const imgs = src.match(/<img\b[^>]*>/g) || [];
 ok(
-  `every  in CardArt is loading=lazy (none eager)`,
-  imgs.length >= 1 && imgs.every((t) => /\bloading="lazy"/.test(t)),
+  `exactly two eager imgs in CardArt (hero + engraving), rest loading=lazy`,
+  imgs.length >= 1
+    && imgs.filter((t) => /\bloading="eager"/.test(t)).length === 2
+    && imgs.filter((t) => !/\bloading="eager"/.test(t)).every((t) => /\bloading="lazy"/.test(t)),
   `found ${imgs.length} img(s): ${imgs.join(' | ').slice(0, 200)}`,
 );
 
@@ -121,28 +129,29 @@ try {
   delete globalThis.__EMBER_TEST_ART__;
 }
 
-// Registry contract: the committed registry must retain all 1415 staged entries
-// (canonicalized 2026-12-25 master e8904f3: 1415 staged frames, corpus/registry parity)
+// Registry contract: the committed registry must retain all 1689 staged entries
+// (2026-12-30 gap211 grade+stage wave: 1609 prior + 80 keepers; old afterdark-073
+// corpus frame quarantined on PC before regen — ratified 2026-12-24 veto, see below)
 // and report that every staged frame is reachable through the resolver.
 const registry = JSON.parse(
   readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
 );
 const staged = new Set(registry.staged);
-ok('registry staged total is 1415', registry.totals.staged === 1415, String(registry.totals.staged));
-ok('registry resolvable total is 1415', registry.totals.resolvable === 1415, String(registry.totals.resolvable));
-ok('registry retains 1415 unique staged entries', staged.size === 1415, String(staged.size));
-ok('198 non-quarantined inferno deck ids resolve to staged entries',
+ok('registry staged total is 1689', registry.totals.staged === 1689, String(registry.totals.staged));
+ok('registry resolvable total is 1689', registry.totals.resolvable === 1689, String(registry.totals.resolvable));
+ok('registry retains 1689 unique staged entries', staged.size === 1689, String(staged.size));
+ok('199 non-quarantined inferno deck ids resolve to staged entries',
   registry.decks.inferno.ids.length === 200
-    && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 198);
+    && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 199);
 ok('quarantined veto frames do not resolve (ratified 2026-12-24 quarantine)',
   !staged.has('afterdark-130') && !staged.has('afterdark-073')
-    && !staged.has('inferno-117') && !staged.has('inferno-134'));
-ok('all 600 staged extreme deck ids resolve to staged entries',
-  registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 600);
+    && !staged.has('inferno-134'));
+ok('all 613 staged extreme deck ids resolve to staged entries',
+  registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 613);
 const resolvableCount = Object.values(registry.decks)
   .flatMap((deck) => deck.ids)
   .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
-ok('resolver count over registry deck ids is 1415', resolvableCount === 1415, String(resolvableCount));
+ok('resolver count over registry deck ids is 1689', resolvableCount === 1689, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);

@@ -20,24 +20,28 @@ export const FOUND_RADIUS = 0.07;
  * The field is read in STEP-sized units, and the classic found radius is TWO steps — so `close` is exactly the
  * radius this game always had, and the other two rungs are multiples of it. Before each hide the hider picks a
  * rung: how big a spot the seeker has to hit. The rung is a bet against the pair's SHARED TAP POCKET (TAP_POOL,
- * 18 taps for the whole run), not a free lunch for either side:
+ * 24 taps for the whole run), not a free lunch for either side:
  * - a TIGHT rung (`close`, radius 0.07) is the smallest spot — the hardest for the seeker to land in — and it
- *   pays the hider the most: `close` = 6, `wide` = 4, `far` = 3. A loose rung is easy to find and pays less.
+ *   pays the hider the most: `close` = 4, `wide` = 3.5, `far` = 3. A loose rung is easy to find and pays less.
  * - the cost lands on the PAIR, not the hider: when the hider picks a tight rung and the seeker hunts long, the
  *   taps burn the shared pocket and the pair can miss the find-all-three goal.
  *
- * Both sides wager the same stake: survive it and the hider banks it, get found and the seeker does. Reward x
- * radius is constant across the rungs (the reward is the pool divided by the step count, so reward x radius =
- * REWARD_POOL x STEP — pinned in the tests), i.e. a rung's payoff is the exact inverse of its reach.
+ * Both sides wager the same stake: survive it and the hider banks it, get found and the seeker does.
+ *
+ * PRICING (2026-12-30): the stake used to be the exact inverse of the radius
+ * (6/4/3), which prices a RANDOM search (area ~ radius^2). But the band
+ * feedback triangulates: a posterior-centroid seeker sim (2,000 hides/rung)
+ * finds 100% on every rung in 4.65 / 4.05 / 3.70 mean taps — the tight rung
+ * costs ~26% more taps, not double. Paying double for it made `close` a
+ * seeker windfall. Stakes now track the measured tap cost (4 / 3.5 / 3,
+ * close:far = 1.33 against a 1.26 tap ratio), so no rung is the free pick.
  */
 export const STEP = FOUND_RADIUS / 2;
-/** The reward for a rung is this pool divided by its step count; reward x radius is then pool x step on every rung. */
-export const REWARD_POOL = 12;
 
 export const DIFFICULTIES = [
-  { id: 'close', steps: 2 },
-  { id: 'wide', steps: 3 },
-  { id: 'far', steps: 4 },
+  { id: 'close', steps: 2, reward: 4 },
+  { id: 'wide', steps: 3, reward: 3.5 },
+  { id: 'far', steps: 4, reward: 3 },
 ] as const;
 
 export type Difficulty = (typeof DIFFICULTIES)[number]['id'];
@@ -90,7 +94,8 @@ export interface GameState {
   won: boolean;
 }
 
-export const ROUNDS = 3;
+/** Four rounds: each player hides twice. Three handed player one two hides to player two's one. */
+export const ROUNDS = 4;
 /** A round gives up after this many taps, so nobody is stuck hunting forever. */
 export const MAX_TAPS = 12;
 
@@ -99,7 +104,7 @@ export const MAX_TAPS = 12;
  * allowance: every round spends from the same pocket, so an inefficient round costs you the next one — and the
  * goal is to find all three spots before the pocket is empty.
  */
-export const TAP_POOL = 18;
+export const TAP_POOL = 24;
 
 /** How much a guess moved you: a teaching signal, not just a temperature. */
 export type Delta = 'closer' | 'farther' | 'first' | 'found';
@@ -126,9 +131,10 @@ export function radiusFor(difficulty: Difficulty | null | undefined): number {
   return stepsFor(difficulty) * STEP;
 }
 
-/** What surviving this rung is worth — and what finding one is worth to the seeker. Inverse to the radius. */
+/** What surviving this rung is worth — and what finding one is worth to the seeker.
+ * Priced by measured triangulation cost (see header), not inverse radius. */
 export function rewardFor(difficulty: Difficulty | null | undefined): number {
-  return REWARD_POOL / stepsFor(difficulty);
+  return (DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0]).reward;
 }
 
 /**
@@ -178,38 +184,71 @@ export function passVeil(state: GameState): GameState {
   return { ...state, phase: 'seek' };
 }
 
-export function bandFor(distance: number): Band {
+/** Band for a distance, rung-aware: a tap inside the rung's radius is
+ * 'found' on every rung — on wide/far the absolute ladder alone called a
+ * found tap 'hot' (heat 4, never 5), so the surface contradicted the result. */
+export function bandFor(distance: number, difficulty?: Difficulty | null): Band {
+  if (distance <= radiusFor(difficulty)) return 'found';
   for (const b of BANDS) if (distance <= b.max) return b.word;
   return 'freezing';
 }
 
-export function heatFor(distance: number): number {
+export function heatFor(distance: number, difficulty?: Difficulty | null): number {
+  if (distance <= radiusFor(difficulty)) return 5;
   for (const b of BANDS) if (distance <= b.max) return b.heat;
   return 0;
 }
 
-export function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+/**
+ * Distance in FIELD-WIDTH units. Points are normalised per axis, so on a
+ * non-square field a plain hypot() measures an ellipse: 0.07 of the width
+ * and 0.07 of a taller height are different physical lengths, and the
+ * "circle" the seeker must land in stretched with the viewport. `aspect`
+ * is height/width of the rendered field; dy is scaled by it so the found
+ * radius is a physical circle at any aspect. Square fields (aspect 1,
+ * the default) measure exactly as before.
+ */
+export function distance(a: Point, b: Point, aspect = 1): number {
+  const k = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  return Math.hypot(a.x - b.x, (a.y - b.y) * k);
+}
+
+/**
+ * Keyboard cursor movement (overflow: local keyboard could only ever pick
+ * the centre). Arrows move the cursor a twentieth of the field (Shift =
+ * a hundredth, for the final approach); Home recentres. Any other key
+ * returns the point unchanged. Pure, so the surface is a thin shell.
+ */
+export function keyboardCursor(point: Point, key: string, fine = false): Point {
+  const step = fine ? 0.01 : 0.05;
+  switch (key) {
+    case 'ArrowLeft': return { x: clamp01(point.x - step), y: point.y };
+    case 'ArrowRight': return { x: clamp01(point.x + step), y: point.y };
+    case 'ArrowUp': return { x: point.x, y: clamp01(point.y - step) };
+    case 'ArrowDown': return { x: point.x, y: clamp01(point.y + step) };
+    case 'Home': return { x: 0.5, y: 0.5 };
+    default: return point;
+  }
 }
 
 /**
  * A seeker's tap. Records the guess and its band; marks the round found when the tap lands inside the radius,
  * or when the tap budget is spent (foundIn stays null, which the reveal reports honestly).
  */
-export function seek(state: GameState, point: Point): GameState {
+export function seek(state: GameState, point: Point, aspect = 1): GameState {
   if (state.phase !== 'seek') return state;
   const round = state.rounds[state.roundIndex];
   if (!round.hidden) return state;
   if (state.tapsLeft <= 0) return state;
 
   const p = { x: clamp01(point.x), y: clamp01(point.y) };
-  const d = distance(round.hidden, p);
+  const d = distance(round.hidden, p, aspect);
   const prev = round.guesses[round.guesses.length - 1];
   // the rung widens or narrows what counts as a hit; every radius is >= FOUND_RADIUS, so a tap the ladder calls
   // 'found' can never be a miss — only the other way round: a looser rung finds taps the ladder still calls warm.
   const radius = radiusFor(round.difficulty);
   const found = d <= radius;
-  const guess: Guess = { point: p, distance: d, band: found ? 'found' : bandFor(d) };
+  const guess: Guess = { point: p, distance: d, band: bandFor(d, round.difficulty) };
   const guesses = [...round.guesses, guess];
   const spent = guesses.length >= MAX_TAPS;
   const tapsLeft = state.tapsLeft - 1;
@@ -271,6 +310,20 @@ export function roundPayout(state: GameState, index = state.roundIndex): RoundPa
   return round.foundIn !== null
     ? { status: 'found', reward, to: 'seeker' }
     : { status: 'survived', reward, to: 'hider' };
+}
+
+/** Per-PERSON tallies: round r's hider is player r%2 (player one hides first), so a survived
+ * hide pays that person and a found one pays the other. Role totals hid who actually banked. */
+export function personPayout(state: GameState): { a: number; b: number } {
+  const out = { a: 0, b: 0 };
+  for (let i = 0; i < state.rounds.length; i++) {
+    const p = roundPayout(state, i);
+    if (!p) continue;
+    const hiderIsA = i % 2 === 0;
+    const toA = p.to === 'hider' ? hiderIsA : !hiderIsA;
+    if (toA) out.a += p.reward; else out.b += p.reward;
+  }
+  return out;
 }
 
 /** The run's two tallies. A hider's points are the hides that survived; a seeker's are the ones they cracked. */

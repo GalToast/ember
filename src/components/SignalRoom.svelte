@@ -14,20 +14,25 @@
     openRound,
     setGuess,
     revealTarget,
+    claimForfeit,
     waitingLine,
     type SignalView,
   } from '../lib/net/games/signal-room';
-  import { DIAL_ORDER, DIALS, ROUNDS, type Dial, type Readings } from '../lib/minigames/signal';
+  import { DIAL_ORDER, DIALS, ROUNDS, GOAL, type Dial, type Readings } from '../lib/minigames/signal';
   import { RoomClient } from '../lib/net/transport';
-  import type { Seat } from '../lib/net/room';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
+  import { roomSeed, type Seat } from '../lib/net/room';
   import { rememberRoom, getIdentity, syncPartnerLastAt } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
   // svelte-ignore state_referenced_locally -- seat is fixed per room mount
-  let view: SignalView = $state(project([], seat)); // seat is fixed per room mount
+  let view: SignalView = $state(project([], seat, roomSeed(code, 'signal'))); // seat is fixed per room mount
   let draft: Readings = $state({ heat: 5, pace: 3, closeness: 3 });
+  /** which run/round/role the draft belongs to — a new one starts clean, so
+   * last round's target/guess is never prefilled into this round's dials */
+  let draftKey = '';
   let error = $state('');
   let busy = $state(false);
 
@@ -44,7 +49,13 @@
     error = client.lastError ?? '';
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
-    view = project(client.events, seat);
+    view = project(client.events, seat, roomSeed(code, 'signal'), Date.now());
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    const key = `${resetSeq}:${view.roundIndex}:${view.phase === 'psychic' ? 'set' : view.phase === 'guess' ? 'guess' : ''}`;
+    if (key !== draftKey) {
+      draftKey = key;
+      if (view.phase === 'psychic' || view.phase === 'guess') draft = { heat: 5, pace: 3, closeness: 3 };
+    }
     /**
      * ONE WRITE for cursor and turn.
      *
@@ -83,13 +94,13 @@
    * this surface swallowed refusals entirely: a tap did nothing, with no error and no clue — the same silent-
    * rejection class that cost time in the adapters. Every send goes through here.
    */
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
 
-  const act = async (fn: () => Promise<unknown>) => {
-    if (busy) return;
+  const act = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
     busy = true;
     error = '';
     try {
@@ -97,14 +108,32 @@
       await refresh();
     } catch (e) {
       error = String((e as Error).message ?? e);
+      // A refused send may mean the event already landed (lost ack): pull
+      // so the board shows the landed state instead of a stale retry loop.
+      const shown = error;
+      await refresh();
+      if (!error) error = shown;
+      return false;
     } finally {
       busy = false;
     }
+    return true;
   };
 
   const sendTarget = () =>
     act(async () => {
-      for (const send of openRound(view.roundIndex, draft)) await sendOrThrow(send);
+      const [given, secret] = openRound(view.roundIndex, draft);
+      // The secret is the send that recovers a given-only round: attempt it
+      // even when the identical given is refused (spaced retry), or the
+      // refusal would brick the round before the secret is ever tried.
+      let givenError: unknown = null;
+      try {
+        await sendOrThrow(given);
+      } catch (e) {
+        givenError = e;
+      }
+      await sendOrThrow(secret);
+      void givenError; // secret landed: the given refusal was the retry shape, not a failure
     });
 
   const sendGuess = () =>
@@ -127,6 +156,34 @@
       await sendOrThrow(send);
     });
 
+  // The reveal has been withheld past the claim window: settle at full marks
+  // instead of waiting forever on the seat who knows the score.
+  // Again is a fresh run on the SAME room code (reset marker), not an exit.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+    });
+
+  const claim = () =>
+    act(async () => {
+      await sendOrThrow(claimForfeit(view.roundIndex));
+    });
+
+  // A forfeited round's target can still be published late (#95): send it
+  // once when I next open the room; a failure clears the mark after a
+  // pause so a later refresh retries instead of stranding it.
+  let lateRevealSent = $state<Record<number, boolean>>({});
+  $effect(() => {
+    const owed = view.lateRevealOwed;
+    if (!owed || lateRevealSent[owed.round] || busy) return;
+    lateRevealSent = { ...lateRevealSent, [owed.round]: true };
+    void act(async () => {
+      await sendOrThrow(revealTarget(seat, owed.round, owed.target));
+    }).then((ok) => {
+      if (!ok) setTimeout(() => { lateRevealSent = { ...lateRevealSent, [owed.round]: false }; }, 3000);
+    });
+  });
+
   const isPsychic = $derived(view.psychic === seat);
   const who = $derived(isPsychic ? 'you' : 'they');
   const mineToSet = $derived(view.phase === 'psychic' && view.mine);
@@ -134,20 +191,20 @@
   const mineToReveal = $derived(view.phase === 'reveal' && view.mine);
 </script>
 
-<div class="sroom" data-testid="signal-room" data-phase={view.phase} data-round={view.roundIndex}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="signal-room-exit" onclick={onclose}>Back</button>
+<div class="sroom mg-room-shell" data-testid="signal-room" data-phase={view.phase} data-round={view.roundIndex}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="signal-room-exit" onclick={onclose}>Back</button>
     <span class="code" data-testid="signal-room-code">{code}</span>
-    <span class="meta">{view.done ? 'the reading' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta mg-meta-sm">{view.done ? 'the reading' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="signal-room" energy={view.phase === 'reveal' || view.done ? 0.5 : 0.75} />
 
-  <p class="who" data-testid="signal-room-who" aria-live="polite">{isPsychic ? 'you mean' : 'they mean'}</p>
-  <p class="prompt" data-testid="signal-room-prompt">{view.prompt}</p>
+  <p class="who mg-who" data-testid="signal-room-who" aria-live="polite">{isPsychic ? 'you mean' : 'they mean'}</p>
+  <p class="prompt mg-prompt" data-testid="signal-room-prompt">{view.prompt}</p>
 
   {#if mineToSet}
-    <p class="hint">Set what this means to you. Their phone will never be sent these numbers — only the dials you hand over.</p>
+    <p class="hint mg-hint-center">Set what this means to you. Their phone will never be sent these numbers — only the dials you hand over.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-room-dial-{dial}">
@@ -166,11 +223,11 @@
       {/each}
     </div>
     <p class="note" data-testid="signal-room-giving">they will be told: {view.hints.join(' and ')}</p>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-set" onclick={sendTarget}>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-set" onclick={sendTarget}>
       That is what it means
     </button>
   {:else if mineToGuess}
-    <p class="hint">They gave you {view.hints.join(' and ')}. Read {view.hidden.join(' and ')}.</p>
+    <p class="hint mg-hint-center">They gave you {view.hints.join(' and ')}. Read {view.hidden.join(' and ')}.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         {#if view.hints.includes(dial)}
@@ -195,33 +252,49 @@
         {/if}
       {/each}
     </div>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-guess" onclick={sendGuess}>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-guess" onclick={sendGuess}>
       That is what I read
     </button>
   {:else if mineToReveal}
-    <p class="hint">They have read you. Open your meaning so you both see the same thing.</p>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-reveal" onclick={doReveal}>
+    <p class="hint mg-hint-center">They have read you. Open your meaning so you both see the same thing.</p>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-reveal" onclick={doReveal}>
       Show them what I meant
     </button>
   {:else}
     <p class="waiting" data-testid="signal-room-waiting">{waitingLine(view) ?? 'waiting'}</p>
-    {#if view.done}
-      <p class="big" data-testid="signal-room-points">{view.points}</p>
-      <p class="of">points of hidden readings landed</p>
+    {#if view.canClaimForfeit}
+      <p class="hint mg-hint-center">They have not opened their meaning in over a day. Claim the round at full marks?</p>
+      <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-claim" onclick={claim}>Claim the round</button>
     {/if}
-    <button class="ghost" type="button" data-testid="signal-room-refresh" onclick={() => void refresh()}>Check again</button>
+    {#if view.done}
+      <p class="waiting" data-testid="signal-room-verdict" role="status">{view.points >= GOAL ? 'You read each other' : 'Not enough landed'}</p>
+      <p class="big" data-testid="signal-room-points">{view.points}</p>
+      <p class="of">of a goal of {GOAL} — points of hidden readings landed</p>
+      <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-again" onclick={again}>Again</button>
+    {/if}
+    <button class="ghost mg-room-ghost" type="button" data-testid="signal-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
   {#if view.rounds.length}
     <ol class="history" data-testid="signal-room-history">
-      {#each view.rounds as r}
+      {#each view.rounds as r, i}
         <li class="hrow" class:scored={Boolean(r.score)}>
-          <span class="hn">round {r.promptIndex + 1}</span>
+          <span class="hn">round {r.round + 1}</span>
           <span class="hv">{r.target ? `${r.target.heat}·${r.target.pace}·${r.target.closeness}` : '—'} vs {r.guess ? `${r.guess.heat}·${r.guess.pace}·${r.guess.closeness}` : '—'}</span>
           <span class="hs">{r.score ? Object.values(r.score).reduce((a, b) => a + (b ?? 0), 0) : '—'}</span>
         </li>
       {/each}
     </ol>
+  {/if}
+
+
+  {#if !view.done}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}
@@ -230,15 +303,8 @@
 </div>
 
 <style>
-  .sroom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
-  .hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
   .note { margin: 0; text-align: center; font-size: 12px; color: var(--gold); }
 
   .dials { display: flex; flex-direction: column; gap: 12px; }
@@ -260,8 +326,6 @@
   .hrow.scored { color: var(--ink); }
   .hs { font-weight: 700; }
 
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

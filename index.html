@@ -11,6 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preload" as="image" href="./hero-entry.webp" fetchpriority="high" />
     <title>Ember — Get close.</title>
     <meta name="description" content="Get close. A couples party game — played best tangled up together. Truth, dare, challenge and conversation cards that escalate from laughs to heat, played offline, built to get two people actually talking." />
     <meta property="og:type" content="website" />
@@ -51,7 +52,7 @@
     <!-- The room's heat layer lives OUTSIDE #app on purpose (2026-11-25): mounted inside the app's
          flex column it changed the stage's flex resolution (780px -> 260px). As static markup the
          app only ever writes CSS variables to it, so it cannot participate in layout at all. -->
-    <div id="heat-aura" aria-hidden="true" data-heat="0"><div class="h-glow"></div><div class="h-vignette"></div></div>
+    <div id="heat-aura" class="off" aria-hidden="true" data-heat="0" data-band="amber"><div class="h-glow"></div><div class="h-vignette"></div></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

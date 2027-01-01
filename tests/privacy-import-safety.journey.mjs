@@ -69,33 +69,33 @@ check('rejection says nothing was changed', /could not be imported/.test(wrongVe
 check('rejection left storage untouched', await page.evaluate(() => localStorage.getItem('ember.muted') === '1'));
 
 await importFile(fileFor('foreign-key.json', { version: 1, data: { 'evil.key': 'x' } }));
-const foreignKeyMsg = await waitMsg(/not an Ember key/);
+const foreignKeyMsg = await waitMsg(/not importable: evil\.key/);
 check('foreign-key file is rejected without a confirm', (await staged.count()) === 0);
-check('rejection names the offending key problem', /not an Ember key/.test(foreignKeyMsg), foreignKeyMsg);
+check('rejection names the offending key problem', /not importable: evil\.key/.test(foreignKeyMsg), foreignKeyMsg);
 
 // 2. A valid file stages a diff summary and writes NOTHING until confirmed.
 const good = fileFor('good.json', {
   version: 1,
-  data: { 'ember.muted': '0', 'ember.night': JSON.stringify({ cardId: 'imported-night' }), 'ember.wish': 'stay close' },
+  data: { 'ember.muted': '0', 'ember.night': JSON.stringify({ cardId: 'imported-night' }), 'ember.secure': '1' },
 });
 await importFile(good);
 await staged.waitFor({ state: 'visible', timeout: 3000 });
 const diffText = (await staged.textContent()) || '';
 check('diff summary counts new + updated', /1 new/.test(diffText) && /2 updated/.test(diffText), diffText.slice(0, 200));
-check('diff names the keys it will touch', /ember\.wish/.test(diffText) && /ember\.muted/.test(diffText), diffText.slice(0, 200));
+check('diff names the keys it will touch', /ember\.secure/.test(diffText) && /ember\.muted/.test(diffText), diffText.slice(0, 200));
 check('diff promises the rollback safety net', /backup/i.test(diffText) && /rolls? back/i.test(diffText), diffText.slice(0, 200));
 check('cancel is the focused safe choice when armed', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-import-cancel'));
 check('nothing was written before the confirm', await page.evaluate(() =>
   localStorage.getItem('ember.muted') === '1'
   && localStorage.getItem('ember.night')?.includes('old-night')
-  && localStorage.getItem('ember.wish') === null));
+  && localStorage.getItem('ember.secure') === null));
 
 // 3. Cancel leaves storage exactly as found.
 await page.getByTestId('privacy-import-cancel').click();
 check('cancel closes the confirm', (await staged.count()) === 0);
 const cancelMsg = await waitMsg(/cancelled/i);
 check('cancel says nothing was changed', /cancelled/i.test(cancelMsg), cancelMsg);
-check('cancel left storage exactly as found', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.wish') === null));
+check('cancel left storage exactly as found', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === null));
 
 // 4. Confirm performs the import and reports success.
 await importFile(good);
@@ -105,7 +105,7 @@ await page.waitForFunction(() => localStorage.getItem('ember.muted') === '0', nu
 check('confirmed import writes new + updated keys', await page.evaluate(() =>
   localStorage.getItem('ember.muted') === '0'
   && JSON.parse(localStorage.getItem('ember.night') ?? 'null')?.cardId === 'imported-night'
-  && localStorage.getItem('ember.wish') === 'stay close'));
+  && localStorage.getItem('ember.secure') === '1'));
 check('unrelated keys survive an import', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
 const successMsg = await waitMsg(/Imported/);
 check('success message shows, confirm block cleared', /Imported/.test(successMsg) && (await staged.count()) === 0, successMsg);
@@ -130,7 +130,7 @@ const rollbackMsg = await waitMsg(/restored/);
 check('failed write reports a rollback, not a success', /restored/.test(rollbackMsg) && !/Imported/.test(rollbackMsg), rollbackMsg);
 check('rollback restored the exact pre-import value', await page.evaluate(() => localStorage.getItem('ember.muted') === '0'));
 check('rollback preserved every other key', await page.evaluate(() =>
-  localStorage.getItem('ember.wish') === 'stay close' && localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
+  localStorage.getItem('ember.secure') === '1' && localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
 check('confirm block closed after the failure', (await staged.count()) === 0);
 await page.evaluate(() => { Storage.prototype.setItem = window.__nativeSetItem; });
 
@@ -138,9 +138,9 @@ await page.evaluate(() => { Storage.prototype.setItem = window.__nativeSetItem; 
 //    survive the rollback, and the pre-existing restore still happens.
 await importFile(fileFor('broken-added.json', {
   version: 1,
-  // File order matters: ember.alias lands first, then the ember.muted write
+  // File order matters: ember.install-card-dismissed lands first, then the ember.muted write
   // blows up — so rollback has a real added key to remove.
-  data: { 'ember.alias': 'imported-alias', 'ember.muted': '1' },
+  data: { 'ember.install-card-dismissed': '1', 'ember.muted': '1' },
 }));
 await staged.waitFor({ state: 'visible', timeout: 3000 });
 await page.evaluate(() => {
@@ -157,10 +157,10 @@ await page.evaluate(() => {
 await page.getByTestId('privacy-import-confirm').click();
 const addedRollbackMsg = await waitMsg(/restored/);
 check('failed write with a new key reports a rollback, not a success', /restored/.test(addedRollbackMsg) && !/Imported/.test(addedRollbackMsg), addedRollbackMsg);
-check('the landed added key is absent after rollback', await page.evaluate(() => localStorage.getItem('ember.alias') === null));
+check('the landed added key is absent after rollback', await page.evaluate(() => localStorage.getItem('ember.install-card-dismissed') === null));
 check('added-key rollback still restored the exact pre-import value', await page.evaluate(() => localStorage.getItem('ember.muted') === '0'));
 check('added-key rollback preserved every other key', await page.evaluate(() =>
-  localStorage.getItem('ember.wish') === 'stay close' && localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
+  localStorage.getItem('ember.secure') === '1' && localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
 check('confirm block closed after the added-key failure', (await staged.count()) === 0);
 await page.evaluate(() => { Storage.prototype.setItem = window.__nativeSetItem; });
 

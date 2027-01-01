@@ -55,6 +55,7 @@ async function main() {
   const ELIGIBLE = mod.eligibleSegments;
   const PICK = mod.pickSegment;
   const ANGLE = mod.segmentAngle;
+  const SPANS = mod.segmentSpans;
   const DURATION = mod.spinDurationMs;
   const SPIN_MS = mod.WHEEL_SPIN_MS;
   const TOTAL = mod.WHEEL_TOTAL_WEIGHT;
@@ -181,15 +182,17 @@ async function main() {
     ok('F5g: H14 survives', survivesH14, 'H14 dropped');
   }
 
-  /* ---- F6: segmentAngle maps back to the right segment index for all 14 ids ---- */
+  /* ---- F6: segmentAngle (weighted bisector, fix300 #30) lands inside the
+     segment's own weighted span for all 14 ids ---- */
   {
     let mapsCorrectly = true;
     for (const s of SEGMENTS) {
       const angle = ANGLE(s.id);
-      // Compute which segment this angle maps to
-      const anglePerSegment = 360 / SEGMENTS.length;
-      const computedIdx = Math.round(angle / anglePerSegment) % SEGMENTS.length;
-      const mappedId = SEGMENTS[computedIdx].id;
+      // Wedges are weight-proportional now: the bisector must fall inside
+      // the segment's own span.
+      const spans = SPANS(SEGMENTS);
+      const hit = spans.find((sp) => angle >= sp.start && angle < sp.end);
+      const mappedId = hit?.id;
       if (mappedId !== s.id) {
         mapsCorrectly = false;
         console.log(`  ${s.id}: angle=${angle.toFixed(1)}, mapped to ${mappedId}`);

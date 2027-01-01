@@ -2,9 +2,12 @@
  * Pulse — a real-time synchrony game with one real decision.
  *
  * A beat runs. Both of you tap your own half ON the beat. A beat where you land within 90 ms of the click AND
- * within 70 ms of each other is a TOGETHER; one of you and not the other is a SLIP; nobody is skipped. Three
- * slips and the run is over. Twelve togethers in a row is the goal — and the tempo climbs in three acts, so the
- * later beats are physically harder to hold.
+ * within 70 ms of each other is a TOGETHER; one of you and not the other is a SLIP; nobody tapping is a
+ * SKIPPED beat and slips too — abstaining used to be free forever, so withholding both thumbs never ended
+ * the run and dodged every slip. Three
+ * slips and the run is over. Twelve togethers in a row is the goal — and the tempo climbs in three acts of
+ * four beats, so a perfect run spends its last third at the fastest tempo (overflow: acts of eight meant a
+ * perfect twelve ended in act 2 and act 3 only ever arrived after slips).
  *
  * Once a run holds a 3-streak, one window opens: the PUSH. A push is a double-or-nothing bet on the NEXT beat —
  * that beat arrives PUSH_INTERVAL_MULT times sooner (30% sooner), a pushed together adds PUSH_STREAK_GAIN to the
@@ -107,10 +110,13 @@ export function beatMs(bpm: number): number {
   return 60000 / bpm;
 }
 
-/** The act for a given beat index: the tempo climbs every eight beats. */
+/** Beats per act. Four, so the 12-streak goal spans all three acts. */
+export const BEATS_PER_ACT = 4;
+
+/** The act for a given beat index: the tempo climbs every BEATS_PER_ACT beats. */
 export function actForBeat(beatIndex: number): Act {
-  if (beatIndex >= 16) return ACTS[2];
-  if (beatIndex >= 8) return ACTS[1];
+  if (beatIndex >= BEATS_PER_ACT * 2) return ACTS[2];
+  if (beatIndex >= BEATS_PER_ACT) return ACTS[1];
   return ACTS[0];
 }
 
@@ -153,6 +159,10 @@ export function push(state: PulseState, player: 'a' | 'b'): PulseState {
   if (state.phase !== 'run') return state;
   if (!state.pushWindow) return state;
   if (state.pushUsedThisRound) return state;
+  // The bet must be placed BEFORE the pending beat is played. Once either
+  // thumb has tapped, the outcome is partly known — both on the click and
+  // the push was a guaranteed together. Refused once any tap is in.
+  if (state.taps.a !== null || state.taps.b !== null) return state;
   return {
     ...state,
     pushUsedThisRound: true,
@@ -183,7 +193,12 @@ export function tick(state: PulseState, dtMs: number): PulseState {
 
   // resolve any beat whose click has passed (a long dt could cross one; not two, but the loop is cheap)
   let guard = 0;
-  while (next.t >= next.beatAt && guard++ < 4) {
+  // LATE WINDOW (overflow): a beat is judged only once its full tolerance
+  // window has closed (click + BEAT_TOLERANCE_MS). Judging at the click
+  // itself made every late-but-on-beat tap (+1..+90ms) impossible — the
+  // beat had already resolved as skipped/slip before the thumb landed,
+  // so the advertised +/-90ms window was really -90..0.
+  while (next.t >= next.beatAt + BEAT_TOLERANCE_MS && guard++ < 4) {
     const verdict = judgeBeat(next.beatAt, next.taps.a, next.taps.b);
     const record: BeatRecord = {
       index: next.beatIndex,
@@ -203,8 +218,9 @@ export function tick(state: PulseState, dtMs: number): PulseState {
       baseStreak = next.streak + (pushed ? next.nextTogetherMult : 1);
     } else {
       baseStreak = 0;
-      if (pushed) slips += PUSH_SLIP_COST;
-      else if (verdict === 'slip') slips += 1;
+      // A skipped (nobody tapped) beat slips like any other miss: abstaining
+      // is a way to lose, not a way to wait the run out.
+      slips += pushed ? PUSH_SLIP_COST : 1;
     }
     const history = [...next.history, record];
     const won = baseStreak >= GOAL_STREAK;

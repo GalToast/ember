@@ -22,8 +22,11 @@
  *
  * Pure: no DOM, no transport, no clock.
  */
-import { WORDS, GOAL_READS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
+import { WORDS, GOAL_READS, isValidStroke, type Point, type Stroke } from '../../minigames/blind-draw.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { PAYOFF_CLAIM_AFTER_MS, claimDue, claimForfeitSend } from './payoff-claim.ts';
+
+export { PAYOFF_CLAIM_AFTER_MS };
 
 export type Band = 'not it' | 'close' | 'you read my hand';
 
@@ -37,8 +40,9 @@ export const BANDS: Band[] = ['not it', 'close', 'you read my hand'];
  * index, not dealt by one phone. (One-phone Blind Draw dealt a word from the app; the app is out of the loop here, so
  * the round index is the only shared authority both seats already have.)
  */
-export function wordFor(roundIndex: number): string {
-  return WORDS[((roundIndex % WORDS.length) + WORDS.length) % WORDS.length];
+export function wordFor(roundIndex: number, seed = 0): string {
+  const i = Math.abs(Math.floor(seed)) + Math.max(0, Math.floor(roundIndex)) * 5;
+  return WORDS[i % WORDS.length];
 }
 
 export function bandValue(band: Band): number {
@@ -76,6 +80,43 @@ export function sendCopy(roundIndex: number, stroke: Stroke): Send {
 }
 
 /**
+ * Cap a stroke for the wire. A legal stroke may carry 4096 points, which is
+ * 81-146KB of JSON — past the room store's 64KB body limit, so an honest
+ * detailed drawing died on send (and the socket with it). Downsample to at
+ * most MAX_WIRE_POINTS evenly spaced points (endpoints and the bounding-box
+ * extremes always kept, so the shape's extent — what isValidStroke measures
+ * — survives) and round coordinates to 4 decimals: ~512 x 21 bytes worst
+ * case, comfortably under the limit, visually identical at canvas size.
+ */
+export const MAX_WIRE_POINTS = 512;
+export function downsampleStroke(stroke: Stroke, maxPoints: number = MAX_WIRE_POINTS): Stroke {
+  const round4 = (pt: Point): Point => ({
+    x: Math.round(pt.x * 10000) / 10000,
+    y: Math.round(pt.y * 10000) / 10000,
+  });
+  if (stroke.length <= maxPoints) return stroke.map(round4);
+  const keep = new Set<number>([0, stroke.length - 1]);
+  // bounding-box extremes, so extent checks see the same span
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  stroke.forEach((pt, i) => {
+    if (pt.x < stroke[minX].x) minX = i;
+    if (pt.x > stroke[maxX].x) maxX = i;
+    if (pt.y < stroke[minY].y) minY = i;
+    if (pt.y > stroke[maxY].y) maxY = i;
+  });
+  for (const i of [minX, maxX, minY, maxY]) keep.add(i);
+  // The extremes are part of the budget, not on top of it: sampling a full
+  // maxPoints evenly-spaced set AND adding up to 4 extremes returned 516
+  // points for a 512 cap. Sample only the slots the extremes did not take.
+  const slots = Math.max(0, maxPoints - keep.size);
+  if (slots > 0) {
+    const step = (stroke.length - 1) / (slots + 1);
+    for (let i = 1; i <= slots; i++) keep.add(Math.round(i * step));
+  }
+  return [...keep].sort((a, b) => a - b).slice(0, Math.max(0, maxPoints)).map((i) => round4(stroke[i]));
+}
+
+/**
  * The drawer's verdict, which also ENDS the round.
  *
  * Two events from one action, on purpose: the verdict (public, the result) and the reveal that publishes the shape
@@ -92,6 +133,14 @@ export function judgeCopy(roundIndex: number, band: Band, stroke: Stroke): Send[
 
 
 
+/** Claim the forfeit when the drawer withholds the judgement past the claim
+ * window. The round settles at the top band — withholding can never beat
+ * judging (a judgement pays at most that), so the drawer who knows how the
+ * copy came out cannot stall the run to protect the score. */
+export function claimForfeit(roundIndex: number): Send {
+  return claimForfeitSend(roundIndex);
+}
+
 export type Phase = 'draw' | 'copy' | 'judge' | 'waiting' | 'end';
 
 export interface RoundView {
@@ -104,7 +153,11 @@ export interface RoundView {
   /** B's copy, once submitted */
   copy: Stroke | null;
   band: Band | null;
+  /** settled by the copier's forfeit claim instead of a judgement */
+  forfeited: boolean;
   points: number;
+  /** the shape was published — the copier can compare lines */
+  revealed: boolean;
 }
 
 export interface BlindDrawView {
@@ -117,59 +170,201 @@ export interface BlindDrawView {
   done: boolean;
   /** true when this seat drew the shape for the current round */
   iAmDrawer: boolean;
+  /** the judgement is withheld past the claim window and this seat may claim the forfeit */
+  canClaimForfeit: boolean;
 }
 
 interface Acc {
   drawer: Seat;
   /** public: the drawer has committed a shape, whatever it is */
   drew?: boolean;
+  secretSeen?: boolean;
   secretStroke?: Stroke;
+  /** full-log shape used only to bind reveal; never exposed pre-reveal */
+  boundStroke?: Stroke;
   copy?: Stroke;
+  /** store stamp of the copy — when the judgement came due, for claim timing */
+  copyAt?: number;
   band?: Band;
+  forfeited?: boolean;
+  revealed?: boolean;
+  /** identical retries accepted so far, PER KIND (fix300 #81: a shared
+   * budget let marker retries eat the secret's and brick the round) */
+  retries: Record<string, number>;
 }
 
-export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
-  events = liveEvents(events); // events before the last reset are history, never the round
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+// Shape AND copy must span meaningful extent (isValidStroke): a two-point
+// centre dash is not a shape, and a dash copy of it must not reach the judge
+// as a perfect read. No warmth field here, so a too-small draft can simply
+// be redrawn bigger — the component gates Done on the same predicate.
+const validStroke = (v: unknown): v is Stroke =>
+  Array.isArray(v) && v.length >= 2 && v.length <= 4096 &&
+  v.every((pt) => isRecord(pt) && Object.keys(pt).length === 2 && typeof pt.x === 'number' && typeof pt.y === 'number' &&
+    Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1) &&
+  isValidStroke(v as Stroke);
+/** The exact gate the store applies to a stroke (bounds [0,1] included) — the
+ * surface gates Done on this, not just isValidStroke, so an off-canvas draft
+ * can never enable a send the validator will refuse. */
+export const isSendableStroke = (v: unknown): v is Stroke => validStroke(v);
+const sameStroke = (a: Stroke, b: Stroke) =>
+  a.length === b.length && a.every((pt, i) => pt.x === b[i].x && pt.y === b[i].y);
+/** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
+const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
+  Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
+/** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
+ * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
+const MAX_RETRIES = 4;
+const retryOk = (acc: Acc, kind: string): boolean => {
+  if ((acc.retries[kind] ?? 0) >= MAX_RETRIES) return false;
+  acc.retries[kind] = (acc.retries[kind] ?? 0) + 1;
+  return true;
+};
+
+/**
+ * First valid event per seat/phase slot wins. Drawer alone marks/draws/judges/
+ * reveals; copier alone copies, only after the shape commitment. A judged
+ * round may reveal late (band and reveal are separate sends), but reveal is
+ * first-wins and binds to the first secret shape on the full log. Future
+ * rounds cannot be pre-seeded before the current round is judged.
+ *
+ * Drawing is two sends (drew marker, then secret shape). If the secret fails
+ * after the marker lands, the retry re-sends BOTH: an identical marker (and
+ * an identical secret/copy/reveal, if that landed but its ack was lost) is
+ * accepted idempotently, bounded by MAX_RETRIES. A different shape is refused.
+ */
+function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
   const rounds = new Map<number, Acc>();
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) continue; // the shape exists and is not ours
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    if (typeof payload.round !== 'number') continue;
-    const r = payload.round;
+  const accepted = new Set<number>();
+  let current = 0;
+  const at = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) {
-      a = { drawer: drawerSeat(r) };
-      rounds.set(r, a);
+    if (!a) { a = { drawer: drawerSeat(r), retries: {} }; rounds.set(r, a); }
+    return a;
+  };
+
+  for (const e of ordered) {
+    // Identical band re-sent after its ack was lost (fix300 #85): the
+    // judge pair is band-then-reveal, and a rejected duplicate band
+    // threw before the reveal was ever attempted, stranding the shape.
+    if (e.type === 'move' && isRecord(e.payload) && typeof e.payload.round === 'number' && 'band' in e.payload) {
+      const acc = rounds.get(e.payload.round);
+      if (
+        acc?.band && !acc.forfeited && acc.band === e.payload.band && e.seat === acc.drawer &&
+        exactKeys(e.payload, ['round', 'band']) && retryOk(acc, 'band')
+      ) {
+        accepted.add(e.seq);
+        continue;
+      }
+      if (e.payload.round < current) continue;
     }
+    // Late reveal for an already-judged round: the only out-of-current event.
+    if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number') {
+      const r = e.payload.round;
+      const acc = rounds.get(r);
+      if (
+        acc?.band && e.seat === acc.drawer && e.payload.seat === e.seat &&
+        exactKeys(e.payload, ['seat', 'round', 'stroke']) && validStroke(e.payload.stroke)
+      ) {
+        if (acc.revealed) {
+          // identical reveal re-sent after its ack was lost
+          if (acc.boundStroke && sameStroke(e.payload.stroke, acc.boundStroke) && retryOk(acc, 'reveal')) {
+            accepted.add(e.seq);
+            continue;
+          }
+        } else if (!acc.boundStroke || sameStroke(e.payload.stroke, acc.boundStroke)) {
+          acc.secretStroke = e.payload.stroke;
+          acc.revealed = true;
+          accepted.add(e.seq);
+          continue;
+        }
+      }
+    }
+    if (current >= ROUNDS) continue;
+    const acc = at(current);
+    const drawer = acc.drawer;
+    const copier: Seat = drawer === 'a' ? 'b' : 'a';
+
+    if (e.payload === REDACTED) {
+      if (e.type === 'secret' && e.seat === drawer && acc.drew && !acc.secretSeen) {
+        acc.secretSeen = true;
+        accepted.add(e.seq);
+      }
+      continue;
+    }
+    if (!isRecord(e.payload) || e.payload.round !== current) continue;
+    const payload = e.payload;
+
     if (e.type === 'move' && payload.drew === true) {
-      a.drew = true;
-    }
-    if (e.type === 'secret' && Array.isArray(payload.stroke)) {
-      a.secretStroke = payload.stroke as Stroke; // only ever our own
-    }
-    if (e.type === 'move' && Array.isArray(payload.stroke)) {
-      a.copy = payload.stroke as Stroke;
-    }
-    if (e.type === 'move' && typeof payload.band === 'string') {
-      a.band = payload.band as Band;
-    }
-    if (e.type === 'reveal' && Array.isArray(payload.stroke)) {
-      a.secretStroke = payload.stroke as Stroke; // published by the reveal
+      if (e.seat !== drawer || !exactKeys(payload, ['round', 'drew'])) continue;
+      if (acc.drew) {
+        if (!retryOk(acc, 'drew')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      acc.drew = true;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'stroke' in payload) {
+      if (e.seat !== drawer || !acc.drew || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
+      if (acc.secretSeen) {
+        if (!acc.boundStroke || !sameStroke(payload.stroke, acc.boundStroke) || !retryOk(acc, 'secret')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      acc.secretSeen = true;
+      acc.boundStroke = payload.stroke;
+      if (viewer === null || viewer === drawer) acc.secretStroke = payload.stroke;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'stroke' in payload) {
+      if (e.seat !== copier || !acc.drew || !acc.secretSeen || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
+      if (acc.copy) {
+        if (!sameStroke(payload.stroke, acc.copy) || !retryOk(acc, 'copy')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      acc.copy = payload.stroke;
+      acc.copyAt = e.at;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.forfeit === true) {
+      if (e.seat !== copier || !exactKeys(payload, ['round', 'forfeit'])) continue;
+      if (!acc.copy || acc.band || !claimDue(acc.copyAt, e.at)) continue;
+      acc.band = 'you read my hand';
+      acc.forfeited = true;
+      accepted.add(e.seq);
+      current += 1;
+    } else if (e.type === 'move' && 'band' in payload) {
+      if (e.seat !== drawer || !acc.copy || acc.band || !exactKeys(payload, ['round', 'band']) || !BANDS.includes(payload.band as Band)) continue;
+      acc.band = payload.band as Band;
+      accepted.add(e.seq);
+      current += 1;
     }
   }
+  return { rounds, accepted };
+}
+
+/** Store-side check over the full (unredacted) log. */
+export function validateBlindDrawEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  return reduceBlindDraw([...events, candidate], null).accepted.has(candidate.seq);
+}
+
+export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number = Date.now()): BlindDrawView {
+  // Same code, new run after reset: shift the word deal (see signal-room).
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 7;
+  const { rounds } = reduceBlindDraw(events, seat);
 
   const build = (r: number): RoundView => {
-    const a = rounds.get(r) ?? { drawer: drawerSeat(r) };
+    const a = rounds.get(r) ?? { drawer: drawerSeat(r), retries: {} };
     return {
       index: r,
-      word: wordFor(r),
+      word: wordFor(r, seed),
       drawer: a.drawer,
       shape: a.secretStroke ?? null,
       copy: a.copy ?? null,
       band: a.band ?? null,
+      forfeited: Boolean(a.forfeited),
       points: a.band ? bandValue(a.band) : 0,
+      revealed: Boolean(a.revealed),
     };
   };
 
@@ -193,7 +388,9 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
   if (!acc?.secretStroke && iAmDrawer) {
     phase = 'draw';
     mine = true;
-  } else if (acc?.drew && !acc?.copy && !iAmDrawer) {
+  } else if (acc?.drew && acc?.secretSeen && !acc?.copy && !iAmDrawer) {
+    // secretSeen, not just drew: in the marker-only state (secret send failed)
+    // there is no shape to copy yet and a copy would bounce off the validator
     phase = 'copy';
     mine = true;
   } else if (acc?.copy && !acc?.band && iAmDrawer) {
@@ -210,7 +407,10 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
   const done = all.every((r) => r.band !== null);
   const total = all.reduce((n, r) => n + r.points, 0);
 
-  return { roundIndex: current, phase: done ? 'end' : phase, mine, round, rounds: all, total, done, iAmDrawer };
+  const canClaimForfeit = Boolean(
+    !done && !iAmDrawer && acc?.copy && !acc?.band && claimDue(acc.copyAt, now),
+  );
+  return { roundIndex: current, phase: done ? 'end' : phase, mine, round, rounds: all, total, done, iAmDrawer, canClaimForfeit };
 }
 
 /**

@@ -46,6 +46,29 @@ A `bomb: true` card is hotter than its deck's baseline — the "OH!" moment. Rul
 - Draw engine occasionally (1-in-5) favors bombs when available — keeps decks unpredictable.
 - Bombs follow the same consent rails as everything: soften variant present, no body-commanding, invitation not order.
 - Inferno is ALL bombs, all extreme, warning screen before entry, its own mode — never sprinkled into general draws.
+- Extreme/Mindfuck: level 10 = bomb, everything below baseline is not (derived 2026-12-30, see below).
+
+## Card metadata derivation (Extreme + Mindfuck, 2026-12-30)
+
+Extreme and Mindfuck shipped with zero `love`/`timebox`/`speak`/`together`/`bomb`
+(0/1020), so love-balancing never fired there and duration cards had no timer chip.
+`scripts/backfill-card-metadata.mjs` derived the missing fields (fills missing only,
+never overwrites a hand edit), through `scripts/lib/content-gates.mjs` — the one
+rule set lint-decks and apply-reviews also enforce (fix300 #61-70): `love` by
+primary love language, with gifts/service/time requiring their actual object/
+act/activity (begging is not a gift, worship is not service, a mirror is not
+quality time); `bomb` = level 10; `timebox` = first real duration stated in the
+card text (penalty/future/interval frames excluded, listed in content-gates);
+`speak` is hand-authored only — extracting the card's own quoted line duplicated
+the prompt in the Say panel; `together` = both partners actively play at once
+(not take-turns, not truth/topic discussion) and renders a Together chip.
+Heuristic, not hand-authored — overrule any card by editing its JSON. `love` is
+now lint-required on every card. Tag semantics lint pins: `hands-mouth-only`
+means hands/mouth are the stimulus (no wax/ice/spoon object, no feet/tits doing
+the work); `underwear-on` means the act happens through/over underwear or fully
+clothed (socks/stockings/a shirt staying on does not count); a soften may not
+introduce an act category the parent lacks, and may not be near-identical to
+the text.
 
 ## Never (hard bans)
 

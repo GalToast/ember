@@ -70,5 +70,20 @@ ok(
   JSON.stringify(Object.keys(mirroredAll)),
 );
 
+// 100-bug #93: Infinity counts -> NaN weight / "Infinity of Infinity" / dropped on resave
+{
+  const inf = sanitizeNames({ money: { split: Infinity, agreed: Infinity }, family: { split: NaN, agreed: 1 }, time: { split: 1e308, agreed: 2 } });
+  ok('#93 Infinity category dropped', !('money' in inf), JSON.stringify(inf));
+  ok('#93 NaN category dropped', !('family' in inf));
+  ok('#93 huge finite count capped', inf.time.split <= 100000 && Number.isFinite(inf.time.split + inf.time.agreed));
+  ok('#93 themeLines never prints Infinity/NaN', !/Infinity|NaN/.test(themeLines({ money: { split: Infinity, agreed: Infinity } }).join(' ')));
+  saveThemes({ money: { split: Infinity, agreed: 3 }, family: { split: 1, agreed: 1 } });
+  const reloaded = loadThemes();
+  ok('#93 resave keeps valid category, drops Infinity one', reloaded.family?.split === 1 && !('money' in reloaded), JSON.stringify(reloaded));
+  const runInf = recordRun({}, { split: { money: Infinity }, agreed: { money: 1 } });
+  ok('#93 recordRun ignores non-finite run counts', runInf.money.split === 0 && runInf.money.agreed === 1, JSON.stringify(runInf));
+  clearThemes();
+}
+
 console.log(fails.length === 0 ? `\nTHEMES PASS (${pass} checks)` : `\nTHEMES FAIL (${fails.length})`);
 process.exit(fails.length === 0 ? 0 : 1);

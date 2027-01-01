@@ -41,18 +41,12 @@ const PORT = STORE_PORT;
 const STORE_URL = storeUrl();
 const BASE = previewBase();
 
-const JOURNEYS = [
-  'tests/net/two-phones.journey.mjs',
-  'tests/net/cascade-two-phones.journey.mjs',
-  'tests/net/pulse-two-phones.journey.mjs',
-  'tests/net/hot-cold-two-phones.journey.mjs',
-  'tests/net/trade-two-phones.journey.mjs',
-  'tests/net/blind-draw-two-phones.journey.mjs',
-  'tests/net/room-link-join.journey.mjs',
-  'tests/net/room-tap-floors.journey.mjs',
-  'tests/net/rooms-double-submit.journey.mjs',
-  'tests/net/rooms-push-fetch-timeout.journey.mjs',
-];
+// Discovered, not hardcoded (#84): a hardcoded list is how suites end up
+// existing on disk and running nowhere. Every tests/net/*.journey.mjs runs.
+const JOURNEYS = readdirSync('tests/net')
+  .filter((f) => f.endsWith('.journey.mjs'))
+  .sort()
+  .map((f) => `tests/net/${f}`);
 
 const alive = async (url) => {
   try {

@@ -82,12 +82,33 @@ export function roomCode(seed = Math.random()): string {
   return s;
 }
 
+/** Deterministic content seed for a room: both phones (and the store validator)
+ * derive the same deal from the code alone, salted per game so one code reused
+ * across games does not deal the same opening. Reset-run offsets are added by
+ * each game's projection (count of reset events), so "again" re-deals. */
+export function roomSeed(code: string, salt = ''): number {
+  let h = 0x811c9dc5;
+  for (const ch of salt ? `${salt}:${String(code).toUpperCase()}` : String(code).toUpperCase()) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Games with a store-side validator. Anything else is not a room game the store will create or accept moves for
+ *  ('unknown' is the legacy generic room: constrained envelope rules only, see validate.ts). */
+export const KNOWN_ROOM_GAMES = ['signal', 'hot-cold', 'trade', 'blind-draw', 'cascade', 'pulse', 'tower-async'] as const;
+
 export function createRoom(code = roomCode(), game = 'unknown'): Room {
   return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [], seatTokenHashes: {} };
 }
 
 /** A seat is taken once; the same connection may reclaim its own seat (reconnect). */
 export function join(room: Room, seat: Seat, id: SeatId): Outcome {
+  // An empty sender id is no identity: loopback used to seat '' (the HTTP
+  // store rejects it), after which appendAt's falsy-sender check bricked
+  // the seat and both seats could claim the same empty id.
+  if (typeof id !== 'string' || id.length < 1 || id.length > 64) return { ok: false, reason: 'senderId required (max 64 chars)' };
   const held = room.seats[seat];
   if (held && held !== id) return { ok: false, reason: `seat ${seat} is taken` };
   if (held === id) return { ok: true, room };
@@ -190,7 +211,7 @@ function nextTurn(room: Room, event: RoomEvent): Seat | null {
  * What a seat's phone is allowed to receive.
  *
  * Other seats' `secret` events keep their envelope (so the UI can show "they have chosen") but lose the payload
- * unless that seat has since been revealed in the current round. A reset is the round boundary: pre-reset secrets
+ * unless a later reveal from that seat opened that secret's game round. A reset is the round boundary: pre-reset secrets
  * stay tombstones even after a later reveal.
  *
  * A `reveal` event also carries the secret itself (Signal's target, Hot & Cold's point, Blind Draw's stroke), so
@@ -203,10 +224,32 @@ export function viewFor(room: Room, seat: Seat): Room {
   for (let i = 0; i < room.log.length; i++) {
     if (room.log[i].type === 'reset') roundBoundary = i;
   }
+  // A reveal publishes only the secrets it actually opened: ones from the same seat, in the current
+  // reset-round, that already existed when the reveal landed — and, when the reveal names a game round,
+  // only that round's secrets. `revealedSeats` alone is per-seat and survives into later game rounds
+  // (Signal/Hot & Cold/Blind Draw never send `reset`), so trusting it here handed the partner every
+  // FUTURE secret from a seat that had revealed once. The reveal event is the scope, not the seat.
+  const roundOf = (e: RoomEvent): number | null => {
+    const p = e.payload as { round?: unknown } | null;
+    return p && typeof p === 'object' && typeof p.round === 'number' ? p.round : null;
+  };
+  const secretRevealed = (e: RoomEvent, i: number): boolean =>
+    room.log.some(
+      (r, j) =>
+        r.type === 'reveal' &&
+        r.seat === e.seat &&
+        r.payload !== REDACTED &&
+        j > i &&
+        j > roundBoundary &&
+        // A reveal with no round opens only no-round (generic) secrets: it
+        // used to wildcard-match and publish EVERY round secret that seat
+        // had logged. Round secrets need a reveal naming their round.
+        roundOf(r) === roundOf(e),
+    );
   const log = room.log.map((e, i) => {
     if (e.type === 'secret') {
       if (e.seat === seat) return e;
-      if (i > roundBoundary && room.revealedSeats.includes(e.seat)) return e; // revealed this round: safe to publish in full
+      if (i > roundBoundary && secretRevealed(e, i)) return e; // opened by a later reveal of this round
       return { ...e, payload: REDACTED };
     }
     if (e.type === 'reveal') {
@@ -295,7 +338,10 @@ export const START: Cursor = 0;
 
 /** Everything after a cursor. This is what an async client asks for when it comes back a day later. */
 export function since(room: Room, cursor: Cursor): RoomEvent[] {
-  return room.log.filter((e) => e.seq >= cursor);
+  // Cursor is an integer position: a fractional cursor (0.5) silently
+  // skipped seq 0 on loopback (the HTTP store 400s it). Floor, never skip.
+  const from = Number.isFinite(cursor) ? Math.max(0, Math.floor(cursor)) : 0;
+  return room.log.filter((e) => e.seq >= from);
 }
 
 /** The cursor a fully caught-up client holds. */

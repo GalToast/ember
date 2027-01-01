@@ -114,10 +114,11 @@ const room = (over = {}) => ({
 {
   let id = newIdentity('Sam');
   for (let i = 0; i < 25; i++) id = upsertRoom(id, room({ code: `R${String(i).padStart(3, '0')}`, lastAt: i }));
-  check('the list is capped at twenty rooms', id.rooms.length === 20, id.rooms.length);
+  check('no silent cap discards a room credential at 21+ (2026-12-30 #29)', id.rooms.length === 25, id.rooms.length);
+  check('the oldest room is still there', id.rooms.some((r) => r.code === 'R000'));
   check('the newest is first', id.rooms[0].code === 'R024', id.rooms[0].code);
   id = upsertRoom(id, room({ code: 'ZERO', joinedAt: 1, lastAt: 1 }));
-  check('a newly joined room is kept even if the list is full', id.rooms.some((r) => r.code === 'ZERO'));
+  check('a newly joined room is kept', id.rooms.some((r) => r.code === 'ZERO'));
   const before = id.rooms.length;
   id = forgetRoom(id, 'ZERO');
   check('forgetting removes it', !id.rooms.some((r) => r.code === 'ZERO') && id.rooms.length === before - 1);
@@ -158,6 +159,21 @@ const room = (over = {}) => ({
   const s2 = serializeIdentity(parseIdentity(s1));
   check('a round trip through the wire is stable', s1 === s2, { s1, s2 });
   check('the partner name is kept', parseIdentity(s1).rooms[0].partner === 'Wren');
+}
+
+
+// ---- overflow audit: imported identity bounds --------------------------------------
+{
+  const huge = parseIdentity(JSON.stringify({ id: 'x'.repeat(100000), name: 'Sam', rooms: [] }));
+  check('a 100k-char imported id is replaced, not kept', huge.id.length <= 64 && huge.id !== 'x'.repeat(100000), huge.id.length);
+  const rooms = Array.from({ length: 5000 }, (_, i) => room({ code: `R${i}` }));
+  const bounded = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms }));
+  check('5000 imported rooms are bounded at parse', bounded.rooms.length === 500, bounded.rooms.length);
+  check('the newest rooms survive the bound', bounded.rooms[0].code === 'R0' && bounded.rooms[499].code === 'R499');
+  const dupes = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms: Array.from({ length: 5000 }, () => room()) }));
+  check('5000 duplicate rooms still dedupe to one', dupes.rooms.length === 1, dupes.rooms.length);
+  const blank = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms: [room({ code: '   ' }), room()] }));
+  check('a blank-code room is dropped', blank.rooms.length === 1, blank.rooms.length);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

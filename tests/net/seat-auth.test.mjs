@@ -167,7 +167,15 @@ try {
     check('new seat token works for the seat view', (await get(`/room/${code}?seat=a&since=0`, newToken)).status === 200);
     check('old seat token is dead after re-seat claim', (await get(`/room/${code}?seat=a&since=0`, tokNow)).status === 401);
 
+    // partner secret must not leak through export (it is a view, not a side door)
+    const jb2 = await post(`/room/${code}/join`, { seat: 'b', senderId: 'dev-b' });
+    const tokB = jb2.body.token ?? jb.body.token;
+    const secretPost = await post(`/room/${code}/events`,
+      { senderId: 'dev-b', event: { seat: 'b', type: 'secret', payload: { target: 'PARTNER-SECRET' } } }, tokB);
+    check('partner secret event accepted', secretPost.status === 200, secretPost.body);
     const exp = await get(`/room/${code}/export?seat=a`, newToken);
+    check('export redacts partner unrevealed secret',
+      exp.status === 200 && !JSON.stringify(exp.body).includes('PARTNER-SECRET'), exp.body.room?.log);
     check('export strips seat-token hashes and re-seat tokens',
       exp.status === 200 && !('seatTokenHashes' in (exp.body.room ?? {})) && !('reSeatTokens' in (exp.body.room ?? {})),
       { keys: Object.keys(exp.body.room ?? {}) });

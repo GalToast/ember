@@ -1,10 +1,17 @@
 {
-  "_comment": "PWA/perf baseline (wave-0 #24). Thresholds are set with small headroom over the 2026-12-18 measured build (scripts/check-bundle-budget.mjs reports the actuals each run). Raise a threshold only in a commit that says why; the numbers are a regression tripwire, not a target. See docs/audits/2026-12-18/P0-PWA.md for measured sizes.",
-  "initialJsMaxBytes": 240000,
-  "largestChunkMaxBytes": 660000,
+  "_comment": "Aligned with scripts/check-chunks.mjs BUDGETS (single source of truth, fix300 #78). Wired into postbuild via check-bundle-budget.",
+  "initialJsMaxBytes": 265600,
+  "largestChunkMaxBytes": 700000,
   "budgets": {
-    "indexJs": { "filePattern": "^index-.*\\.js$", "maxBytes": 240000, "headroom": "+50kB over 187,687 measured" },
-    "largestChunk": { "maxBytes": 660000, "headroom": "+25kB over 625,908 measured" }
+    "indexJs": {
+      "filePattern": "^index-.*\\.js$",
+      "maxBytes": 265600,
+      "headroom": "aligned with check-chunks indexBytesMax (fix300 #78); Ratcheted 2027-01-01 card-lane merge 8f35a39 measured 265570 (was 263555)"
+    },
+    "largestChunk": {
+      "maxBytes": 700000,
+      "headroom": "aligned with check-chunks singleChunkBytesMax (fix300 #78)"
+    }
   },
   "measured": {
     "builtAt": "2026-12-18",
@@ -12,6 +19,9 @@
     "initialIndexCssBytes": 76728,
     "totalJsBytes": 2098249,
     "totalCssBytes": 171257,
-    "largestChunk": { "file": "extreme-o0vqMn5x.js", "bytes": 625908 }
+    "largestChunk": {
+      "file": "extreme-o0vqMn5x.js",
+      "bytes": 625908
+    }
   }
 }

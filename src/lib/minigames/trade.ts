@@ -6,6 +6,8 @@
  * the round; how they got there is the game.
  *
  * Pure: no DOM, no storage, no clock. The component feeds elapsed time and picks; this module decides.
+ * Scoring is honest by construction: rankings are the values, both players must clear the bar, the clock
+ * starts when talking starts, and settling takes both seats.
  *
  * Scope note: the pool is PROMPTS, not cards. Whether a game may deal a card is decision D2; until it is
  * answered this game touches no deck and no consent surface.
@@ -56,12 +58,24 @@ export const ROUNDS = 3;
 export const DEAL_SIZE = 3;
 
 /**
- * THE RUN'S TARGET (games-structure template). Across the three rounds each side banks its OWN secret value
- * for every shared prompt it settles on; the pair's combined haul has to reach GOAL_POINTS. 16 is reachable
- * (three agreed rounds average about 6 combined each) and missable: an expired round pays nothing to either
- * of you, so two timeouts usually sink the goal.
+ * THE RUN'S TARGET. Your ranking IS your value list: 1st is worth 3, 2nd 2, 3rd 1 — no dealt number table
+ * to disclose and maximise. EACH of you must bank EACH_GOAL of a possible 9 (fix300 #23).
+ *
+ * The old echo discount (identical/near-identical rankings paid one less)
+ * inverted the game: a couple who honestly wanted the same things banked
+ * 6/6 and were GUARANTEED to lose to the goal of 7, while fabricated
+ * distance-2 rankings alternating the beneficiary banked 8/7 and won every
+ * seed. Agreement is the best outcome this game can produce, so it pays
+ * full (3+3); the manufactured version is priced at the presentation layer
+ * instead — each seat is shown the deal in a different order
+ * (presentationFor), so doing nothing no longer produces identical
+ * rankings. The goal sits between the two lines: identical honest rankings
+ * bank 9/9 and win, the fabricated alternation banks 8/7 and loses on the
+ * weaker side, and simulated honest play (best compromise; rankings
+ * correlated 40% of rounds, as partners' tastes are) wins ~76% — random
+ * uncorrelated rankings ~37%, so the talk still matters.
  */
-export const GOAL_POINTS = 16;
+export const EACH_GOAL = 8;
 
 export interface TradeAct {
   n: 1 | 2 | 3;
@@ -86,13 +100,26 @@ export function clockForRound(roundIndex: number): number {
 
 export type Outcome = 'free' | 'agreed' | 'expired';
 
+/** What a prompt is worth to a player: where they ranked it. 1st = 3, 2nd = 2, 3rd = 1. */
+export function rankPoints(order: PromptId[] | null, promptId: PromptId): number {
+  const i = order?.indexOf(promptId) ?? -1;
+  return i < 0 ? 0 : DEAL_SIZE - i;
+}
+
 /**
- * WHAT IT IS WORTH TO YOU. Each player is dealt a secret value for every prompt in the deal. Agreement is not
- * free any more: the pair share one prompt, and they each keep their OWN value for it. Your top-ranked pick and
- * your highest-value pick are often different, so the negotiation is a trade — you are asking your partner to
- * give up 4 so you can take 5, and you both know it.
+ * What a settled prompt pays each side: exactly where each of you ranked it.
+ * No echo discount (fix300 #23) — identical rankings are agreement, not a
+ * convention, and discounting them made honest agreement a guaranteed loss
+ * while fabricated disagreement won. The do-nothing route to identical
+ * rankings is closed by per-seat presentation order (presentationFor), not
+ * by taxing the couple who actually agree.
  */
-export type Values = Record<PromptId, number>;
+export function settledPoints(round: Round, promptId: PromptId): { a: number; b: number } {
+  return {
+    a: Math.max(1, rankPoints(round.a, promptId)),
+    b: Math.max(1, rankPoints(round.b, promptId)),
+  };
+}
 
 export interface Round {
   deal: PromptId[];
@@ -104,8 +131,10 @@ export interface Round {
   outcome: Outcome | null;
   /** ms left on the negotiation clock, once it starts */
   msLeft: number;
-  /** secret per-player values for this round's prompts */
-  values: { a: Values; b: Values };
+  /** the clock runs from the reveal (second lock); talking is set then */
+  talking: boolean;
+  /** a proposed settlement awaiting the OTHER seat's confirmation */
+  proposal: { id: PromptId; by: 0 | 1 } | null;
   /** what each player took from the settled prompt; null until the round settles */
   scored: { a: number; b: number } | null;
 }
@@ -120,7 +149,7 @@ export interface TradeState {
   draft: PromptId[];
   /** which player is ranking: 0 = one, 1 = two */
   ranker: 0 | 1;
-  /** combined value to bank over the run */
+  /** what EACH player must bank over the run */
   goal: number;
   /** set when the run ends: reached the goal or not */
   won: boolean | null;
@@ -141,30 +170,35 @@ const shuffle = (ids: PromptId[], seed: number): PromptId[] => {
 
 /** A deal: DEAL_SIZE distinct prompts, deterministic per seed + round. */
 export function deal(seed: number, roundIndex: number): PromptId[] {
+  // WITHOUT REPLACEMENT across the run (overflow): each round used to
+  // shuffle the full 24 independently, so 87% of runs repeated a prompt
+  // across rounds. One shuffle per run, rounds take consecutive slices —
+  // nine distinct prompts, every run.
   const all = PROMPTS.map((p) => p.id);
-  const mixed = shuffle(all, seed + roundIndex * 977);
-  return mixed.slice(0, DEAL_SIZE);
+  const mixed = shuffle(all, seed);
+  const r = Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)));
+  return mixed.slice(r * DEAL_SIZE, r * DEAL_SIZE + DEAL_SIZE);
 }
 
 /**
- * A secret value table for one round: each dealt prompt is worth 1..5 to each player, and the two tables are
- * deliberately not the same, otherwise there is nothing to trade.
+ * The order one seat is SHOWN the deal (fix300 #23). Each seat gets a
+ * different shuffle, so accepting the presented order untouched produces
+ * two different rankings — identical rankings now mean both players
+ * actually ranked the same way, which is agreement and pays full.
+ * Deterministic per seed + round + seat; the two seats never share an order.
  */
-export function dealValues(seed: number, roundIndex: number, dealIds: PromptId[]): { a: Values; b: Values } {
-  const a: Values = {};
-  const b: Values = {};
-  let s = (Math.abs(Math.floor(seed)) + roundIndex * 31) || 7;
-  const next = () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s;
-  };
-  for (const id of dealIds) a[id] = 1 + (next() % 5);
-  for (const id of dealIds) b[id] = 1 + (next() % 5);
-  return { a, b };
+export function presentationFor(seed: number, roundIndex: number, seat: 0 | 1): PromptId[] {
+  const dealt = deal(seed, roundIndex);
+  const shown = shuffle(dealt, seed + roundIndex * 977 + seat * 131 + 17);
+  if (seat === 1) {
+    const other = shuffle(dealt, seed + roundIndex * 977 + 17);
+    if (shown.every((id, i) => id === other[i])) shown.push(shown.shift()!);
+  }
+  return shown;
 }
 
 export function initTrade(): TradeState {
-  return { phase: 'intro', seed: 0, roundIndex: 0, rounds: [], draft: [], ranker: 0, goal: GOAL_POINTS, won: null, decidedBy: null };
+  return { phase: 'intro', seed: 0, roundIndex: 0, rounds: [], draft: [], ranker: 0, goal: EACH_GOAL, won: null, decidedBy: null };
 }
 
 function freshRound(seed: number, roundIndex: number): Round {
@@ -176,7 +210,8 @@ function freshRound(seed: number, roundIndex: number): Round {
     pick: null,
     outcome: null,
     msLeft: clockForRound(roundIndex),
-    values: dealValues(seed, roundIndex, dealIds),
+    talking: false,
+    proposal: null,
     scored: null,
   };
 }
@@ -189,7 +224,7 @@ export function beginTrade(state: TradeState, seed: number): TradeState {
     roundIndex: 0,
     ranker: 0,
     draft: [],
-    goal: GOAL_POINTS,
+    goal: EACH_GOAL,
     won: null,
     decidedBy: null,
     rounds: [freshRound(seed, 0)],
@@ -210,11 +245,13 @@ export function rank(state: TradeState, promptId: PromptId, position: number): T
   return { ...state, draft: without };
 }
 
-/** Fill the draft with the remaining prompts in deal order, so "I do not care" is still an answer. */
+/** Fill the draft with the remaining prompts in THIS SEAT's presentation
+ *  order, so "I do not care" is still an answer — but a different one for
+ *  each seat (fix300 #23): untouched drafts no longer agree by construction. */
 export function completeDraft(state: TradeState): TradeState {
   if (state.phase !== 'rank') return state;
-  const round = state.rounds[state.roundIndex];
-  const missing = round.deal.filter((id) => !state.draft.includes(id));
+  const shown = presentationFor(state.seed, state.roundIndex, state.ranker);
+  const missing = shown.filter((id) => !state.draft.includes(id));
   return { ...state, draft: [...state.draft, ...missing] };
 }
 
@@ -229,7 +266,18 @@ export function commitRank(state: TradeState): TradeState {
     rounds[complete.roundIndex] = { ...round, a: complete.draft };
     return { ...complete, phase: 'veil', rounds, draft: [] };
   }
-  rounds[complete.roundIndex] = { ...round, b: complete.draft };
+  const committed = { ...round, b: complete.draft };
+  // The clock starts AT THE REVEAL. Rankings used to be shown with the clock
+  // stopped until someone pressed "Start talking", so the pair negotiated
+  // untimed and settled in a second — expiry never bit. Now the second lock
+  // opens the negotiation already talking; a shared top settles free on the
+  // spot, before any order is shown.
+  if (committed.a?.length && committed.a[0] === committed.b[0]) {
+    const pick = committed.a[0];
+    rounds[complete.roundIndex] = { ...committed, pick, outcome: 'free', scored: settledPoints(committed, pick) };
+    return { ...complete, phase: 'play', rounds, draft: [] };
+  }
+  rounds[complete.roundIndex] = { ...committed, talking: true };
   return { ...complete, phase: 'negotiate', rounds, draft: [] };
 }
 
@@ -244,22 +292,27 @@ export function sameTop(state: TradeState): boolean {
   return !!r?.a?.length && !!r?.b?.length && r.a[0] === r.b[0];
 }
 
+/** Legacy entry: negotiation now opens (clock running, or free-settled) inside
+ * commitRank. Kept idempotent for callers that still tap through. */
 export function openNegotiation(state: TradeState): TradeState {
   if (state.phase !== 'negotiate') return state;
   if (sameTop(state)) {
     const rounds = state.rounds.slice();
     const r = rounds[state.roundIndex];
     const pick = r.a![0];
-    rounds[state.roundIndex] = { ...r, pick, outcome: 'free', scored: { a: r.values.a[pick] ?? 0, b: r.values.b[pick] ?? 0 } };
+    rounds[state.roundIndex] = { ...r, pick, outcome: 'free', scored: settledPoints(r, pick) };
     return { ...state, phase: 'play', rounds };
   }
-  return state;
+  const rounds = state.rounds.slice();
+  rounds[state.roundIndex] = { ...rounds[state.roundIndex], talking: true };
+  return { ...state, rounds };
 }
 
-/** Advance the negotiation clock. At zero the round expires and the fallback prompt plays. */
+/** Advance the negotiation clock, which starts at the reveal. At zero the round expires and the fallback prompt plays. */
 export function tick(state: TradeState, dtMs: number): TradeState {
   if (state.phase !== 'negotiate') return state;
   const round = state.rounds[state.roundIndex];
+  if (!round.talking) return state;
   const msLeft = Math.max(0, round.msLeft - dtMs);
   if (msLeft > 0) {
     const rounds = state.rounds.slice();
@@ -300,20 +353,26 @@ export function fallbackPick(round: Round): PromptId {
   return best ?? round.deal[0];
 }
 
-/** The pair agree, explicitly, before the clock runs out. */
-export function settle(state: TradeState, promptId: PromptId): TradeState {
+/** Propose a settlement, or confirm the other seat's proposal by naming the same prompt. One seat alone
+ * cannot settle: a proposal only lands when the OTHER seat agrees to it. Naming a different prompt is a
+ * counter-proposal and replaces the pending one. */
+export function settle(state: TradeState, promptId: PromptId, seat: 0 | 1 = 0): TradeState {
   if (state.phase !== 'negotiate') return state;
   const round = state.rounds[state.roundIndex];
-  if (!round.deal.includes(promptId)) return state;
+  if (!round.talking || !round.deal.includes(promptId)) return state;
   const rounds = state.rounds.slice();
-  // the pair share one prompt; each keeps their OWN value for it — that is the trade
-  rounds[state.roundIndex] = {
-    ...round,
-    pick: promptId,
-    outcome: 'agreed',
-    scored: { a: round.values.a[promptId] ?? 0, b: round.values.b[promptId] ?? 0 },
-  };
-  return { ...state, phase: 'play', rounds };
+  if (round.proposal?.id === promptId && round.proposal.by !== seat) {
+    rounds[state.roundIndex] = {
+      ...round,
+      pick: promptId,
+      outcome: 'agreed',
+      proposal: null,
+      scored: settledPoints(round, promptId),
+    };
+    return { ...state, phase: 'play', rounds };
+  }
+  rounds[state.roundIndex] = { ...round, proposal: { id: promptId, by: seat } };
+  return { ...state, rounds };
 }
 
 /** Play the picked prompt. The round's prompt is handed back to the surface, which frames it. */
@@ -356,21 +415,27 @@ export function tally(state: TradeState): Tally {
   return t;
 }
 
-/** Where the run stands against its target: what the pair has banked so far. */
-export function goalProgress(state: TradeState): { total: number; goal: number; remaining: number; hit: boolean } {
+/** Where the run stands: BOTH players must reach the goal — a combined total let one partner be sacrificed. */
+export function goalProgress(state: TradeState): { a: number; b: number; total: number; goal: number; remaining: number; hit: boolean } {
   const t = tally(state);
-  const total = t.tookA + t.tookB;
-  const goal = state.goal > 0 ? state.goal : GOAL_POINTS;
-  return { total, goal, remaining: Math.max(0, goal - total), hit: total >= goal };
+  const goal = state.goal > 0 ? state.goal : EACH_GOAL;
+  return {
+    a: t.tookA,
+    b: t.tookB,
+    total: t.tookA + t.tookB,
+    goal,
+    remaining: Math.max(0, goal - t.tookA) + Math.max(0, goal - t.tookB),
+    hit: t.tookA >= goal && t.tookB >= goal,
+  };
 }
 
-/** The single beat that decided the run: the round that banked the most combined value. */
+/** The single beat that decided the run: the round that lifted the weaker side most. */
 export function decidingRoundIndex(state: TradeState): number | null {
   let best: number | null = null;
   let bestScore = -1;
   state.rounds.forEach((r, i) => {
     if (!r.outcome) return;
-    const score = (r.scored?.a ?? 0) + (r.scored?.b ?? 0);
+    const score = Math.min(r.scored?.a ?? 0, r.scored?.b ?? 0);
     if (score > bestScore) {
       bestScore = score;
       best = i;
@@ -389,8 +454,8 @@ export function outcomeOf(state: TradeState): TradeOutcome | null {
 /** The payoff, named: what you built together and whether it reached the target. */
 export function goalLine(state: TradeState): string {
   const p = goalProgress(state);
-  if (p.hit) return `You banked ${p.total} of ${p.goal} — you did it.`;
-  return `You banked ${p.total} of ${p.goal} — ${p.remaining} short, not this time.`;
+  if (p.hit) return `You banked ${p.a} and ${p.b} — both over ${p.goal}, you did it.`;
+  return `You banked ${p.a} and ${p.b} of ${p.goal} each — ${p.remaining} short, not this time.`;
 }
 
 /** Counts and a question. No verdict, no index. */

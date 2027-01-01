@@ -2,10 +2,13 @@
  * Stack — the rules, asserted. Spec: docs/stack-minigame-spec.md + act-stakes addendum 2026-12-23.
  * Run: node --experimental-strip-types --no-warnings tests/stack.test.mjs
  *
- * Every run now opens on a 'stake' phase: both partners privately pick
- * steady/bold before each act (including act 1). Helpers steadyRun/boldRun/
- * mismatchRun resolve that pick so the beat/scoring/act/timing rules below are
- * tested exactly as before (steady => multiplier 1, no penalty).
+ * Every run opens on a 'stake' phase: both partners privately pick steady/bold
+ * before each act (including act 1).
+ *
+ * 2026-12-30 both-player redesign: a beat only ONE partner lands costs -1
+ * (x multiplier) instead of +1, so one thumb alone falls in act 1; both-bold
+ * raises the tower cap to 18 so bold banks buffer height (the stake decision);
+ * tolerances widened to 150/115/85 ms for two thumbs on one phone.
  */
 import {
   initStack,
@@ -16,12 +19,15 @@ import {
   outcome,
   closingLine,
   stackBeatTarget,
+  stackToleranceMs,
   STACK_ACTS,
   BEAT_COUNTS,
   STACK_GOAL_MS,
   STACK_START_TOWER,
   STACK_MAX_TOWER,
   STACK_MISMATCH_COST,
+  STACK_BOLD_MAX_TOWER,
+  STACK_ONE_IN_COST,
 } from '../src/lib/minigames/stack.ts';
 
 let pass = 0;
@@ -49,17 +55,17 @@ const perfectBeat = (g) => {
 /** Close the current beat with no taps (a miss) via the clock. */
 const missBeat = (g) => {
   const target = stackBeatTarget(g.actIndex, g.beatIndex);
-  return tick(g, target + STACK_ACTS[g.actIndex].toleranceMs - g.t);
+  return tick(g, target + stackToleranceMs(g.actIndex, g.beatIndex) - g.t);
 };
 
-/** Close the current beat with exactly one tap in tolerance (+1 before multiplier). */
+/** Close the current beat with exactly one tap in tolerance (-1 before multiplier: both are required). */
 const oneInBeat = (g) => {
   let s = g;
   const target = stackBeatTarget(s.actIndex, s.beatIndex);
   if (target > s.t) s = tick(s, target - s.t);
   s = tap(s, 'a', target);
-  s = tap(s, 'b', target + 500); // out of every act's tolerance
-  return s;
+  s = tap(s, 'b', target - 400); // early: out of every act's tolerance
+  return tick(s, target + stackToleranceMs(s.actIndex, s.beatIndex) - s.t);
 };
 
 const boldRun2 = (g) => resolveStake(g, 'bold', 'bold');
@@ -113,75 +119,80 @@ const toAct = (g, n) => {
 // ---- 3. beat counts & targets -------------------------------------------------
 {
   check('BEAT_COUNTS is [39,51,63]', BEAT_COUNTS[0] === 39 && BEAT_COUNTS[1] === 51 && BEAT_COUNTS[2] === 63, BEAT_COUNTS);
-  check('act 1 last beat target < 30000 and next >= 30000', stackBeatTarget(0, 38) < 30_000 && stackBeatTarget(0, 39) >= 30_000);
-  check('act 2 last beat target < 60000 and next >= 60000', stackBeatTarget(1, 50) < 60_000 && stackBeatTarget(1, 51) >= 60_000);
-  check('act 3 last beat target < 90000 and next >= 90000', stackBeatTarget(2, 62) < 90_000 && stackBeatTarget(2, 63) >= 90_000);
-  check('beat 0 target of each act', stackBeatTarget(0, 0) === 750 && stackBeatTarget(1, 0) === 30_577 && stackBeatTarget(2, 0) === 60_469);
+  // ramped spacing averages to the flat interval: last targets unchanged
+  check('act 1 last beat target is 39 average spacings in', Math.abs(stackBeatTarget(0, 38) - 39 * 750) < 1e-6, stackBeatTarget(0, 38));
+  check('act 2 last beat target is 51 average spacings in', Math.abs(stackBeatTarget(1, 50) - (30_000 + 51 * 577)) < 1e-6, stackBeatTarget(1, 50));
+  check('act 3 last beat target is 63 average spacings in', Math.abs(stackBeatTarget(2, 62) - (60_000 + 63 * 469)) < 1e-6, stackBeatTarget(2, 62));
+  check('beat 0 target of each act (ramp start spacing)', stackBeatTarget(0, 0) === 840 && stackBeatTarget(1, 0) === 30_660 && stackBeatTarget(2, 0) === 60_494);
 }
 
 // ---- 4. tap recording / double tap / early tap --------------------------------
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750);
-  check('tap(a, 750) stores offset 0 on beat 0', g.taps.a === 0 && g.beats.length === 0 && g.beatIndex === 0, g.taps);
+  g = tap(g, 'a', stackBeatTarget(0, 0));
+  check('tap at beat-0 target stores offset 0 on beat 0', g.taps.a === 0 && g.beats.length === 0 && g.beatIndex === 0, g.taps);
   const before = JSON.stringify(g);
-  g = tap(g, 'a', 760);
+  g = tap(g, 'a', stackBeatTarget(0, 0) + 10);
   check('second tap by same player in one beat ignored', JSON.stringify(g) === before);
-  g = tap(g, 'a', 800);
+  g = tap(g, 'a', stackBeatTarget(0, 0) + 50);
   check('double tap still ignored after time passes (offset unchanged)', g.taps.a === 0, g.taps.a);
 }
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750);
-  g = tap(g, 'b', 750);
+  g = tap(g, 'a', stackBeatTarget(0, 0));
+  g = tap(g, 'b', stackBeatTarget(0, 0));
   check('both taps resolve beat 0 immediately', g.beats.length === 1 && g.beatIndex === 1, { beats: g.beats.length, beatIndex: g.beatIndex });
   check('beat 0 taps in tolerance: +3 (steady x1)', g.beats[0].together === true && g.beats[0].delta === 3 && g.tower === 11, g.beats[0]);
   check('taps cleared after resolution', g.taps.a === null && g.taps.b === null);
-  g = tap(g, 'a', 1500);
+  g = tap(g, 'a', stackBeatTarget(0, 1));
   check('a tap at the next beat target maps to offset 0 for the pending beat', g.beats.length === 1 && g.beatIndex === 1 && g.taps.a === 0, g.taps);
-  g = tap(g, 'b', 1500);
+  g = tap(g, 'b', stackBeatTarget(0, 1));
   check('beat 1 together resolves too (+3 clamped: 11 -> 12, delta 1)', g.beats.length === 2 && g.beats[1].together === true && g.beats[1].delta === 1 && g.tower === 12, g.beats[1]);
 }
 
 // ---- 5. tolerance boundaries (inclusive at ±tol) ------------------------------
 for (const [label, off, expected] of [
-  ['exact +tol is in', 120, true],
-  ['exact -tol is in', -120, true],
-  ['+tol+1 is out', 121, false],
-  ['-tol-1 is out', -121, false],
+  ['exact +tol is in', 175, true],
+  ['exact -tol is in', -175, true],
+  ['+tol+1 is out', 176, false],
+  ['-tol-1 is out', -176, false],
 ]) {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750 + off);
-  g = tap(g, 'b', 750 + 0);
+  const target = stackBeatTarget(0, 0);
+  g = tap(g, 'a', target + off);
+  g = tap(g, 'b', target);
+  if (!g.beats.length) g = tick(g, target + stackToleranceMs(0, 0) - g.t + 1);
   check(`act1 ${label} for A (offset ${off})`, g.beats[0].aIn === expected && g.beats[0].bIn === true, g.beats[0]);
 }
 
 // ---- 6. scoring: one-in, both-out, misses, cap, streak (steady, x1) -----------
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750);
-  g = tap(g, 'b', 750 + 300); // out of tolerance
-  check('one in + one out -> +1, together false', g.beats[0].aIn === true && g.beats[0].bIn === false && g.beats[0].together === false && g.beats[0].delta === 1 && g.tower === 9, g.beats[0]);
+  g = tap(g, 'a', stackBeatTarget(0, 0));
+  g = tap(g, 'b', stackBeatTarget(0, 0) - 300); // early, out of tolerance
+  g = tick(g, stackBeatTarget(0, 0) + stackToleranceMs(0, 0) - g.t);
+  check('one in + one out -> -1, together false (both are required)', g.beats[0].aIn === true && g.beats[0].bIn === false && g.beats[0].together === false && g.beats[0].delta === -1 && g.tower === 7, g.beats[0]);
   check('one-in beat resets together streak', g.togetherStreak === 0 && g.bestTogether === 0);
 }
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750 + 300);
-  g = tap(g, 'b', 750 - 300);
+  g = tap(g, 'a', stackBeatTarget(0, 0) - 300);
+  g = tap(g, 'b', stackBeatTarget(0, 0) - 320);
+  g = tick(g, stackBeatTarget(0, 0) + stackToleranceMs(0, 0) - g.t);
   check('both out of tolerance -> -penalty(1), together false', g.beats[0].aIn === false && g.beats[0].bIn === false && g.beats[0].delta === -1 && g.tower === 7, g.beats[0]);
 }
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tick(g, 870); // target 750 + tol 120 = 870 -> resolved as a miss
+  g = tick(g, stackBeatTarget(0, 0) + stackToleranceMs(0, 0)); // window closes -> miss
   check('timeout with no taps resolves as -1 miss (act 1)', g.beats.length === 1 && g.beats[0].delta === -1 && g.tower === 7 && g.beatIndex === 1, g.beats[0]);
-  g = tick(g, 870 - 870 + (1620 - g.t)); // to beat 1 target+tol (1620)
+  g = tick(g, stackBeatTarget(0, 1) + stackToleranceMs(0, 1) - g.t); // beat 1 window closes
   check('second no-tap beat also -1 -> tower 6', g.beats.length === 2 && g.tower === 6, { beats: g.beats.length, tower: g.tower });
 }
 {
-  // tick resolving multiple beats in one call (inclusive boundary: 3rd beat at 2370)
+  // tick resolving multiple beats in one call (3rd beat window closes ~2678)
   let g = steadyRun(beginStack(initStack()));
-  g = tick(g, 2370);
-  check('tick(2370) resolves exactly 3 beats (beats 0,1,2)', g.beats.length === 3 && g.beatIndex === 3, g.beats.length);
+  g = tick(g, 2700);
+  check('tick(2700) resolves exactly 3 beats (beats 0,1,2)', g.beats.length === 3 && g.beatIndex === 3, g.beats.length);
   check('3 misses in act 1 -> tower 5', g.tower === 5 && g.beats.every((b) => b.delta === -1), g.tower);
 }
 {
@@ -200,7 +211,9 @@ for (const [label, off, expected] of [
   let g = steadyRun(beginStack(initStack()));
   g = perfectBeat(g);
   g = perfectBeat(g);
-  g = tap(tap(g, 'a', stackBeatTarget(0, g.beatIndex) + 500), 'b', stackBeatTarget(0, g.beatIndex) + 500);
+  const missTarget = stackBeatTarget(0, g.beatIndex);
+  g = tap(tap(g, 'a', missTarget - 400), 'b', missTarget - 400);
+  g = tick(g, missTarget + stackToleranceMs(0, g.beatIndex) - g.t);
   check('failed beat resets togetherStreak to 0, bestTogether stays 2', g.togetherStreak === 0 && g.bestTogether === 2, { s: g.togetherStreak, b: g.bestTogether });
 }
 
@@ -218,9 +231,9 @@ for (const [label, off, expected] of [
 // ---- 8. early tap stored, not resolved until other player/tick ----------------
 {
   let g = steadyRun(beginStack(initStack()));
-  g = tap(g, 'a', 750 - 300); // offset -300 (early)
+  g = tap(g, 'a', stackBeatTarget(0, 0) - 300); // offset -300 (early)
   check('early single tap is stored, beat stays pending', g.taps.a === -300 && g.beats.length === 0 && g.beatIndex === 0);
-  g = tick(g, 870 - g.t); // close beat by time
+  g = tick(g, stackBeatTarget(0, 0) + stackToleranceMs(0, 0) - g.t); // close beat by time
   check('timeout resolves early tap as miss for A -> -1', g.beats[0].aIn === false && g.beats[0].bIn === false && g.beats[0].delta === -1 && g.tower === 7, g.beats[0]);
 }
 
@@ -231,11 +244,11 @@ for (const [label, off, expected] of [
   check('toAct(1): actIndex 1, beatIndex 0, t at the 30000 boundary, steady run open', g.actIndex === 1 && g.beatIndex === 0 && g.t >= 30_000 && g.phase === 'run', { actIndex: g.actIndex, t: g.t, beatIndex: g.beatIndex, phase: g.phase });
   check('toAct(1) resolved all 39 act-1 beats', g.beats.length === 39, g.beats.length);
   const before = g.tower;
-  g = tick(g, stackBeatTarget(1, 0) + STACK_ACTS[1].toleranceMs - g.t);
+  g = tick(g, stackBeatTarget(1, 0) + stackToleranceMs(1, 0) - g.t);
   check('act 2 miss costs penalty 2 (steady x1)', g.beats.length === 40 && g.beats.at(-1).delta === -2 && g.tower === before - 2, g.beats.at(-1));
   const g2 = toAct(steadyRun(beginStack(initStack())), 2);
   const before3 = g2.tower;
-  const g3 = tick(g2, stackBeatTarget(2, 0) + STACK_ACTS[2].toleranceMs - g2.t);
+  const g3 = tick(g2, stackBeatTarget(2, 0) + stackToleranceMs(2, 0) - g2.t);
   check('act 3 miss costs penalty 3 (steady x1)', g3.beats.at(-1).delta === -3 && g3.tower === before3 - 3, g3.beats.at(-1));
 }
 
@@ -287,7 +300,7 @@ let fullPerfect;
   const run = () => {
     let g = resolveStake(beginStack(initStack(123)), 'steady', 'bold');
     g = tick(g, 900);
-    g = tap(g, 'a', 750);
+    g = tap(g, 'a', stackBeatTarget(0, 0));
     g = tap(g, 'b', 760);
     g = tick(g, 2000);
     return g;
@@ -317,7 +330,7 @@ let fullPerfect;
   })());
   check('tap during stake is a no-op (clock frozen, no beats)', (() => {
     const p = beginStack(initStack());
-    const q = tick(tap(p, 'a', 750), 5000);
+    const q = tick(tap(p, 'a', stackBeatTarget(0, 0)), 5000);
     return JSON.stringify(q) === JSON.stringify(p) && q.phase === 'stake' && q.beats.length === 0;
   })());
 }
@@ -327,22 +340,22 @@ let fullPerfect;
   let g = resolveStake(beginStack(initStack()), 'bold', 'bold');
   check('both bold -> multiplier 2, no immediate cost', g.phase === 'run' && g.multiplier === 2 && g.tower === STACK_START_TOWER && g.lastStakeResult?.word === 'both-bold', g.lastStakeResult);
   g = oneInBeat(g);
-  check('bold one-in beat: +1 x2 = +2', g.beats[0].delta === 2 && g.tower === 10, g.beats[0]);
+  check('bold one-in beat: -1, never doubled (one thumb showed up)', g.beats[0].delta === -1 && g.tower === 7, g.beats[0]);
   g = missBeat(g);
-  check('bold miss beat: -penalty(1) x2 = -2', g.beats.at(-1).delta === -2 && g.tower === 8, g.beats.at(-1));
+  check('bold miss beat: -penalty(1) x2 = -2', g.beats.at(-1).delta === -2 && g.tower === 5, g.beats.at(-1));
   g = perfectBeat(g);
-  check('bold together beat: +3 x2 = +6, clamped (8 -> 12, delta 4)', g.beats.at(-1).delta === 4 && g.tower === 12, g.beats.at(-1));
+  check('bold together beat: +3 x2 = +6 (5 -> 11)', g.beats.at(-1).delta === 6 && g.tower === 11, g.beats.at(-1));
 }
 {
   // bold act 3 miss: -3 x2 = -6
   let g = toAct(resolveStake(beginStack(initStack()), 'steady', 'steady'), 1);
-  for (let i = 0; i < 51; i++) g = oneInBeat(g); // finish act 2 (tower clamps at 12, no loss)
+  for (let i = 0; i < 51; i++) g = perfectBeat(g); // finish act 2 together (tower clamps at 12, no loss)
   g = tick(g, 60_000 - g.t); // act-2 boundary -> act-3 stake
   check('act 3 opens on the stake pick at the 60000 boundary', g.phase === 'stake' && g.actIndex === 2 && g.t === 60_000, { phase: g.phase, act: g.actIndex, t: g.t });
   g = resolveStake(g, 'bold', 'bold');
   check('bold act 3 multiplier applies to the third act', g.multiplier === 2 && g.actIndex === 2, { m: g.multiplier, act: g.actIndex });
   const before = g.tower;
-  g = tick(g, stackBeatTarget(2, 0) + STACK_ACTS[2].toleranceMs - g.t);
+  g = tick(g, stackBeatTarget(2, 0) + stackToleranceMs(2, 0) - g.t);
   check('act 3 bold miss costs penalty 3 x2 = -6', g.beats.at(-1).delta === -6 && g.tower === before - 6, g.beats.at(-1));
 }
 
@@ -357,7 +370,7 @@ let fullPerfect;
 // ---- 18. act boundary pauses to the stake -------------------------------------------
 {
   let g = steadyRun(beginStack(initStack()));
-  for (let i = 0; i < 39; i++) g = oneInBeat(g); // tower clamps at 12, no loss
+  for (let i = 0; i < 39; i++) g = perfectBeat(g); // together: tower clamps at 12, no loss
   check('act 1 beats all resolved, tower clamped at 12', g.beatIndex === 39 && g.tower === 12, { beat: g.beatIndex, tower: g.tower });
   g = tick(g, 30_000 - g.t);
   check('act 1 exhausted at the 30000 boundary pauses to stake', g.phase === 'stake' && g.actIndex === 1 && g.beatIndex === 0 && g.t === 30_000, { phase: g.phase, act: g.actIndex, t: g.t });
@@ -371,13 +384,16 @@ let fullPerfect;
 // ---- 19. mismatch can lose a 1-tower run at the boundary -----------------------------
 {
   let g = steadyRun(beginStack(initStack()));
-  // Act 1: 16 miss/one-in pairs keep the tower at 8, then 7 straight misses -> 1.
-  for (let i = 0; i < 16; i++) {
-    g = missBeat(g);
+  // Act 1: 8 net-zero cycles (perfect +3, one-in -1, miss -1, miss -1) keep
+  // the tower at 8 for 32 beats, then 7 one-ins -> 1.
+  for (let i = 0; i < 8; i++) {
+    g = perfectBeat(g);
     g = oneInBeat(g);
+    g = missBeat(g);
+    g = missBeat(g);
   }
-  check('after 16 pairs the tower is back to 8 with 7 beats left', g.tower === 8 && g.beatIndex === 32, { tower: g.tower, beat: g.beatIndex });
-  for (let i = 0; i < 7; i++) g = missBeat(g);
+  check('after 8 net-zero cycles the tower is back to 8 with 7 beats left', g.tower === 8 && g.beatIndex === 32, { tower: g.tower, beat: g.beatIndex });
+  for (let i = 0; i < 7; i++) g = oneInBeat(g);
   check('act 1 ends at tower 1', g.tower === 1 && g.beatIndex === 39, { tower: g.tower, beat: g.beatIndex });
   g = tick(g, 30_000 - g.t);
   check('tower 1 carries the boundary into the act-2 stake', g.phase === 'stake' && g.tower === 1, { phase: g.phase, tower: g.tower });
@@ -389,14 +405,77 @@ let fullPerfect;
 // ---- 20. stakes carry across acts: tower and streak, no reset -------------------------
 {
   let g = steadyRun(beginStack(initStack()));
-  // 20 one-in on even beats, miss on odd: net +1 -> tower 9 at the act-1 end (never clamps).
-  for (let i = 0; i < 39; i++) g = i % 2 === 0 ? oneInBeat(g) : missBeat(g);
-  check('act 1 ends at tower 9 (20 one-ins - 19 misses)', g.tower === 9 && g.beatIndex === 39, { tower: g.tower, beat: g.beatIndex });
+  // 9 net-zero cycles (perfect/one-in/miss/miss) = 36 beats at tower 8, then
+  // perfect/miss/miss nets +1 -> tower 9 at the act-1 end (never clamps).
+  for (let i = 0; i < 9; i++) {
+    g = perfectBeat(g);
+    g = oneInBeat(g);
+    g = missBeat(g);
+    g = missBeat(g);
+  }
+  g = perfectBeat(g);
+  g = missBeat(g);
+  g = missBeat(g);
+  check('act 1 ends at tower 9', g.tower === 9 && g.beatIndex === 39, { tower: g.tower, beat: g.beatIndex });
   g = tick(g, 30_000 - g.t);
   check('boundary tower is 9, not reset to the start value', g.phase === 'stake' && g.tower === 9, { tower: g.tower });
   g = steadyRun(g);
-  g = oneInBeat(g);
-  check('act 2 first beat starts from the carried tower (9 -> 10)', g.tower === 10 && g.beats.at(-1).delta === 1, { tower: g.tower, delta: g.beats.at(-1).delta });
+  g = perfectBeat(g);
+  check('act 2 first beat starts from the carried tower (9 -> 12)', g.tower === 12 && g.beats.at(-1).delta === 3, { tower: g.tower, delta: g.beats.at(-1).delta });
+}
+
+// ---- 21. both-player redesign: solo falls, bold banks buffer -------------------
+{
+  check('one-in cost and bold cap are the exported constants', STACK_ONE_IN_COST === 1 && STACK_BOLD_MAX_TOWER === 18);
+  // A solo tapper landing every beat alone: -1 per beat, falls on beat 8 of act 1.
+  let g = steadyRun(beginStack(initStack()));
+  for (let i = 0; i < 20 && g.phase === 'run'; i++) g = oneInBeat(g);
+  check('solo perfect tapping loses in act 1 (both players required)', g.outcome === 'lost' && g.actIndex === 0 && g.beats.length === 8 && g.bestTogether === 0, { outcome: g.outcome, beats: g.beats.length });
+  // Bold banks above the steady cap; steady cannot.
+  let b = resolveStake(beginStack(initStack()), 'bold', 'bold');
+  b = perfectBeat(b); // 8 + 6 = 14
+  check('both-bold together banks past the steady cap (8 -> 14)', b.tower === 14 && b.maxTower === 14, b.tower);
+  b = perfectBeat(b); // 14 + 6 clamped to 18
+  check('bold cap is 18', b.tower === STACK_BOLD_MAX_TOWER, b.tower);
+  // Banked height survives into a steady act (no clamp-down at the boundary).
+  let c = resolveStake(beginStack(initStack()), 'bold', 'bold');
+  for (let i = 0; i < 39; i++) c = perfectBeat(c);
+  c = tick(c, 30_000 - c.t);
+  check('bold act 1 ends banked at 18 into the stake', c.phase === 'stake' && c.tower === 18, { phase: c.phase, tower: c.tower });
+  c = steadyRun(c);
+  c = missBeat(c);
+  check('steady act spends the bank, not clamped away (18 -> 16, act-2 penalty)', c.tower === 16, c.tower);
+  c = perfectBeat(c);
+  check('steady gains do not re-bank above the carried height', c.tower === 16 && c.beats.at(-1).delta === 0, { tower: c.tower, delta: c.beats.at(-1).delta });
+}
+
+// ---- regression: bold is not strictly dominated (#39) ----
+// Sim: per-thumb hit rate p. Bold is the catch-up stake (wins at p=0.65),
+// steady protects a pair already landing beats (wins at p=0.80).
+{
+  const mulberry32 = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const play = (stake, p, seed) => {
+    const rng = mulberry32(seed * 31 + 7);
+    let s = beginStack(initStack());
+    let guard = 0;
+    while (s.phase !== 'end' && guard++ < 500) {
+      if (s.phase === 'stake') { s = resolveStake(s, stake, stake); continue; }
+      const target = stackBeatTarget(s.actIndex, s.beatIndex);
+      const tol = stackToleranceMs(s.actIndex, s.beatIndex);
+      const off = () => (rng() < p ? (rng() * 2 - 1) * tol * 0.8 : tol + 100 + rng() * 200);
+      s = tap(s, 'a', target + off());
+      if (s.phase === 'run') s = tap(s, 'b', target + off());
+      if (s.phase === 'run' && s.t < target + tol + 1) s = tick(s, target + tol + 1 - s.t);
+    }
+    return s.outcome === 'won';
+  };
+  const wins = (stake, p, n = 600) => { let w = 0; for (let seed = 0; seed < n; seed++) if (play(stake, p, seed)) w++; return w; };
+  const bold65 = wins('bold', 0.65);
+  const steady65 = wins('steady', 0.65);
+  const bold80 = wins('bold', 0.8);
+  const steady80 = wins('steady', 0.8);
+  check('bold beats steady for a struggling pair (p=0.65)', bold65 > steady65, { bold65, steady65 });
+  check('steady beats bold for a pair landing beats (p=0.80)', steady80 > bold80, { steady80, bold80 });
 }
 
 console.log(`\n${fail === 0 ? 'STACK TESTS PASS' : 'STACK TESTS FAIL'} (${pass} ok, ${fail} fail)`);

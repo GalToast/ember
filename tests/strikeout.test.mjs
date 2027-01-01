@@ -86,9 +86,13 @@ async function main() {
   // 3. Hard boundary: strike EVERY tag present -> draw returns null (no shed).
   const allTags = [...new Set(extreme.flatMap((c) => c.tags ?? []))];
   ok('taxonomy present on deck', allTags.length >= 12, allTags.join(','));
+  // Untagged cards (e.g. extreme-EXG-030, feet+hands+mouth — no vocab tag
+  // fits) legitimately survive any strike-out; mark them seen so the pool
+  // under test is genuinely all-struck.
   g.seedSeen([]);
   if (g.forgetRecent) g.forgetRecent();
-  const none = g.draw('extreme', ['extreme'], [], NS({ strikeOut: allTags }));
+  const untagged = extreme.filter((c) => !(c.tags ?? []).length).map((c) => c.id);
+  const none = g.draw('extreme', ['extreme'], untagged, NS({ strikeOut: allTags }));
   ok('all-struck pool returns null (never sheds struck)', none === null, none?.id);
 
   // 4. Untagged decks unaffected: spark cards carry no tags field.

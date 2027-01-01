@@ -35,7 +35,7 @@ function makeState() {
 }
 const freshEvent = () => ({
   type: 'START_NIGHT', mode: 'mixup', decks: ['spark', 'closer'], heatCeiling: 6,
-  adultConsent: false, safeword: 'new-word',
+  adultConsent: false, safeword: 'new-word', strikeOut: ['anal'],
   seeds: [{ who: 'a', wish: 'More together', boundary: 'No pressure' }],
   seen: ['base-1'],
 });
@@ -70,7 +70,7 @@ async function main() {
     eq('silent reset keeps screen', n.screen.type, 'setup');
     eq('silent reset resets count to 0', n.night.count, 0);
     eq('silent reset refills skips to 6', n.night.skips, 6);
-    eq('silent reset keeps cardId', n.night.cardId, 'old-card');
+    eq('silent reset clears stale cardId (#73)', n.night.cardId, null);
     eq('silent reset clears landing flag', n.night.landing, false);
     eq('silent reset clears seen to payload', JSON.stringify(n.night.seen), JSON.stringify(['base-1']));
     eq('silent reset clears love counts', JSON.stringify(n.night.loveCounts), '{}');
@@ -81,6 +81,7 @@ async function main() {
     eq('silent reset applies heat ceiling', n.night.heatCeiling, 6);
     eq('silent reset applies adult consent', n.night.adultConsent, false);
     eq('silent reset applies safeword', n.night.safeword, 'new-word');
+    eq('silent reset applies strike-outs before first deal', JSON.stringify(n.night.strikeOut), JSON.stringify(['anal']));
     eq('silent reset clears timeRemaining', n.night.timeRemaining, undefined);
     eq('silent reset clears softenNext', n.night.softenNext, false);
     eq('silent reset restores tokens', JSON.stringify(n.night.tokens), JSON.stringify({ a: 3, b: 3 }));
@@ -116,7 +117,7 @@ async function main() {
 
   // App begin delegates initialization instead of assigning night fields directly.
   const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
-  const begin = /function begin\(silent = false\) \{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
+  const begin = /function begin\(silent = false(?:, snap\?: StartSnapshot)?\) \{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
   ok('App begin dispatches START_NIGHT payload', begin.includes("type: 'START_NIGHT'") && begin.includes('silent,') && begin.includes('seeds: nextSeeds') && begin.includes('seen: nextSeen'), begin.slice(0, 240));
   ok('App begin has no direct night seen initialization', !begin.includes('night.seen ='));
   ok('App begin has no direct night token initialization', !begin.includes('night.tokens ='));

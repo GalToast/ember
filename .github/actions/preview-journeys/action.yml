@@ -9,12 +9,22 @@ runs:
   steps:
     - name: Start preview and run journeys
       run: |
-        npx vite preview --host 127.0.0.1 --port 4173 &
+        npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
         PREVIEW_PID=$!
+        trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
         for i in $(seq 1 30); do
+          if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+            echo "::error::vite preview exited before answering on :4173"
+            exit 1
+          fi
           curl -sf http://127.0.0.1:4173 >/dev/null && break
           sleep 1
         done
+        # Never verified before: after 30 failed probes the journeys ran
+        # anyway against nothing (or a stranger on the port).
+        if ! curl -sf http://127.0.0.1:4173 >/dev/null; then
+          echo "::error::vite preview never answered on :4173"
+          exit 1
+        fi
         npm run test:journeys -- --shard=${{ inputs.shard }}/4
-        kill $PREVIEW_PID
       shell: bash

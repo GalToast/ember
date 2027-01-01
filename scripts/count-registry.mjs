@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // art-local lives at the repo root; in a linked worktree it stays in the main
@@ -143,9 +143,42 @@ export function artConsistencyIssues(registry) {
   return issues;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+/**
+ * Cross-registry consistency: the counts file's absorbed art section must
+ * match docs/art-registry.json (the ONE art truth source) and the deck
+ * total. Both are committed files, so this is checkout-independent — it
+ * catches the 1415-vs-1609 stale-art drift that --check used to blank away
+ * by excluding the whole artStaged section from comparison.
+ * @param registry counts registry object (generated or committed)
+ * @param artRegistry parsed docs/art-registry.json, or null if absent
+ */
+export function countsArtRegistryIssues(registry, artRegistry) {
+  const issues = [];
+  if (!artRegistry) return issues;
+  const absorbed = registry?.artStaged?.registry;
+  if (!absorbed || absorbed.source === 'art-local listing (registry absent)') {
+    issues.push('artStaged.registry does not absorb docs/art-registry.json');
+    return issues;
+  }
+  const stagedLen = Array.isArray(artRegistry.staged) ? artRegistry.staged.length : null;
+  if (absorbed.stagedCards !== stagedLen) {
+    issues.push(`artStaged.registry.stagedCards=${absorbed.stagedCards} != art-registry staged=${stagedLen}`);
+  }
+  for (const k of ['cards', 'staged', 'resolvable', 'corpus']) {
+    if (absorbed.totals?.[k] !== artRegistry.totals?.[k]) {
+      issues.push(`artStaged.registry.totals.${k}=${absorbed.totals?.[k]} != art-registry totals.${k}=${artRegistry.totals?.[k]}`);
+    }
+  }
+  if (JSON.stringify(absorbed.generatedFrom ?? null) !== JSON.stringify(artRegistry.generatedFrom ?? null)) {
+    issues.push('artStaged.registry.generatedFrom != art-registry generatedFrom (stale absorption)');
+  }
+  if (artRegistry.totals?.cards !== registry?.decks?.total) {
+    issues.push(`art-registry totals.cards=${artRegistry.totals?.cards} != decks.total=${registry?.decks?.total}`);
+  }
+  return issues;
+}
+
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const registry = buildRegistry();
@@ -160,20 +193,29 @@ if (isMain) {
     try { committed = JSON.parse(readFileSync(committedPath, 'utf8')); }
     catch { console.error('counts-check: cannot read committed docs/counts-registry.json'); process.exit(1); }
     const local = JSON.parse(json);
+    let artRegistry = null;
+    try { artRegistry = JSON.parse(readFileSync(path.join(ROOT, 'docs/art-registry.json'), 'utf8')); } catch { /* absent: nothing to cross-check */ }
     const artIssues = [
       ...artConsistencyIssues(local).map((issue) => `generated ${issue}`),
       ...artConsistencyIssues(committed).map((issue) => `committed ${issue}`),
+      ...countsArtRegistryIssues(local, artRegistry).map((issue) => `generated ${issue}`),
+      ...countsArtRegistryIssues(committed, artRegistry).map((issue) => `committed ${issue}`),
     ];
     if (artIssues.length) {
       console.error(`counts-check: ART CONSISTENCY DRIFT (${artIssues.length} issues)`);
       for (const issue of artIssues) console.error(`  ${issue}`);
       process.exit(1);
     }
-    // artStaged derives from gitignored dev-box files (art-local/, the regen
-    // source in the main tree): its inputs legitimately differ per checkout,
-    // so it is excluded from drift comparison. decks + tests are the gate.
-    local.artStaged = {};
-    committed.artStaged = {};
+    // The art-local LISTING (present/webp/byPrefix) derives from gitignored
+    // dev-box files and legitimately differs per checkout, so only that
+    // listing is excluded from drift comparison. The absorbed registry
+    // section is committed data: it is compared here AND cross-checked
+    // against docs/art-registry.json above — blanking the whole artStaged
+    // section is what let 1415-vs-1609 stale art pass.
+    for (const r of [local, committed]) {
+      const { registry: absorbed } = r.artStaged ?? {};
+      r.artStaged = { registry: absorbed ?? null };
+    }
     if (JSON.stringify(local) === JSON.stringify(committed)) {
       console.log('counts-check: registry matches committed file');
     } else {
@@ -190,13 +232,46 @@ if (isMain) {
       process.exit(1);
     }
   } else if (process.argv.includes('--write')) {
-    const writeArtIssues = artConsistencyIssues(registry);
+    // A checkout without gitignored art-local (CI, linked worktree) must not
+    // erase the committed artStaged section recorded on the dev box — that
+    // erasure is why the registry drifted instead of being regenerated.
+    if (!registry.artStaged.present) {
+      try {
+        const committed = JSON.parse(readFileSync(path.join(ROOT, 'docs/counts-registry.json'), 'utf8'));
+        if (committed.artStaged?.present) {
+          // Preserve the dev-box listing, but never a stale absorbed
+          // registry: refresh that section from docs/art-registry.json and
+          // re-derive webp/byPrefix from its staged set when it moved.
+          const fresh = registry.artStaged.registry;
+          registry.artStaged = committed.artStaged;
+          if (fresh && JSON.stringify(committed.artStaged.registry) !== JSON.stringify(fresh)) {
+            registry.artStaged.registry = fresh;
+            try {
+              const artRegistry = JSON.parse(readFileSync(path.join(ROOT, 'docs/art-registry.json'), 'utf8'));
+              const byPrefix = {};
+              for (const id of artRegistry.staged ?? []) {
+                const prefix = id.split('-')[0];
+                byPrefix[prefix] = (byPrefix[prefix] ?? 0) + 1;
+              }
+              registry.artStaged.byPrefix = Object.fromEntries(Object.entries(byPrefix).sort(([a], [b]) => a.localeCompare(b)));
+              registry.artStaged.webp = (artRegistry.staged ?? []).length;
+            } catch { /* keep preserved listing */ }
+          }
+        }
+      } catch { /* no committed registry yet */ }
+    }
+    let artRegistryForWrite = null;
+    try { artRegistryForWrite = JSON.parse(readFileSync(path.join(ROOT, 'docs/art-registry.json'), 'utf8')); } catch { /* absent */ }
+    const writeArtIssues = [
+      ...artConsistencyIssues(registry),
+      ...countsArtRegistryIssues(registry, artRegistryForWrite),
+    ];
     if (writeArtIssues.length) {
       console.error(`counts-check: ART CONSISTENCY DRIFT (${writeArtIssues.length} issues)`);
       for (const issue of writeArtIssues) console.error(`  ${issue}`);
       process.exit(1);
     }
-    writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), json);
+    writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), `${JSON.stringify(registry, null, 2)}\n`);
     console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} (+net ${registry.tests.netJourney}) · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
   } else {
     process.stdout.write(json);

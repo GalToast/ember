@@ -34,10 +34,10 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
 
-  // Default Mixup pool now includes slowburn, which is 100% tagged (W3 reconcile,
-  // cbb0189) -> the strike-out block renders for the default pool too.
-  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the tagged default pool renders its strike-out block after splash rendering settles
-  check('strike-out block shows for tagged Mixup pool', (await page.getByTestId('strikeout').count()) === 1);
+  // Default Mixup pool is spark+closer only (Slow Burn is adult-gated out of
+  // the preselection, fix200 #1) and untagged -> no strike-out block by default.
+  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the default pool renders settled after splash
+  check('no strike-out block for default non-adult Mixup pool', (await page.getByTestId('strikeout').count()) === 0);
 
   // Chill vibe (spark + closer) is untagged -> no strike-out block.
   await page.getByTestId('mode-chill').click();

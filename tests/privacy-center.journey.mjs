@@ -7,7 +7,7 @@
  */
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
-import { stepThroughSplash } from './lib/splash.mjs';
+import { stepThroughSplash, passAgeGate } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -47,7 +47,23 @@ await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10
 const visibleText = () => page.evaluate(() => document.querySelector('[data-testid="privacy-screen"]')?.innerText ?? '');
 const defaultText = await visibleText();
 check('default view is human words, no raw storage keys', !/ember\./.test(defaultText), defaultText.slice(0, 200));
-check('default view hides mechanism jargon', !/FLAG_SECURE|seat token|keeper art|sideloaded|loopback/i.test(defaultText), defaultText.slice(0, 200));
+// 'sideloaded' is deliberate install-guide copy (2b0056d; install journey pins
+// it) and is explained in plain words in the same breath. It may appear ONLY
+// inside the install section; every other jargon term stays banned everywhere.
+const installText = await page.getByTestId('install-section').innerText().catch(() => '');
+const outsideInstall = await page.evaluate(() => {
+  const screen = document.querySelector('[data-testid="privacy-screen"]');
+  if (!screen) return '';
+  const clone = screen.cloneNode(true);
+  clone.querySelector('[data-testid="install-section"]')?.remove();
+  // Diagnostics is collapsed/hidden by default (asserted below); its technical
+  // copy is the disclosure's whole point, so it is out of this check's scope.
+  clone.querySelector('[data-testid="privacy-diagnostics"]')?.remove();
+  return clone.textContent ?? '';
+});
+check('default view hides mechanism jargon', !/FLAG_SECURE|seat token|keeper art|sideloaded|loopback/i.test(outsideInstall), outsideInstall.slice(0, 200));
+check('sideloaded appears only in the install guide, explained in plain words',
+  /sideloaded — installed directly by the makers, not from a store/i.test(installText), installText.slice(0, 200));
 check('diagnostics disclosure starts collapsed', await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open === false));
 check('inventory is hidden until diagnostics is opened', (await page.getByTestId('privacy-inventory').isVisible()) === false);
 await page.getByTestId('privacy-diagnostics').locator('summary').click();
@@ -85,9 +101,20 @@ await page.waitForFunction(() => localStorage.getItem('ember.privacy.sentinel') 
 const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
 check('delete-all clears every ember.* key', leftoverEmber.length === 0, leftoverEmber.join(','));
 check('delete-all preserves unrelated keys', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
+// Delete-all also clears the 18+ confirmation, so restoreData re-arms the age
+// gate over the privacy screen (delete-resurrection fix): the gate, not the
+// inventory, is what a user sees next. Re-confirming writes back exactly one
+// key (ember.age.v1) and returns to this screen.
+await page.getByTestId('age-gate').waitFor({ state: 'visible', timeout: 5000 });
+check('delete-all re-arms the age gate', (await page.getByTestId('age-gate').count()) === 1);
+await passAgeGate(page);
+await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
 if (!(await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open))) await page.getByTestId('privacy-diagnostics').locator('summary').click();
-await page.getByTestId('privacy-inventory-empty').waitFor({ state: 'visible', timeout: 5000 });
-check('inventory refreshes to empty after delete-all', (await page.getByTestId('privacy-inventory-empty').count()) === 1);
+const afterText = (await page.getByTestId('privacy-inventory').textContent()) || '';
+const afterKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
+check('inventory after delete-all holds only the re-confirmed age key',
+  afterKeys.length === 1 && afterKeys[0] === 'ember.age.v1' && /ember\.age\.v1/.test(afterText),
+  `${afterKeys.join(',')} :: ${afterText.slice(0, 180)}`);
 check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
 
 await b.close();

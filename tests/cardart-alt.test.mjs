@@ -51,13 +51,23 @@ const game = readFileSync(new URL('../src/lib/game.svelte.ts', import.meta.url),
 const deckMeta = game.slice(game.indexOf('export const DECK_META'), game.indexOf('};', game.indexOf('export const DECK_META')));
 const decks = [...deckMeta.matchAll(/^\s+([a-z]+):\s*\{/gm)].map((m) => m[1]);
 ok('DECK_META parsed for plate completeness (pin is not vacuous)', decks.length === 8, `found ${decks.length}`);
-for (const deck of [...decks, 'custom']) {
+for (const deck of decks) {
   for (const tier of ['h2', 'h6', 'h9']) {
     ok(`plate-${deck}-${tier}.svg exists`,
       existsSync(new URL(`../public/deck-faces/plate-${deck}-${tier}.svg`, import.meta.url)),
       'missing plate SVG 404s on live cards');
   }
 }
+
+// Custom falls back to spark's plate (plate-custom duplicated spark bytes).
+for (const file of ['CardArt.svelte', 'DeckPlate.svelte']) {
+  const body = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
+  ok(`${file} maps custom deck to spark plate`,
+    /plateDeck = \$derived\(deck === 'custom' \? 'spark' : deck\)/.test(body)
+      && body.includes('plate-{plateDeck}-h{plateTier}.svg'), 'custom plate fallback missing');
+}
+ok('no duplicate plate-custom files ship',
+  !['h2', 'h6', 'h9'].some((t) => existsSync(new URL(`../public/deck-faces/plate-custom-${t}.svg`, import.meta.url))));
 
 console.log(failed ? `\nCARDART-ALT FAIL (${failed})` : '\nCARDART-ALT PASS');
 process.exit(failed ? 1 : 0);

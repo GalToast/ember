@@ -18,17 +18,19 @@ export type RecapLines = {
 
 const day = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-export function buildRecapLines(stats: CounterState, book: Book, maxKept = 5): RecapLines {
+export function buildRecapLines(stats: CounterState, book: Book): RecapLines {
   const statLines: string[] = [];
   if (stats.nightsStarted > 0) statLines.push(`${stats.nightsStarted} nights started`);
   if (stats.returningSessions > 0) statLines.push(`${stats.returningSessions} times you came back`);
-  if (stats.lastCardReached > 0) statLines.push(`${stats.lastCardReached} cards deep, furthest`);
+  if (stats.lastCardReached > 0) statLines.push(`deepest night: ${stats.lastCardReached} cards`);
   if (book.length > 0) statLines.push(`${book.length} things kept`);
 
-  const kept = book.slice(-maxKept).map((e) => ({
-    text: e.title,
-    note: e.note ? e.note.replace(/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z:\s*/, '') : undefined,
-  }));
+  // fix300 #45: the share PNG used to print the newest kept titles AND the
+  // couple's private notes verbatim, breaking this file's own counts-and-
+  // dates-only rail the moment the card left the phone. Kept content stays
+  // on the record screen; the shareable card carries counts/dates only,
+  // exactly like the finale variant below.
+  const kept: RecapLines['kept'] = [];
 
   const footer = book.length > 0
     ? `Counted, never graded · ${day(book[0].at)} → ${day(book[book.length - 1].at)}`
@@ -57,7 +59,7 @@ export type FinaleSlice = {
  * RecapLines template the record screen renders, built from tonight's counted
  * slice alone. HARD RAIL: counts and dates only — no partner names, no card
  * text, no kept notes, nothing beyond the aggregates the finale already shows.
- * buildRecapLines stays the record screen's builder, untouched.
+ * buildRecapLines is the record screen's builder, under the same rail.
  */
 export function buildFinaleLines(finale: FinaleSlice): RecapLines {
   const num = (v: number) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);

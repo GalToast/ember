@@ -67,7 +67,7 @@ try {
   check('expired LOGGED room file deleted at boot', !existsSync(join(store, 'OLDLOG.json')));
   check('expired EMPTY room (old mtime) file deleted at boot', !existsSync(join(store, 'OLDEMPTY.json')));
   check('fresh room file survives', existsSync(join(store, 'FRESH.json')));
-  check('corrupt file left in place (skipped, not fatal)', existsSync(join(store, 'CORRUPT.json')));
+  check('corrupt file cleaned up at boot (overflow: malformed store files)', !existsSync(join(store, 'CORRUPT.json')));
   check('boot sweep reported', /boot sweep removed 2/.test(bootLog), bootLog.trim().split('\n').pop());
   const fresh = await fetch(`http://127.0.0.1:${PORT}/room/FRESH?seat=a`, { signal: AbortSignal.timeout(3000) }).catch(() => null);
   check('fresh room served (401 without token, not 404)', !!fresh && fresh.status === 401, fresh?.status);

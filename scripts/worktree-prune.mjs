@@ -4,22 +4,57 @@
  *   node scripts/worktree-prune.mjs          # DRY-RUN: list every worktree (excl. main repo) with classification
  *   node scripts/worktree-prune.mjs --apply  # remove safe candidates only
  *
- * Safe candidate = clean (git status --porcelain empty) AND remote-backed
- * (git branch -r --contains HEAD non-empty) AND not locked.
- * Never touches: dirty, missing, locked, or in-use worktrees.
+ * Safe candidate = clean AND remote-backed (git branch -r --contains HEAD
+ * non-empty) AND not locked AND no non-regenerable ignored files.
  *
- * Windows note: `git worktree remove` can leave the directory behind ('Invalid argument'
- * deregistration bug). If the directory remains after removal it is deleted with
- * `cmd /c rmdir /s /q` — only for worktrees we just deregistered.
+ * IGNORED FILES ARE THE POINT (#81): plain `git status --porcelain` hides
+ * ignored paths, so a worktree holding art-local/ (explicit keeper art),
+ * android/keystore.properties, or a .env classified "clean" and --apply
+ * deleted them with the tree. Ignored paths are now enumerated
+ * (--ignored=matching) and anything outside the regenerable allowlist
+ * below blocks pruning, by name.
+ *
+ * Windows note: `git worktree remove` can leave the directory behind
+ * ('Invalid argument' deregistration bug). A leftover directory is deleted
+ * ONLY after re-scanning it and finding nothing but regenerable paths;
+ * anything else is left in place and reported, never `rmdir /s /q`'d blind.
  */
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 function git(args, { cwd } = {}) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed (cwd=${cwd || '.'}): ${r.stderr}`);
   return r.stdout || '';
+}
+
+/** Ignored paths a build can recreate; losing them costs a rebuild, not data. */
+export const REGENERABLE_IGNORED = [
+  'node_modules/', 'dist/', 'coverage/', '.svelte-kit/',
+  'android/.gradle/', 'android/app/build/', 'android/build/',
+  'tmp/playtest/shots/',
+];
+const REGENERABLE_FILES = [/^tmp\/[^/]+\.log$/, /^tmp\/preview\.pid$/, /^playtest\/[^/]+\.png$/];
+
+export function isRegenerableIgnored(rel) {
+  const p = rel.replaceAll('\\', '/');
+  return REGENERABLE_IGNORED.some((d) => p === d.slice(0, -1) || p.startsWith(d))
+    || REGENERABLE_FILES.some((re) => re.test(p));
+}
+
+/** Ignored paths in a worktree that pruning would destroy irrecoverably. */
+export function ignoredBlockers(wtPath) {
+  const out = git(['status', '--porcelain', '--ignored=matching'], { cwd: wtPath });
+  const blockers = [];
+  for (const line of out.split('\n')) {
+    if (!line.startsWith('!! ')) continue;
+    let rel = line.slice(3).trim();
+    if (rel.startsWith('"') && rel.endsWith('"')) rel = rel.slice(1, -1);
+    if (!isRegenerableIgnored(rel)) blockers.push(rel);
+  }
+  return blockers;
 }
 
 function listWorktrees(root) {
@@ -52,12 +87,18 @@ function isInUse(winPath) {
   } catch { return false; }
 }
 
-function classify(wt, root, containsCache) {
-  const info = { ...wt, missing: false, clean: false, remoteBacked: false, inUse: false, reasons: [] };
+export function classify(wt, root, containsCache = new Map()) {
+  const info = { ...wt, missing: false, clean: false, remoteBacked: false, inUse: false, ignoredBlockers: [], reasons: [] };
   if (!existsSync(wt.path)) { info.missing = true; info.reasons.push('missing directory'); return info; }
   if (path.resolve(wt.path) === path.resolve(root)) { info.reasons.push('main repository'); return info; }
   info.clean = git(['status', '--porcelain'], { cwd: wt.path }).trim() === '';
   if (!info.clean) info.reasons.push('dirty (uncommitted changes)');
+  info.ignoredBlockers = ignoredBlockers(wt.path);
+  if (info.ignoredBlockers.length) {
+    const shown = info.ignoredBlockers.slice(0, 5).join(', ');
+    const more = info.ignoredBlockers.length > 5 ? ` (+${info.ignoredBlockers.length - 5} more)` : '';
+    info.reasons.push(`ignored files pruning would destroy: ${shown}${more}`);
+  }
   if (wt.locked) { info.reasons.push('locked'); return info; } // locked is never safe; skip contains check
   if (containsCache.has(wt.head)) info.remoteBacked = containsCache.get(wt.head);
   else {
@@ -83,9 +124,11 @@ async function classifyAll(worktrees, root, containsCache) {
   return results;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+export const isSafe = (w, root) =>
+  !w.missing && w.clean && w.remoteBacked && !w.locked && !w.inUse
+  && (w.ignoredBlockers?.length ?? 0) === 0 && w.path !== root;
+
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const apply = process.argv.includes('--apply');
@@ -104,7 +147,7 @@ if (isMain) {
   }
 
   const others = classified.filter((w) => w.reasons.length === 0 || !w.reasons.some((r) => r === 'main repository'));
-  const safe = classified.filter((w) => !w.missing && w.clean && w.remoteBacked && !w.locked && !w.inUse && w.path !== root);
+  const safe = classified.filter((w) => isSafe(w, root));
   const skipped = classified.filter((w) => w.path !== root && !safe.includes(w));
 
   const excludingMain = classified.filter((w) => w.path !== root);
@@ -132,12 +175,16 @@ if (isMain) {
       continue;
     }
     if (existsSync(w.path)) {
-      // Windows 'Invalid argument' deregistration bug: directory survives removal.
-      const rm = spawnSync('cmd', ['/c', 'rmdir', '/s', '/q', w.path], { encoding: 'utf8' });
-      if (rm.status !== 0) {
-        console.error(`  FAIL rmdir ${w.path}: ${rm.stderr || rm.stdout}`);
+      // Windows 'Invalid argument' deregistration bug: directory survives
+      // removal. Re-scan before deleting anything: only regenerable
+      // leftovers (plus the .git pointer file) may go; anything else stays.
+      const leftovers = readdirSync(w.path).filter((n) => n !== '.git' && !isRegenerableIgnored(n) && !isRegenerableIgnored(`${n}/`));
+      if (leftovers.length) {
+        console.error(`  LEFTOVER ${w.path} deregistered but NOT deleted — non-regenerable paths remain: ${leftovers.slice(0, 5).join(', ')}`);
         continue;
       }
+      try { rmSync(w.path, { recursive: true, force: true }); }
+      catch (e) { console.error(`  FAIL remove leftover ${w.path}: ${e.message}`); continue; }
     }
     console.log(`  removed ${w.path}`);
     removed++;

@@ -34,11 +34,15 @@ async function threadGeometry(page) {
       const b = el.getBoundingClientRect();
       return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) };
     };
-    const path = document.querySelector('.ember-path[data-ember-thread]');
+    // Premium flourish (Fred 2026-12-30): jeweller's hairline + centre diamond
+    // replaced the wavy SVG thread he called cheap. Pin the new signature.
+    const line = document.querySelector('.names .thread');
+    const diamond = document.querySelector('.names .thread-diamond');
     const dots = [...document.querySelectorAll('.dot.p1, .dot.p2')];
     const labels = [...document.querySelectorAll('.plabel')];
-    if (!path || dots.length !== 2 || labels.length !== 2) return null;
-    const p = r(path);
+    if (!line || !diamond || dots.length !== 2 || labels.length !== 2) return null;
+    const p = r(line);
+    const dia = r(diamond);
     const d = dots.map(r);
     const l = labels.map(r);
     return {
@@ -46,10 +50,10 @@ async function threadGeometry(page) {
       dx0: Math.abs(p.x - (d[0].x + 4)),
       dx1: Math.abs(p.right - (d[1].x + 4)),
       yOverlap: p.bottom >= Math.min(l[0].y, l[1].y) - 8 && p.y <= Math.max(l[0].bottom, l[1].bottom) + 8,
-      count: document.querySelectorAll('.ember-path[data-ember-thread]').length,
-      stops: [...document.querySelectorAll('#name-thread-gradient stop')].map((s) => s.getAttribute('stop-color')),
-      d: path.getAttribute('d'),
-      pointer: getComputedStyle(path.ownerSVGElement).pointerEvents,
+      count: document.querySelectorAll('.names .thread').length,
+      diamondCentred: Math.abs((dia.x + dia.w / 2) - (p.x + p.w / 2)) <= 2,
+      bg: getComputedStyle(line).backgroundImage,
+      pointer: getComputedStyle(line).pointerEvents,
     };
   });
 }
@@ -132,10 +136,33 @@ async function threadGeometry(page) {
   check('player two label stays the role word', labelB === 'Them', labelB);
   check('player one keeps its blue dot', (await page.locator('label[for="name-a"] .dot.p1').count()) === 1);
   check('player two keeps its pink dot', (await page.locator('label[for="name-b"] .dot.p2').count()) === 1);
-  const p1 = await page.locator('label[for="name-a"]').evaluate((el) => getComputedStyle(el).color);
-  const p2 = await page.locator('label[for="name-b"]').evaluate((el) => getComputedStyle(el).color);
-  check('player one label uses the blue token', p1 === 'rgb(74, 158, 255)', p1);
-  check('player two label uses the pink token', p2 === 'rgb(255, 61, 110)', p2);
+  // Direction B (f152997): labels sit on a paper plate in a muted identity
+  // colour — color-mix(55% player token, ink) — while the dots keep the raw
+  // token. Pin the label to the mix (probe element, theme-proof) and the dot
+  // to the raw token, so neither can drift to a generic colour.
+  const labelColors = await page.evaluate(() => {
+    const probe = (css) => {
+      const el = document.createElement('span');
+      el.style.color = css;
+      // Probe INSIDE the label: --ink is redefined by the setup sheet scope,
+      // so a body-level probe mixes against the wrong ink.
+      document.querySelector('label[for="name-a"]').appendChild(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    };
+    return {
+      p1: getComputedStyle(document.querySelector('label[for="name-a"]')).color,
+      p2: getComputedStyle(document.querySelector('label[for="name-b"]')).color,
+      mix1: probe('color-mix(in srgb, var(--p1) 55%, var(--ink))'),
+      mix2: probe('color-mix(in srgb, var(--p2) 55%, var(--ink))'),
+      dot1: getComputedStyle(document.querySelector('label[for="name-a"] .dot.p1')).backgroundColor,
+      dot2: getComputedStyle(document.querySelector('label[for="name-b"] .dot.p2')).backgroundColor,
+    };
+  });
+  check('player one label uses the muted blue identity colour', labelColors.p1 === labelColors.mix1 && labelColors.p1 !== labelColors.p2, `${labelColors.p1} vs ${labelColors.mix1}`);
+  check('player two label uses the muted pink identity colour', labelColors.p2 === labelColors.mix2, `${labelColors.p2} vs ${labelColors.mix2}`);
+  check('player dots keep the raw blue/pink tokens', labelColors.dot1 === 'rgb(74, 158, 255)' && labelColors.dot2 === 'rgb(255, 61, 110)', `${labelColors.dot1} / ${labelColors.dot2}`);
   const nameA = await page.getByTestId('name-a').evaluate((el) => el.getAttribute('aria-label') || '');
   const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');
   check('player one input keeps a stable accessible name', /player one/i.test(nameA), nameA);
@@ -143,18 +170,22 @@ async function threadGeometry(page) {
 
   // ---- 2b. ONE ember thread connects the two player colours ----------------
   const threadPhone = await threadGeometry(page);
-  check('phone: exactly one setup ember path', threadPhone && threadPhone.count === 1, threadPhone ? `count=${threadPhone.count}` : 'no thread');
-  check('phone: path endpoints land on both dots', !!threadPhone && threadPhone.dx0 <= 24 && threadPhone.dx1 <= 24 && threadPhone.yOverlap, threadPhone ? `dx=${threadPhone.dx0}/${threadPhone.dx1} overlap=${threadPhone.yOverlap}` : 'no thread');
-  check('phone: valid numeric path and p1/ember/p2 gradient', !!threadPhone && !/%/.test(threadPhone.d) && threadPhone.stops.join('|') === 'var(--p1)|var(--ember)|var(--p2)' && threadPhone.pointer === 'none', threadPhone ? `${threadPhone.d} / ${threadPhone.stops.join('|')} / ${threadPhone.pointer}` : '');
+  check('phone: exactly one premium flourish hairline', threadPhone && threadPhone.count === 1, threadPhone ? `count=${threadPhone.count}` : 'no thread');
+  check('phone: hairline endpoints land on both dots', !!threadPhone && threadPhone.dx0 <= 24 && threadPhone.dx1 <= 24 && threadPhone.yOverlap, threadPhone ? `dx=${threadPhone.dx0}/${threadPhone.dx1} overlap=${threadPhone.yOverlap}` : 'no thread');
+  check('phone: gradient hairline, centred diamond, pointer-transparent', !!threadPhone && threadPhone.bg.includes('linear-gradient') && threadPhone.diamondCentred && threadPhone.pointer === 'none', threadPhone ? `${threadPhone.bg} / diamond=${threadPhone.diamondCentred} / ${threadPhone.pointer}` : '');
 
   // ---- 4. ONE primary selector ----------------------------------------------
   check('vibe tiles are visible (the primary)', await page.getByTestId('modes').isVisible());
   // Updated 2026-11-28: the extreme deck landed as its own vibe under the owner's ruling (board
   // 1794520594375), so the picker had five. Updated again 2026-12-05: the mindfuck deck landed as
   // its own vibe (board 1794520595752, Fred kick-8 item 1 / ruling 5678), so the picker has SIX.
+  // Updated 2027-01-01 (round-6 audit): Fred 2026-12-30 — "We don't even have an all cards deck"
+  // — landed 'All Cards' as a SEVENTH vibe in MODES (game.svelte.ts). The clean-base run of this
+  // suite failed the 6-count before any round-6 change (stash-verified); the recorded decision is
+  // now seven.
   // The exact count stays asserted on purpose — it is what catches a mode being added without
   // anyone deciding to. It fired correctly for mindfuck; this line is the decision being recorded.
-  check('there are exactly 6 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 6);
+  check('there are exactly 7 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 7);
   check('the edge control is on the first screen — nothing is demoted out of sight',
     await page.getByTestId('heat-matrix').isVisible());
   const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
@@ -174,8 +205,26 @@ async function threadGeometry(page) {
   check('the matrix fits the first screen', fits.matrixInView, JSON.stringify(fits));
   check('Start fits the first screen too', fits.startInView, JSON.stringify(fits));
   check('the setup screen does not scroll at all', !fits.pageScrolls, JSON.stringify(fits));
-  check('the compact surface renders the heat matrix', (await page.getByTestId('heat-matrix').count()) === 1);
-  check('the removed deck disclosure is absent', (await page.getByTestId('decks-disclosure').count()) === 0);
+  check('all 8 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 8);
+  // R1 (team vote 2026-11-29): the vibes are the only selector on the surface, so the chips live behind ONE
+  // disclosure. A <details> keeps its children in the DOM, so the count above still proves all eight exist;
+  // what matters here is that they are NOT selectable until the disclosure is opened, and that the thing
+  // you tap to open them meets the 44px floor.
+  const disclosure = page.getByTestId('decks-disclosure');
+  check('the deck list is collapsed by default — one selector on the surface', (await disclosure.count()) === 1 && !(await disclosure.evaluate((d) => d.open)));
+  const summaryBox = await disclosure.locator('summary').boundingBox();
+  check('the deck disclosure itself is a 44px target', !!summaryBox && summaryBox.height >= 44, summaryBox ? `${Math.round(summaryBox.width)}x${Math.round(summaryBox.height)}` : 'no box');
+  check('a deck row is NOT visible while the disclosure is closed', !(await page.getByTestId('matrix-row-spark').isVisible()));
+  await disclosure.locator('summary').click();
+  await page.getByTestId('matrix-row-spark').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  check('opening it reveals the rows', await page.getByTestId('matrix-row-spark').isVisible());
+
+  // Deck-row truncation (Fred screenshot 2026-12-30): "Slow Burn off" / "After Dark off"
+  // clipped inside the old 74px label column. Every row's name+status must fit its box.
+  const clipped = await page.evaluate(() => [...document.querySelectorAll('.mx-name')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1)
+    .map((el) => el.textContent.trim()));
+  check('no deck row label is truncated', clipped.length === 0, clipped.join(' | '));
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
   const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent())?.trim();
@@ -254,16 +303,46 @@ async function threadGeometry(page) {
     await page.setViewportSize({ width: 390, height: 844 });
   }
 
-  // 2026-12-30 (pi-main, #481): the deck-row toggles + deck-override were removed 2026-12-18;
-  // deck selection is the vibe/mode controls (tested below via mode-inferno). The edge slider is
-  // the heat surface; assert its contract + the summary, drop the row-dependent checks.
-  const edgeBefore = await edgeNow();
+  await page.waitForFunction(() => window.innerWidth === 390 && !!document.querySelector('[data-testid="matrix-row-inferno"]'), { timeout: 10000 }).catch(() => {});
+
+  // Mixup's five decks top out at level 6, so 6 -> 7 changes NOTHING there by design. The edge only bites
+  // on a deck that straddles it, so turn Inferno on first: 67 awake at 6, 135 at 7.
+  const awakeBeforeInferno = await awakeNow();
+  await page.getByTestId('matrix-row-inferno').click();
+  // the summary recomputes a tick after the toggle: wait for the VALUE, not the row attribute
+  await page.waitForFunction((prev) => (document.querySelector('[data-testid="heat-matrix"] .mx-line b')?.textContent || '').trim() !== prev, awakeBeforeInferno, { timeout: 10000 }).catch(() => {});
+  const awake6 = await awakeNow();
+  await track.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '7', { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction((prev) => (document.querySelector('[data-testid="heat-matrix"] .mx-line b')?.textContent || '').trim() !== prev, awake6, { timeout: 10000 }).catch(() => {});
+  const awake7 = await awakeNow();
+  check('moving the edge changes what is awake', awake6 !== awake7, `${awake6} -> ${awake7}`);
+  check('the numbers are the measured ones', awake6 === '667' && awake7 === '735', `${awake6}/${awake7}`);
+  await page.getByTestId('matrix-row-inferno').click();
   await track.focus();
   await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowRight');
-  check('edge slider round-trips to its starting value', (await edgeNow()) === edgeBefore, `${edgeBefore}->${await edgeNow()}`);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '6', { timeout: 10000 }).catch(() => {});
+  check('edge restored to 6 for the rest of the journey', (await edgeNow()) === '6', String(await edgeNow()));
   const adv0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('the deck summary states which side wins', /tonight|your decks/i.test(adv0), adv0);
+
+  await page.getByTestId('matrix-row-spark').click();
+  await page.waitForFunction(() => /your decks/i.test(document.querySelector('[data-testid="deck-summary"]')?.textContent || ''), { timeout: 10000 }).catch(() => {});
+  const summary1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('an override is labelled as YOUR decks', /your decks/i.test(summary1), summary1);
+  check('a way back to the vibe is offered', (await page.getByTestId('back-to-vibe').count()) === 1);
+  const adv1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  // the old advanced-copy paragraph is gone with the panel; the precedence signal is the summary itself:
+  // it says 'Your decks …' and offers the way back by NAME.
+  check('a way back names the vibe it returns to', /back to mixup/i.test(adv1), adv1);
+
+  await page.getByTestId('back-to-vibe').click();
+  await page.waitForFunction(() => { const t = document.querySelector('[data-testid="deck-summary"]')?.textContent || ''; return t.includes('Spark') && !/your decks/i.test(t); }, { timeout: 10000 }).catch(() => {});
+  const summary2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('back-to-vibe restores the vibe decks', summary2.includes('Spark'), summary2);
+  check('the override flag is cleared', !/your decks/i.test(summary2), summary2);
+
   // the Inferno overlap: the vibe owns the deck, so the pills lock while it is active
   await page.getByTestId('mode-inferno').click();
   await page.waitForFunction(() => !!document.querySelector('[data-testid="inferno-warning"]'), { timeout: 10000 }).catch(() => {});
@@ -278,8 +357,8 @@ async function threadGeometry(page) {
   const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);
   await page.getByTestId('mode-mixup').click();
-  await page.waitForFunction(() => !!document.querySelector('[data-testid="deck-summary"]'), { timeout: 10000 }).catch(() => {});
-  check('switching back to mixup keeps the deck summary', (await page.getByTestId('deck-summary').count()) === 1);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="decks-disclosure"]'), { timeout: 10000 }).catch(() => {});
+  check('switching back to mixup returns the control', (await page.getByTestId('decks-disclosure').count()) === 1);
 
   // ---- 5. one compact safety-rails panel ------------------------------------
   const rails = page.getByTestId('rails');
@@ -358,7 +437,7 @@ async function threadGeometry(page) {
   const dOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no horizontal overflow at desktop width', dOverflow <= 0, `docOverflow=${dOverflow}`);
   const threadDesktop = await threadGeometry(page);
-  check('desktop: path endpoints land on both dots', !!threadDesktop && threadDesktop.dx0 <= 24 && threadDesktop.dx1 <= 24 && threadDesktop.yOverlap, threadDesktop ? `dx=${threadDesktop.dx0}/${threadDesktop.dx1} overlap=${threadDesktop.yOverlap}` : 'no thread');
+  check('desktop: hairline endpoints land on both dots', !!threadDesktop && threadDesktop.dx0 <= 24 && threadDesktop.dx1 <= 24 && threadDesktop.yOverlap, threadDesktop ? `dx=${threadDesktop.dx0}/${threadDesktop.dx1} overlap=${threadDesktop.yOverlap}` : 'no thread');
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -390,12 +469,11 @@ async function threadGeometry(page) {
   check('rail has no fade mask (nothing is faded/clipped)', !!rail && (rail.mask === '' || rail.mask === 'none'), rail ? rail.mask.slice(0, 60) : 'no rail');
   check('rail has no horizontal scroll', !!rail && rail.scrollW <= rail.clientW + 1, rail ? `${rail.scrollW} vs ${rail.clientW}` : 'no rail');
   check('all 5 dock destinations are fully visible at 360px', !!rail && rail.count === 5 && rail.items.every((i) => i.left >= -1 && i.right <= rail.vw + 1), rail ? rail.items.map((i) => `${Math.round(i.left)}-${Math.round(i.right)}`).join(' ') : 'no rail');
-  // S23 audit 2026-12-22: the sticky gradient band behind the row spans the full viewport (it used
-  // to be bounded by the 92vw row and painted hard vertical edges on the warm page).
-  // 2026-12-30 (pi-main, #481): DOCK B2 (2026-12-25) made the rail a transparent full-bleed row
-  // (background:none), which meets the S23 audit's real intent (no bounded dark band / hard
-  // vertical edges) without a gradient. Assert the full-bleed span, not the gradient.
-  check('rail backdrop spans the full viewport', !!rail && rail.bandL <= 1 && rail.bandR >= rail.vw - 1, rail ? `band=${rail.bandL}-${rail.bandR} of ${rail.vw}` : 'no rail');
+  // S23 audit 2026-12-22: no hard vertical edges behind the row (the gradient
+  // band used to be bounded by the 92vw row). Direction C (cc0831a) removed
+  // the backdrop entirely — the dock joins the sheet — so pin BOTH: the row
+  // still spans the full viewport and paints no backdrop of its own.
+  check('rail row spans the full viewport with no hard-edged backdrop', !!rail && rail.bg === 'none' && rail.bandL <= 1 && rail.bandR >= rail.vw - 1, rail ? `band=${rail.bandL}-${rail.bandR} of ${rail.vw} bg=${rail.bg.slice(0, 40)}` : 'no rail');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth === 390, { timeout: 10000 }).catch(() => {});
 

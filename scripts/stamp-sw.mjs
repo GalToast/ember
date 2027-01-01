@@ -35,7 +35,12 @@ const files = [];
 })(DIST);
 
 const hashable = files.filter((f) => f !== 'sw.js' && f !== '.build-info.json').sort();
-const h = createHash('sha1').update(hashable.join('\n')).digest('hex').slice(0, 10);
+// #76: hash name AND bytes. Filename-only hashing meant an in-place public/
+// replacement (same name, new bytes) kept the old CACHE name and installed
+// PWAs served the old bytes forever.
+const hash = createHash('sha1');
+for (const f of hashable) { hash.update(f); hash.update('\0'); hash.update(readFileSync(join(DIST, f))); hash.update('\0'); }
+const h = hash.digest('hex').slice(0, 10);
 
 const src = readFileSync(SW, 'utf8');
 if (!src.includes(PLACEHOLDER)) {
@@ -61,4 +66,4 @@ const stamped = src
   .replace(PLACEHOLDER, `const CACHE = 'ember-${h}'`)
   .replace(ASSETS_PLACEHOLDER, `const BUILD_ASSETS = ${JSON.stringify(bootAssets)};`);
 writeFileSync(SW, stamped);
-console.log(`stamp-sw: CACHE = ember-${h} (${hashable.length} asset names hashed)`);
+console.log(`stamp-sw: CACHE = ember-${h} (${hashable.length} asset names+contents hashed)`);

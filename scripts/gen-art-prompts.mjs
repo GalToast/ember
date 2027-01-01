@@ -23,7 +23,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const NEGATIVE = 'worst quality, low quality, score_1, score_2, score_3, blurry, jpeg artifacts, sepia, speech bubble, speech bubbles, text, caption, watermark, logo, glowing eyes, onomatopoeia, sound effect, sound effects, sfx, sfx text, comic lettering, manga lettering, floating text, moan text, hearts, heart symbols, glowing body sigil, glowing marks on skin, luminous body markings, glowing tattoo symbols, sparkles, squiggle marks, motion lines, x-ray view, cross-section inset, internal view diagram';
 
@@ -77,6 +77,27 @@ export function keywords(text, n = 8) {
   return text.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).slice(0, n);
 }
 
+/**
+ * Art filename id for a card. ONLY extreme deck ids carry a deck prefix the
+ * art corpus drops (extreme-EXA-001 -> EXA-001); every other deck's card id
+ * IS its art id (spark-001, inferno-001). Slicing at the first dash turned
+ * spark-001/closer-001/slowburn-001 into the same bare "001" filename code,
+ * and slicing the deck prefix off for the staged filter compared "001"
+ * against a registry of full ids — so staged cards were never filtered.
+ */
+export function artIdForCard(card) {
+  const id = typeof card === 'string' ? card : card?.id;
+  if (typeof id !== 'string') return null;
+  const extreme = id.match(/^extreme-([A-Z]{3}-\d{3})$/);
+  return extreme ? extreme[1] : id;
+}
+
+/** Cards with no staged keeper in the registry set (full art ids). */
+export function unstagedCards(cards, stagedIds) {
+  const staged = stagedIds instanceof Set ? stagedIds : new Set(stagedIds ?? []);
+  return cards.filter((c) => !staged.has(artIdForCard(c)) && !staged.has(c.id));
+}
+
 export function buildPrompt(card, { wave = 1, seed = 9100 } = {}) {
   const adult = card.adult === true;
   const scene = sceneFromArtSpec(card.art_spec);
@@ -86,7 +107,7 @@ export function buildPrompt(card, { wave = 1, seed = 9100 } = {}) {
   const style = adult
     ? 'masterpiece, best quality, explicit, uncensored, hetero, exactly two people in frame, candle-gold light, warm rim light against a dark plum background'
     : 'tasteful, warm, non-explicit, a couple in frame, soft evening light';
-  const code = card.id.includes('-') ? card.id.slice(card.id.indexOf('-') + 1) : card.id;
+  const code = artIdForCard(card);
   return {
     cardId: card.id,
     deck: card.deck,
@@ -102,9 +123,7 @@ export function buildPrompt(card, { wave = 1, seed = 9100 } = {}) {
   };
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,15 +138,17 @@ if (isMain) {
   let rows = [];
   const queuePath = argOf('--queue', null);
   const deckName = argOf('--deck', null);
+  const regPath = path.join(ROOT, 'docs/art-registry.json');
+  const stagedCodes = existsSync(regPath) ? new Set(JSON.parse(readFileSync(regPath, 'utf8')).staged ?? []) : new Set();
   if (queuePath) {
-    rows = readFileSync(queuePath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    rows = unstagedCards(
+      readFileSync(queuePath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)),
+      stagedCodes,
+    );
   } else if (deckName) {
     const deck = JSON.parse(readFileSync(path.join(ROOT, 'content/decks', `${deckName}.json`), 'utf8'));
-    const regPath = path.join(ROOT, 'docs/art-registry.json');
-    const stagedCodes = existsSync(regPath) ? new Set(JSON.parse(readFileSync(regPath, 'utf8')).staged ?? []) : new Set();
     const adult = deckName === 'slowburn' || deckName === 'afterdark' || deckName === 'curious' || deckName === 'inferno' || deckName === 'extreme' || deckName === 'mindfuck';
-    rows = deck.cards
-      .filter((c) => !stagedCodes.has(c.id.slice(deckName.length + 1)))
+    rows = unstagedCards(deck.cards, stagedCodes)
       .map((c) => ({ ...c, deck: deckName, adult }));
   } else {
     console.error('usage: --deck <name> | --queue <jsonl> [--limit N] [--wave W] [--seed-start N] --out <file|->');
@@ -139,6 +160,14 @@ if (isMain) {
     seed += 2;
     return rec;
   });
+  const seenFilenames = new Set();
+  for (const r of records) {
+    if (seenFilenames.has(r.filename)) {
+      console.error(`gen-art-prompts: duplicate filename ${r.filename} — refusing to emit a colliding pack`);
+      process.exit(1);
+    }
+    seenFilenames.add(r.filename);
+  }
   const text = records.map((r) => JSON.stringify(r)).join('\n') + '\n';
   if (out === '-') process.stdout.write(text);
   else writeFileSync(out, text);

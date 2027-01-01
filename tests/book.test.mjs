@@ -7,7 +7,7 @@
  * HARD RAIL: no score, no percentage, no comparison between couples.
  */
 
-import { append, merge, summarize, amend, serialize, parse } from '../src/lib/record/book.ts'
+import { append, merge, summarize, amend, serialize, parse, NOTE_CAP, NOTE_ADD_CAP } from '../src/lib/record/book.ts'
 
 let pass = 0
 let fail = 0
@@ -242,6 +242,27 @@ check('parse trims oversized stored blob to cap', (() => {
 check('under-cap books pass through untouched', (() => {
   const b = parse(serialize([{ at: 1, kind: 'life', title: 'x', counts: {} }]))
   return b.length === 1 && b[0].title === 'x'
+})())
+
+// ── 100-bug #94: amend preserves previous note; note length bounded ──
+check('#94 second amend keeps the first note', (() => {
+  let b = [{ at: 1, kind: 'night', title: 'a', counts: {} }]
+  b = amend(b, 0, 'first words')
+  b = amend(b, 0, 'second words')
+  return b[0].note.includes('first words') && b[0].note.includes('second words')
+})())
+check('#94 single amend bounded by NOTE_ADD_CAP', (() => {
+  const b = amend([{ at: 1, kind: 'night', title: 'a', counts: {} }], 0, 'x'.repeat(100000))
+  return b[0].note.length <= NOTE_ADD_CAP + 40
+})())
+check('#94 accumulated notes bounded by NOTE_CAP, oldest kept', (() => {
+  let b = [{ at: 1, kind: 'night', title: 'a', counts: {} }]
+  for (let i = 0; i < 20; i++) b = amend(b, 0, `note-${i} ` + 'y'.repeat(400))
+  return b[0].note.length <= NOTE_CAP && b[0].note.includes('note-0')
+})())
+check('#94 parse caps an oversized stored note', (() => {
+  const raw = JSON.stringify([{ at: 1, kind: 'night', title: 'a', counts: {}, note: 'z'.repeat(50000) }])
+  return parse(raw)[0].note.length <= NOTE_CAP
 })())
 
 console.log(`

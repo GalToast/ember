@@ -142,10 +142,13 @@ async function main() {
 
   // ---- 3. Pointer drag also moves heatCeiling --------------------------------
   {
-    const inner = await page.evaluate(() => {
+    // Re-measure before each tap: changing the edge rewrites the count/recipe
+    // line above the rail, which can shift the rail's y between taps.
+    const measureInner = () => page.evaluate(() => {
       const r = document.querySelector('.mx-rail-inner').getBoundingClientRect();
       return { left: r.left, right: r.right, y: r.top + r.height / 2 };
     });
+    let inner = await measureInner();
     const edgeOf = async () => Number(await track.getAttribute('aria-valuenow'));
 
     // Tap visible start -> edge 1
@@ -154,11 +157,13 @@ async function main() {
     check('pointer tap at visible start selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
 
     // Tap visible end -> edge 10
+    inner = await measureInner();
     await page.mouse.click(inner.right - 2, inner.y);
     await waitEdge(10);
     check('pointer tap at visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
 
     // Tap middle -> mid-scale
+    inner = await measureInner();
     await page.mouse.click(inner.left + (inner.right - inner.left) * 0.5, inner.y);
     await waitEdgeMid();
     const mid = await edgeOf();
@@ -190,11 +195,9 @@ async function main() {
   check('eligible-count contains number', eligible1Text && /^\d+$/.test(eligible1Text.trim()), eligible1Text);
 
   // Counts honesty (W1 #473): the printed recipe is derived from the SAME pool as the headline count.
-  const recipeText = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('count-recipe starts with the same eligible count',
-    recipeText.trim().startsWith(`${eligible1Text?.trim()} = `), recipeText);
-  check('count-recipe names the authority terms and the heat edge',
-    /= .*, heat ≤ \d+/.test(recipeText), recipeText);
+  const recipeText = (await page.getByTestId('count-recipe').textContent().catch(() => '')) ?? '';
+  check('count-recipe explains the pool in plain words, heat said once on the thumb',
+    !recipeText.includes('=') && !/heat up to/.test(recipeText), recipeText || '(hidden: would only repeat the vibe)');
 
   // ---- 5. Deck row toggles (compact mode: Advanced rows) change distribution --
   // In compact mode, rows live in the Advanced disclosure - one per deck in ALL_DECKS (8).
@@ -222,8 +225,8 @@ async function main() {
   const closerChip = page.getByTestId('matrix-row-closer');
   const infernoChip = page.getByTestId('matrix-row-inferno');
 
-  // Default chill selection (probe-verified 2026-12-15): spark/closer/slowburn ON,
-  // curious/afterdark/inferno/extreme OFF. (Previous draft assumed spark/closer off.)
+  // Default selection (fix200 #1): spark/closer ON; slowburn is adult:true in
+  // content and now gated like curious/afterdark/inferno/extreme (OFF by default).
   check('spark row starts pressed (no off)', (await sparkChip.getAttribute('aria-pressed')) === 'true' && !(await sparkChip.getAttribute('class')).includes('off'));
   check('closer row starts pressed (no off)', (await closerChip.getAttribute('aria-pressed')) === 'true' && !(await closerChip.getAttribute('class')).includes('off'));
   check('inferno row starts off (adult deck, unselected)', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
@@ -250,9 +253,9 @@ async function main() {
   check('spark row off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
   check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
   // Custom-deck mode: the recipe names the selected decks once, with NO duplicated '+ term'.
-  const customRecipe = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('custom-deck recipe has no duplicated + additions',
-    customRecipe.startsWith(`${eligible1Text ? (await eligible1.textContent())?.trim() : ''} = `) && !/ \+ /.test(customRecipe),
+  const customRecipe = (await page.getByTestId('count-recipe').textContent().catch(() => '')) ?? '';
+  check('custom-deck recipe names the decks once, in plain words',
+    !customRecipe.includes('heat up to') && !customRecipe.includes(' plus '),
     customRecipe);
   await sparkChip.click({ timeout: 5000 });
   await waitChip('spark', 'true');
@@ -261,14 +264,14 @@ async function main() {
 
   // ---- 6. Eligible-count is consistent with slider position -------------------
   // With default chill decks restored (§5), edge 10 awakes every selected card:
-  // spark+closer+slowburn = 300. Edge 1 awakes only level-1 cards (settled value
+  // spark+closer = 200 (Slow Burn adult-gated out of the default, fix200 #1). Edge 1 awakes only level-1 cards (settled value
   // measured 90 in the failing run — assert strictly-between, not a magic number).
   await track.focus();
   await page.keyboard.press('End');
   await waitEdge(10);
-  await waitCount(300);
+  await waitCount(200);
   const awakeAt10 = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
-  check('eligible-count at edge 10 = all selected cards (300)', (await getAriaNow()) === 10 && awakeAt10 === 300, `edge=${await getAriaNow()} awake=${awakeAt10}`);
+  check('eligible-count at edge 10 = all selected cards (200)', (await getAriaNow()) === 10 && awakeAt10 === 200, `edge=${await getAriaNow()} awake=${awakeAt10}`);
   await track.focus();
   await page.keyboard.press('Home');
   await waitEdge(1);

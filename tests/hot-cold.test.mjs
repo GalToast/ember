@@ -19,10 +19,10 @@ import {
   rewardFor,
   roundPayout,
   totalPayout,
+  personPayout,
   payoutLine,
   DIFFICULTIES,
   STEP,
-  REWARD_POOL,
   FOUND_RADIUS,
   MAX_TAPS,
   ROUNDS,
@@ -110,8 +110,8 @@ check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 
     g = seek(g, P(0.5, 0.5));
     if (g.phase === 'reveal') g = nextRound(g);
   }
-  check('the hider alternates every round', JSON.stringify(hiders) === JSON.stringify([0, 1, 0]), hiders);
-  check('three found rounds end the game', g.phase === 'end', g.phase);
+  check('the hider alternates every round', JSON.stringify(hiders) === JSON.stringify([0, 1, 0, 1]), hiders);
+  check('all found rounds end the game', g.phase === 'end', g.phase);
 }
 
 // ---- scoring and the closing line ------------------------------------------------------
@@ -124,7 +124,7 @@ check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 
   const s = score(g);
   check('a found round scores its taps', s.taps === 2 && s.found === 1 && s.played === 1, s);
   check('the closing line carries its counts', /\d/.test(closingLine(g)), closingLine(g));
-  check('a run that found one of three says so with counts', /found 1 of 3|found all/i.test(closingLine(g)), closingLine(g));
+  check('a run that found one says so with counts', /found 1 of 4|found all/i.test(closingLine(g)), closingLine(g));
 }
 {
   let g = passVeil(confirmHide(hide(arm(beginGame(initGame())), P(0.5, 0.5))));
@@ -214,8 +214,10 @@ check('an unplayed game has a line too', closingLine(initGame()).length > 5);
   // (3) the reward runs the other way, exactly
   const rewards = DIFFICULTIES.map((d) => rewardFor(d.id));
   check('the hider\'s reward scales inversely with the radius', rewards[0] > rewards[1] && rewards[1] > rewards[2], rewards);
-  check('reward x radius is the same stake on every rung', DIFFICULTIES.every((d) => Math.abs(rewardFor(d.id) * radiusFor(d.id) - REWARD_POOL * STEP) < 1e-12), rewards);
-  check('every rung pays in whole points', rewards.every((r) => Number.isInteger(r)), rewards);
+  // priced by measured triangulation cost (4.65/4.05/3.70 mean taps), not inverse radius:
+  // close:far stake ratio tracks the tap ratio instead of doubling it
+  check('stakes track triangulation cost (4 / 3.5 / 3)', JSON.stringify(rewards) === JSON.stringify([4, 3.5, 3]), rewards);
+  check('close pays ~1.33x far, not double', Math.abs(rewardFor('close') / rewardFor('far') - 4 / 3) < 1e-9, rewards);
 
   // (4) the radius is not decoration: the same tap misses one rung and lands on another
   const tapAt = (gid) => seek(passVeil(confirmHide(hide(arm(beginGame(initGame()), gid), P(0.5, 0.5)))), P(0.6, 0.5));
@@ -264,12 +266,12 @@ check('an unplayed game has a line too', closingLine(initGame()).length > 5);
     return s;
   };
   const sLine = payoutLine(burnAll('close'));
-  check('the payout line names the rung, the reward, and who banked it', /close/.test(sLine) && /6/.test(sLine) && /hider/.test(sLine), sLine);
+  check('the payout line names the rung, the reward, and who banked it', /close/.test(sLine) && /4/.test(sLine) && /hider/.test(sLine), sLine);
 
   let found = passVeil(confirmHide(hide(arm(beginGame(initGame()), 'wide'), P(0.5, 0.5))));
   found = seek(found, P(0.5, 0.5));
   const fLine = payoutLine(found);
-  check('a found round puts the money on the seeker', /wide/.test(fLine) && /4/.test(fLine) && /seeker/.test(fLine), fLine);
+  check('a found round puts the money on the seeker', /wide/.test(fLine) && /3\.5/.test(fLine) && /seeker/.test(fLine), fLine);
   check('a round still in play has no payout line', payoutLine(passVeil(confirmHide(hide(arm(beginGame(initGame()), 'close'), P(0.5, 0.5))))) === null);
 
   // the running totals sum across finished rounds: a survived close hide (hider +6) then a found wide hide (seeker +4)
@@ -278,9 +280,20 @@ check('an unplayed game has a line too', closingLine(initGame()).length > 5);
   sums = passVeil(confirmHide(hide(arm(sums, 'wide'), P(0.5, 0.5))));
   sums = seek(sums, P(0.5, 0.5));
   const t = totalPayout(sums);
-  check('totals sum across rounds: survived close pays 6 to the hider, found wide pays 4 to the seeker', t.hider === 6 && t.seeker === 4, t);
-  check("the second round's payout line points at the seeker", payoutLine(sums, 1) === 'wide rung · 4 to the seeker — the spot was found', payoutLine(sums, 1));
+  check('totals sum across rounds: survived close pays 4 to the hider, found wide pays 3.5 to the seeker', t.hider === 4 && t.seeker === 3.5, t);
+  check("the second round's payout line points at the seeker", payoutLine(sums, 1) === 'wide rung · 3.5 to the seeker — the spot was found', payoutLine(sums, 1));
 }
 
+{
+  check('rounds are even so each player hides equally', ROUNDS % 2 === 0, ROUNDS);
+  // round 1 (a hides, survived close +4 to a), round 2 (b hides, found wide +3.5 to seeker a)
+  let s = passVeil(confirmHide(hide(arm(beginGame(initGame()), 'close'), P(0.5, 0.5))));
+  for (let i = 0; i < MAX_TAPS; i++) s = seek(s, P(0.05, 0.05));
+  s = nextRound(s);
+  s = passVeil(confirmHide(hide(arm(s, 'wide'), P(0.5, 0.5))));
+  s = seek(s, P(0.5, 0.5));
+  const pp = personPayout(s);
+  check('person payout banks to people, not roles', pp.a === 7.5 && pp.b === 0, pp);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

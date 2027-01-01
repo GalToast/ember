@@ -122,8 +122,8 @@ function checkRecipe(r, cards) {
 
 const cards = loadCards(decksDir);
 if (cards.size === 0) {
-  console.log(`lint-recipes: no deck data under ${decksDir} — nothing to check against`);
-  process.exit(0);
+  console.error(`lint-recipes: no deck data under ${decksDir} — nothing was checked; refusing to pass`);
+  process.exit(1);
 }
 
 let files = [];
@@ -135,13 +135,13 @@ if (singleFile) {
     files.push({ name: path.join(recipesDir, f), recipes: Array.isArray(parsed) ? parsed : [parsed] });
   }
 } else {
-  console.log(`lint-recipes: ${recipesDir} does not exist yet — nothing to check (recipes not generated)`);
-  process.exit(0);
+  console.error(`lint-recipes: ${recipesDir} does not exist — nothing was checked; refusing to pass`);
+  process.exit(1);
 }
 
 if (files.length === 0) {
-  console.log(`lint-recipes: no .json recipes in ${recipesDir} — nothing to check`);
-  process.exit(0);
+  console.error(`lint-recipes: no .json recipes in ${recipesDir} — nothing was checked; refusing to pass`);
+  process.exit(1);
 }
 
 let failed = 0;

@@ -23,6 +23,7 @@
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
+  import { reconcilePush, registerPushForRooms, withPushTimeout } from '../lib/push';
   import { tick } from 'svelte';
 
   let {
@@ -48,7 +49,7 @@
       try {
         return localStorage.getItem(k);
       } catch {
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
         // benign read: private mode — treated as absent, app still works
         return null;
       }
@@ -56,10 +57,10 @@
     set: (k, v) => {
       try {
         localStorage.setItem(k, v);
-        noteStorageWrite(true);
+        noteStorageWrite(true, k);
       } catch {
         /* private mode: the list is empty, the app still works — but say so */
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
       }
     },
   };
@@ -202,12 +203,44 @@
   let pushOn = $state(false);
   let pushBusy = $state(false);
   let pushMsg = $state('');
+  // fix300 #46: a rotated subscription (pushsubscriptionchange) used to kill
+  // alerts silently — the browser minted a new endpoint, the store kept the
+  // dead one, and this toggle claimed "on" from the mere existence of a
+  // subscription. Now mount (and every SW rotation notice) re-registers the
+  // current subscription for every room, and "on" means a registration the
+  // store actually accepted.
+  let pushReconciled = false;
+  const reconcileAlerts = async () => {
+    if (!pushSupported) return;
+    try {
+      const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+      const { subscription, registered } = await reconcilePush(
+        { ready: navigator.serviceWorker.ready, roomsBase: base, senderId: identity.id },
+        identity.rooms,
+      );
+      pushOn = registered > 0;
+      if (subscription && registered === 0) {
+        pushMsg = identity.rooms.some((r) => r.token)
+          ? 'Alerts could not be re-registered for your room — toggle them off and on when the room store is reachable.'
+          : 'Create or join a room first — alerts register for a room.';
+      }
+    } catch {
+      pushOn = false;
+      noteFailure('net');
+    }
+  };
+  $effect(() => {
+    if (!pushSupported || !ready || pushReconciled) return;
+    pushReconciled = true;
+    void reconcileAlerts();
+  });
   $effect(() => {
     if (!pushSupported) return;
-    void navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((s) => { pushOn = Boolean(s); })
-      .catch(() => noteFailure('net'));
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === 'ember:pushsubscriptionchange') void reconcileAlerts();
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   });
   function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
     const padding = '='.repeat((4 - (base64.length % 4)) % 4);
@@ -248,17 +281,39 @@
             reject(e);
           }, 3000)),
         ]);
-        for (const r of identity.rooms) {
-          if (!r.token) continue;
-          await fetch(storeUrl(base, `/room/${r.code}/subscribe`), {
+        // fix200 #74: alerts register PER ROOM. The toggle used to claim
+        // "on" unconditionally — with no rooms, or every registration
+        // failing (fetch resolves on HTTP errors too), nothing could ever
+        // alert. Only a registration the store accepted turns it on.
+        const registrable = identity.rooms.filter((r): r is typeof r & { token: string } => !!r.token);
+        if (registrable.length === 0) {
+          await sub.unsubscribe().catch(() => {});
+          pushOn = false;
+          pushMsg = 'Create or join a room first — alerts register for a room.';
+          return;
+        }
+        let registered = 0;
+        for (const r of registrable) {
+          const ok = await fetch(storeUrl(base, `/room/${r.code}/subscribe`), {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-room-token': r.token },
             body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
             // Wedge guard (S21 device-proof 2026-12-16): a stalled funnel fetch
             // left pushBusy=true forever with no error surface. 5s abort per room.
             signal: AbortSignal.timeout(5000),
-          }).catch(() => { noteFailure('net'); });
+          }).then((res) => res.ok).catch(() => { noteFailure('net'); return false; });
+          if (ok) registered++;
+          else noteFailure('net');
         }
+        if (registered === 0) {
+          await sub.unsubscribe().catch(() => {});
+          pushOn = false;
+          pushMsg = 'Could not register alerts for your room — try again when the room store is reachable.';
+          return;
+        }
+        pushMsg = registered < registrable.length
+          ? `Alerts on for ${registered} of ${registrable.length} rooms.`
+          : '';
         pushOn = true;
       } else {
         const sub = await reg.pushManager.getSubscription();
@@ -295,16 +350,17 @@
     const room = identity.rooms.find((r) => r.code === code);
     if (!room?.token) return;
     try {
-      const reg = await navigator.serviceWorker.ready;
+      // fix300 #46: serviceWorker.ready awaited bare could hang forever.
+      const reg = await withPushTimeout(navigator.serviceWorker.ready, 5000, 'service worker ready');
       const sub = await reg.pushManager.getSubscription();
       if (!sub) return;
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
-      await fetch(storeUrl(base, `/room/${code}/subscribe`), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-room-token': room.token },
-        body: JSON.stringify({ seat: room.seat, senderId: identity.id, subscription: sub.toJSON() }),
-        signal: AbortSignal.timeout(5000),
-      }).catch(() => { noteFailure('net'); });
+      const registered = await registerPushForRooms(
+        { ready: navigator.serviceWorker.ready, roomsBase: base, senderId: identity.id },
+        [room],
+        sub,
+      );
+      if (registered === 0) noteFailure('net');
     } catch { noteFailure('net'); }
   }
 
@@ -313,7 +369,7 @@
     working = true;
     error = '';
     try {
-      const code = await transport.create(game);
+      const code = await transport.create(game, identity.id); // seat 'a' reserved atomically at creation
       await transport.join(code, 'a', identity.id);
       await persist({
         code,
@@ -340,6 +396,8 @@
     // it to '' — the first version passed an empty code to the router and the room looked lost.
     const code = trimmed;
     if (working || code.length !== 4) return;
+    const own = identity.rooms.find((r) => r.code === code);
+    if (own) { joining = ''; onopen?.(code, own.game || 'unknown'); return; } // own room: reopen, never take partner seat
     working = true;
     error = '';
     try {
@@ -446,8 +504,24 @@
     }
   };
 
+  // Overflow UI: leaving was one tap on a bare ✕ beside Share — a mis-tap
+  // silently dropped the seat. Arm first (same pattern as Delete), with
+  // the safe choice focused.
+  let confirmingLeave = $state('');
+  async function armLeave(code: string) {
+    confirmingLeave = code;
+    await tick();
+    document.querySelector<HTMLButtonElement>(`[data-testid="room-leave-cancel-${code}"]`)?.focus();
+  }
+  async function cancelLeave(code: string) {
+    confirmingLeave = '';
+    await tick();
+    document.querySelector<HTMLButtonElement>(`[data-testid="room-leave-${code}"]`)?.focus();
+  }
   const forget = async (code: string) => {
+    confirmingLeave = '';
     identity = await forgetRoomEverywhere(identity, code);
+    opsNotice = `Room ${code} left on this phone. The room itself still exists for your partner.`;
   };
 
   // ---- per-room management (#37): export + delete against the real server ----
@@ -576,7 +650,14 @@
               <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
             </button>
             <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
-            <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
+            {#if confirmingLeave === s.code}
+              <span class="leave-confirm" role="group" aria-label={`Leave room ${s.code}?`}>
+                <button class="ops-btn" type="button" data-testid="room-leave-cancel-{s.code}" onclick={() => cancelLeave(s.code)}>Stay</button>
+                <button class="ops-btn danger" type="button" data-testid="room-leave-confirm-{s.code}" onclick={() => forget(s.code)}>Leave</button>
+              </span>
+            {:else}
+              <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => armLeave(s.code)}>✕</button>
+            {/if}
           </div>
           <div class="room-ops" data-testid="room-ops-{s.code}">
             {#if isLoopback()}
@@ -603,7 +684,7 @@
       Nothing on the go. Open a room and read the four letters to them, or type theirs.
     </p>
     <p class="empty" role="status" aria-live="polite" data-testid="rooms-seat-recovery-note">
-      If a seat can’t be recovered (storage cleared, token expired), start a new room — the honest fallback. No false promise that a seat can always be reclaimed.
+      Lost a room? Storage cleared or the code expired — just start a new room. Nothing else breaks.
     </p>
   {/if}
 
@@ -627,6 +708,7 @@
         value={joining}
         data-testid="rooms-code"
         oninput={(e) => (joining = (e.currentTarget as HTMLInputElement).value)}
+        onkeydown={(e) => { if (e.key === 'Enter' && trimmed.length === 4 && !working) { e.preventDefault(); void join(); } }}
       />
     </label>
     <button class="primary" type="button" disabled={trimmed.length !== 4 || working} data-testid="rooms-join" onclick={join}>
@@ -687,118 +769,79 @@
 </section>
 
 <style>
-  .rooms { display: flex; flex-direction: column; gap: 10px; }
-  .rhead h2 { margin: 0; font-size: 15px; letter-spacing: 0.02em; }
-  .sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-dim); max-width: 44ch; }
+  /* Section card in the setup/hub language: shell stock, --r-surface,
+     diamond hairline header. The empty state was a bare text wall on felt. */
+  .rooms { display: flex; flex-direction: column; gap: 12px; padding: 18px;
+    border: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
+    border-radius: var(--r-surface);
+    background: radial-gradient(90% 55% at 50% 0, color-mix(in srgb, var(--ember) 9%, transparent), transparent 62%), var(--shell-stock);
+    box-shadow: 0 14px 30px -20px var(--bg); }
+  .rhead h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px;
+    font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  .rhead h2::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember)); }
+  .rhead h2::after { content: ''; flex: 1; height: 1px;
+    background: var(--edge); }
+  .sub { margin: 10px 0 0; font-family: var(--font-display); font-size: 16.5px; line-height: 1.4; color: var(--ink); }
+  .waiting-line { font-size: 13px; color: var(--ember-soft); font-weight: 700; }
 
-  .rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .rlist { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .room { display: flex; flex-direction: column; gap: 6px; }
   .room-row { display: flex; align-items: stretch; gap: 6px; }
   .room-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
-  .ops-btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
-  .ops-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* one quiet control face for every secondary button in the block */
+  .ops-btn, .room-main, .room-share, .room-x, .ghost, .gamebtn {
+    border: 1px solid var(--edge-strong); border-radius: var(--cta-radius);
+    background: var(--panel-tint); color: var(--ink); }
+  .ops-btn { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: var(--r-pill); font-size: 13px; }
+  .ops-btn:disabled, .ghost:disabled, .gamebtn:disabled { opacity: .45; cursor: not-allowed; }
+  .primary:disabled { background: var(--panel-tint); color: var(--ink-dim); box-shadow: none; cursor: not-allowed; }
   .ops-btn.danger { border-color: var(--bad); color: var(--bad); }
   .ops-status { font-size: 12px; color: var(--ink-dim); flex: 1 1 100%; line-height: 1.4; }
-  .ops-notice { margin: 0; font-size: 12.5px; color: var(--ember); line-height: 1.4; }
-  .room-main {
-    flex: 1;
-    min-height: 68px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto auto;
-    grid-template-areas: 'code game' 'code line' 'code presence';
-    gap: 0 10px;
-    align-items: start;
-    text-align: left;
-    padding: 8px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-  }
-  .room.mine .room-main { border-color: var(--ember); background: rgba(255, 140, 80, 0.1); }
-  .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: 0.12em; }
-  .unread-pill {
-    display: inline-block; width: 9px; height: 9px; margin-left: 8px;
-    border-radius: var(--r-pill); background: var(--ember); vertical-align: baseline;
-  }
-  .waiting-line { color: var(--ember-soft); font-weight: 600; }
+  .ops-notice { font-size: 12.5px; color: var(--ember); }
+  .room-main { flex: 1; min-height: 68px; display: grid; grid-template-columns: auto 1fr;
+    grid-template-areas: 'code game' 'code line' 'code presence'; gap: 0 12px;
+    align-items: start; text-align: left; padding: 10px 14px; }
+  .room.mine .room-main { border-color: var(--ember); background: rgba(255, 140, 80, .1); }
+  .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: .12em; }
+  .unread-pill { display: inline-block; width: 9px; height: 9px; margin-left: 8px;
+    border-radius: var(--r-pill); background: var(--ember); }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
   .presence { grid-area: presence; font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
-  /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
-     phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
-     The tag is the honest footer; the banner is the headline. */
-  .loopback-tag { font-style: normal; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); }
+  /* Row 21 (round 2): loopback rooms can never meet a second phone — the tag is the honest footer. */
+  .loopback-tag { font-style: normal; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ember-soft); }
   .room.mine .line { color: var(--ember); font-weight: 600; }
-  .room-share {
-    min-width: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-  }
-  .room-x {
-    min-width: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink-dim);
-    font: inherit;
-    cursor: pointer;
-  }
+  .room-share, .room-x { min-width: 44px; }
+  .room-x { color: var(--ink-dim); }
 
-  .joinrow { display: flex; gap: 8px; }
-  .codebox { flex: 1; }
-  .codebox input {
-    width: 100%;
-    min-height: 52px;
-    box-sizing: border-box;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--ink);
-    font: inherit;
-    font-size: 20px;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    text-align: center;
-  }
-  /* Row 8 (round 2): the typed code WANTS the spaced uppercase (it is read aloud letter by
-     letter), but the placeholder inherited it and rendered as a letter-spaced LABEL ("R O O M
-     C O D E"). The placeholder is a prompt, not a code: normal case, normal tracking. */
-  .codebox input::placeholder {
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-size: 15px;
-    color: var(--ink-dim);
-  }
-  .push-primer { margin: 0 0 8px; font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
-  .push-msg { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
+  .joinrow, .newrow { display: flex; gap: 8px; }
+  .codebox { flex: 1; min-width: 0; }
+  .codebox input { width: 100%; min-height: 54px; padding: 0 14px; border-radius: var(--cta-radius);
+    border: 1px solid var(--edge-strong); background: var(--panel-tint);
+    color: var(--ink); font-size: 20px; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+  /* Row 8 (round 2): the placeholder is a prompt, not a code — normal case/tracking. */
+  .codebox input::placeholder { text-transform: none; letter-spacing: .02em; font-size: 15px; color: var(--ink-dim); }
+  .push-primer, .push-msg { font-size: 12px; color: var(--ink-dim); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-
-  .join-reason { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
-
-  .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
-  .err { margin: 0; font-size: 13px; color: var(--bad); }
-  .resync-cue { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-dim); }
-  .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); align-self: stretch; }
-  .room-gone .line { margin: 0; font-size: 14px; font-weight: 600; color: var(--ember); }
-  .room-gone .presence { margin: 0; font-size: 12px; color: var(--ink-dim); }
+  .join-reason { font-size: 11.5px; color: var(--ink-dim); }
+  .empty { font-size: 13.5px; line-height: 1.55; color: var(--ink-dim); }
+  .empty + .empty { padding-top: 11px; border-top: 1px solid var(--edge); font-size: 12.5px; }
+  .err { font-size: 13px; color: var(--bad); }
+  .resync-cue { font-size: 12px; color: var(--ink-dim); }
+  .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 14px;
+    border-radius: var(--cta-radius); border: 1px dashed var(--edge-strong); }
+  .room-gone .line { font-size: 14px; font-weight: 600; color: var(--ember); }
   .room-gone .ops-btn { align-self: flex-start; margin-top: 4px; }
-  .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
+  .shared { font-size: 12.5px; color: var(--ember); word-break: break-all; }
 
-  .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+  .primary { min-height: 54px; padding: 0 20px; border-radius: var(--cta-radius);
+    border: 1px solid var(--cta-border); background: var(--cta-bg); color: var(--cta-ink);
+    box-shadow: var(--cta-shadow); font-weight: 700; }
+  .ghost { flex: 1; min-height: 48px; padding: 0 16px; }
   .gamepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .gamepick .dim { grid-column: 1 / -1; }
-  .gamebtn { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
-  .gamebtn.picked { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 12%, transparent); color: var(--ink); }
+  .gamebtn { width: 100%; min-height: 52px; font-size: 13.5px; }
+  .gamebtn.picked { border-color: var(--ember); background: var(--panel-tint); }
   .ghost.small { min-height: 44px; flex: 1 1 100%; }
 </style>

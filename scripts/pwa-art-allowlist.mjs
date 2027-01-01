@@ -5,12 +5,20 @@
  *
  * FAIL-CLOSED allow-list, never a denylist: an id is public-PWA safe ONLY if
  * ALL of these hold, checked item-by-item:
- *   1. it is a .webp file in public/art/ (committed PWA frames) or art-local/ (local/APK staging)
+ *   1. it is in the candidate universe: docs/art-registry.json `staged`
+ *      (vetted corpus) UNION .webp files in public/art/ UNION art-local/.
+ *      The registry anchors the universe so totals are checkout-independent:
+ *      CI (public/art only, 189 files) and a dev box (art-local, 1609)
+ *      compute the SAME allowed/excluded split. Files-only universes made
+ *      audit.json's files/excluded totals unverifiable in CI (189/0 there
+ *      vs 1609/1420 in the committed audit) and the gate stopped checking
+ *      them. An allowed id with no frame on disk is caught downstream by
+ *      assert-no-art's missing-frame check — fail-closed either way.
  *   2. it is listed in docs/art-registry.json `staged` (vetted corpus)
  *   3. it resolves to a real card in content/decks/*.json
  *   4. its deck is non-adult (adult === false) AND in PUBLIC_PWA_DECKS
  *   5. its card level (heat) < 10
- *   6. it is not in the pixel-veto / quarantine manifest(s)
+ *   6. it is not in the committed PIXEL_VETO_IDS list or quarantine manifest(s)
  *
  * Anything else (including unregistered frames from base decks, e.g. the 64
  * slowburn vetoes) is excluded with a recorded reason. APK builds use all
@@ -25,6 +33,26 @@ export const PWA_HEAT_CEILING = 9; // heat-10 never reaches public PWA
 export const ADULT_DECKS = ['slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck'];
 
 const QUARANTINE_DIRS = ['C:/tmp/art-quarantine-20261224-veto4', 'C:/tmp/art-quarantine-20261222'];
+
+/**
+ * Committed pixel veto (2026-12-29 full-size audit): spark/closer frames whose
+ * pixels are explicit (topless / nude-in-bed) despite passing the deck+heat
+ * rules above. The quarantine dirs are PC-local paths absent in CI, so the
+ * veto must live in the repo or the public gate silently re-admits them.
+ * APK builds are unaffected (sideload-only art keeps these frames).
+ * Remove an id only after the frame is rerolled/replaced and re-graded.
+ */
+export const PIXEL_VETO_IDS = [
+  'closer-014', // topless, heat 3
+  'closer-015', // nude-in-bed
+  'closer-018', // nude-in-bed
+  'closer-048', // nude-in-bed
+  'closer-072', // topless, heat 2
+  'spark-013', // topless, heat 2
+  'spark-041', // nude-in-bed, heat 1
+  'spark-095', // nude-in-bed
+];
+const PIXEL_VETO = new Set(PIXEL_VETO_IDS.map((id) => id.toUpperCase()));
 
 function loadQuarantinedIds() {
   const ids = new Set();
@@ -48,13 +76,15 @@ export function computePwaArtAllowlist(root = process.cwd()) {
   const publicDir = resolve(root, 'public/art');
   const registryPath = resolve(root, 'docs/art-registry.json');
   const decksDir = resolve(root, 'content/decks');
-  // Candidate universe = committed public/art frames UNION gitignored art-local frames.
-  // CI has only public/art/; local builds have both. The same fail-closed rules vet both.
+  const staged = new Set(JSON.parse(readFileSync(registryPath, 'utf8')).staged);
+  // Candidate universe = staged registry UNION committed public/art frames
+  // UNION gitignored art-local frames (see header: checkout-independent
+  // totals, and any unregistered frame on disk is excluded with a reason).
   const files = [...new Set([
+    ...staged,
     ...(existsSync(publicDir) ? readdirSync(publicDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
     ...(existsSync(localDir) ? readdirSync(localDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
   ])].sort();
-  const staged = new Set(JSON.parse(readFileSync(registryPath, 'utf8')).staged);
 
   const cardById = new Map();
   for (const f of readdirSync(decksDir).filter((f) => f.endsWith('.json'))) {
@@ -76,7 +106,8 @@ export function computePwaArtAllowlist(root = process.cwd()) {
     const upper = id.toUpperCase();
     const card = cardById.get(upper) || cardById.get('EXTREME-' + upper);
     let reason = null;
-    if (!staged.has(id)) reason = 'not in staged registry (veto/untracked)';
+    if (PIXEL_VETO.has(upper)) reason = 'pixel-veto (committed list)';
+    else if (!staged.has(id)) reason = 'not in staged registry (veto/untracked)';
     else if (quarantined.has(upper)) reason = 'pixel-veto quarantine';
     else if (!card) reason = 'no card metadata';
     else if (card.adult || ADULT_DECKS.includes(card.deck)) reason = `adult deck: ${card.deck}`;

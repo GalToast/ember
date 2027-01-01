@@ -21,6 +21,7 @@ import {
   won,
   closingLine,
   gapLine,
+  readLabel,
   neutralReadings,
   DIALS,
   DIAL_ORDER,
@@ -75,10 +76,15 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   const meaning = { ...s.draft };
   s = commitPsychic(s);
   check('the psychic commits a MEANING and hands over', s.phase === 'veil' && JSON.stringify(s.rounds[0].target) === JSON.stringify(meaning));
+  check('committing wipes the draft — the meaning is not sitting in plain state during the handover',
+    JSON.stringify(s.draft) === JSON.stringify(neutralReadings()), s.draft);
 
   s = passVeil(s);
-  check('the guesser gets a fresh draft', s.phase === 'guess' && JSON.stringify(s.draft) === JSON.stringify(neutralReadings()));
+  check('the guesser starts neutral on the dials they must read', s.phase === 'guess' && hiddenForRound(0).every((d) => s.draft[d] === neutralReadings()[d]), s.draft);
+  check('the told dials arrive pre-filled at the psychic values', hintsForRound(0).every((d) => s.draft[d] === meaning[d]), s.draft);
   check('the guesser cannot see the meaning until they commit', s.rounds[0].guess === null);
+  const told = hintsForRound(0)[0];
+  check('a told dial cannot be moved by the guesser', setDial(s, told, 1).draft[told] === meaning[told]);
 }
 
 // ---- scoring counts only the hidden dials ------------------------------------------------------
@@ -86,14 +92,14 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   let s = beginSignal(initSignal(0), 4);
   s = setDial(s, 'heat', 8);
   s = setDial(s, 'pace', 2);
-  s = setDial(s, 'closeness', 4);
+  s = setDial(s, 'closeness', 5);
   s = commitPsychic(s);
   s = passVeil(s);
-  // the guesser copies the told dials exactly and misses the hidden one by one
-  const hints = hintsForRound(0);
-  for (const d of hints) s = setDial(s, d, s.rounds[0].target[d]);
-  s = setDial(s, 'closeness', s.rounds[0].target.closeness - 1);
+  // the told dials are already exact in the draft; the guesser misses the hidden one by one
+  s = setDial(s, 'closeness', s.rounds[0].target.closeness + 1);
   s = commitGuess(s);
+  check('the recorded guess is honest on the told dials too', hintsForRound(0).every((d) => s.rounds[0].guess[d] === s.rounds[0].target[d]), s.rounds[0].guess);
+  check('committing the guess wipes the draft again', JSON.stringify(s.draft) === JSON.stringify(neutralReadings()), s.draft);
   check('the reveal scores only the hidden dials', Object.keys(s.rounds[0].score).join() === hiddenForRound(0).join(), Object.keys(s.rounds[0].score));
   check('a one-step miss scores 2, not 3', s.rounds[0].score[hiddenForRound(0)[0]] === 2, s.rounds[0].score);
   check('copying a hint earns nothing', !('heat' in s.rounds[0].score) && !('pace' in s.rounds[0].score));
@@ -109,16 +115,21 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
 // ---- the run, the goal, and the counts -----------------------------------------------------------
 {
   let s = beginSignal(initSignal(0), 7);
+  // honest varied meanings, one per prompt — repeating one fixed reading on
+  // every prompt is a priced convention now (see below)
+  const meanings = [
+    { heat: 7, pace: 3, closeness: 5 },
+    { heat: 8, pace: 2, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 6 },
+    { heat: 7, pace: 5, closeness: 3 },
+  ];
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 30) {
     if (s.phase === 'psychic') {
-      s = setDial(s, 'heat', 7);
-      s = setDial(s, 'pace', 3);
-      s = setDial(s, 'closeness', 4);
+      for (const d of DIAL_ORDER) s = setDial(s, d, meanings[s.roundIndex][d]);
       s = commitPsychic(s);
     } else if (s.phase === 'veil') s = passVeil(s);
     else if (s.phase === 'guess') {
-      for (const d of hintsForRound(s.roundIndex)) s = setDial(s, d, s.rounds[s.roundIndex].target[d]);
       for (const d of hiddenForRound(s.roundIndex)) s = setDial(s, d, s.rounds[s.roundIndex].target[d]);
       s = commitGuess(s);
     } else if (s.phase === 'reveal') s = nextRound(s, 7);
@@ -161,13 +172,15 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   check('four rounds of hidden dials is six readings', ROUNDS === 4 && [0, 1, 2, 3].reduce((n, i) => n + hiddenForRound(i).length, 0) === 6);
 }
 
-// ---- compounding: rounds 2-3 re-deal rounds 0-1's prompts, with fewer hints ----------------------
+// ---- four distinct prompts, fewer hints later (fix300 #22: re-dealt prompts
+// made recall alone worth 14 >= GOAL) ------------------------------------------------------------
 {
-  check('round 0 opens the seed prompt', promptIndexFor(7, 0) === 7, promptIndexFor(7, 0));
-  check('round 1 opens a second prompt', promptIndexFor(7, 1) === (7 + 5) % PROMPTS.length, promptIndexFor(7, 1));
-  check('round 2 re-deals round 0\'s prompt', promptIndexFor(7, 2) === promptIndexFor(7, 0), [promptIndexFor(7, 0), promptIndexFor(7, 2)]);
-  check('round 3 re-deals round 1\'s prompt', promptIndexFor(7, 3) === promptIndexFor(7, 1), [promptIndexFor(7, 1), promptIndexFor(7, 3)]);
-  check('the two act-1 prompts differ', promptIndexFor(7, 0) !== promptIndexFor(7, 1));
+  check('round 0 opens a dealt prompt', promptIndexFor(7, 0) >= 0 && promptIndexFor(7, 0) < PROMPTS.length, promptIndexFor(7, 0));
+  check('round 1 opens a second prompt', promptIndexFor(7, 1) !== promptIndexFor(7, 0), promptIndexFor(7, 1));
+  check('the deal is deterministic per seed', promptIndexFor(7, 1) === promptIndexFor(7, 1));
+  check('round 2 deals a fresh prompt', promptIndexFor(7, 2) !== promptIndexFor(7, 0) && promptIndexFor(7, 2) !== promptIndexFor(7, 1), promptIndexFor(7, 2));
+  check('round 3 deals a fresh prompt', ![0, 1, 2].some((r) => promptIndexFor(7, r) === promptIndexFor(7, 3)), promptIndexFor(7, 3));
+  check('all four prompts differ', new Set([0, 1, 2, 3].map((r) => promptIndexFor(7, r))).size === 4);
 
   let s = beginSignal(initSignal(0), 7);
   s = setDial(s, 'heat', 8);
@@ -180,7 +193,7 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = passVeil(s);
   s = commitGuess(s);
   s = nextRound(s, 7);
-  check('round 2 shows the prompt round 0 showed', s.rounds[2].promptIndex === s.rounds[0].promptIndex, s.rounds.map((r) => r.promptIndex));
+  check('round 2 shows a prompt not yet seen', ![s.rounds[0].promptIndex, s.rounds[1].promptIndex].includes(s.rounds[2].promptIndex), s.rounds.map((r) => r.promptIndex));
   check('round 2 has fewer hints than round 0', hintsForRound(2).length < hintsForRound(0).length);
   check('round 2 asks for more hidden dials than round 0', hiddenForRound(2).length > hiddenForRound(0).length);
   s = setDial(s, 'heat', 8);
@@ -188,9 +201,8 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = passVeil(s);
   s = commitGuess(s);
   s = nextRound(s, 7);
-  check('round 3 shows the prompt round 1 showed', s.rounds[3].promptIndex === s.rounds[1].promptIndex, s.rounds.map((r) => r.promptIndex));
-  check('all four rounds are dealt on the same two prompts', new Set(s.rounds.map((r) => r.promptIndex)).size === 2);
-  check('the current prompt follows the re-dealt index', currentPrompt(s) === PROMPTS[promptIndexFor(7, 3)], currentPrompt(s));
+  check('all four rounds are dealt on distinct prompts', new Set(s.rounds.map((r) => r.promptIndex)).size === 4);
+  check('the current prompt follows the dealt index', currentPrompt(s) === PROMPTS[promptIndexFor(7, 3)], currentPrompt(s));
 
   check('act 1 is Warm-up and act 2 is Bare hints', actForRound(0).label === 'Warm-up' && actForRound(2).label === 'Bare hints');
 }
@@ -199,6 +211,71 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
 {
   check('the same seed opens the same prompt', beginSignal(initSignal(0), 5).rounds[0].promptIndex === beginSignal(initSignal(0), 5).rounds[0].promptIndex);
   check('the same roles for the same round', psychicFor(2) === psychicFor(2));
+}
+
+
+// ---- anti-convention: touching nothing scores under the goal -----------------------------
+{
+  let s = beginSignal(initSignal(0), 0);
+  for (let r = 0; r < ROUNDS; r++) {
+    s = commitGuess(passVeil(commitPsychic(s))); // both drafts left at neutral
+    s = nextRound(s, 0);
+  }
+  check('all-neutral play scores 6, under GOAL', goalPoints(s) === 6 && !won(s), goalPoints(s));
+}
+
+// ---- anti-convention: all-rail and fixed-meaning play score under the goal ----------------
+// Slamming every dial to max (or min) on both sides used to score 18/18, as
+// did repeating one fixed interior reading on every prompt.
+{
+  const runWith = (readings) => {
+    let s = beginSignal(initSignal(0), 0);
+    for (let r = 0; r < ROUNDS; r++) {
+      const t = readings(r);
+      for (const d of DIAL_ORDER) s = setDial(s, d, t[d]);
+      s = commitPsychic(s);
+      s = passVeil(s);
+      for (const d of DIAL_ORDER) s = setDial(s, d, t[d]);
+      s = commitGuess(s);
+      s = nextRound(s, 0);
+    }
+    return s;
+  };
+  const allMax = runWith(() => ({ heat: DIALS.heat.max, pace: DIALS.pace.max, closeness: DIALS.closeness.max }));
+  check('all-max rails score 6, under GOAL', goalPoints(allMax) === 6 && !won(allMax), goalPoints(allMax));
+  const allMin = runWith(() => ({ heat: DIALS.heat.min, pace: DIALS.pace.min, closeness: DIALS.closeness.min }));
+  check('all-min rails score 6, under GOAL', goalPoints(allMin) === 6 && !won(allMin), goalPoints(allMin));
+  const fixed = runWith(() => ({ heat: 7, pace: 3, closeness: 4 }));
+  check('one fixed meaning repeated scores under GOAL', goalPoints(fixed) < GOAL && !won(fixed), goalPoints(fixed));
+  const honest = runWith((r) => [
+    { heat: 7, pace: 3, closeness: 5 },
+    { heat: 8, pace: 2, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 6 },
+    { heat: 7, pace: 5, closeness: 3 },
+  ][r]);
+  check('honest varied meanings read exactly still win', goalPoints(honest) === 18 && won(honest), goalPoints(honest));
+}
+
+// ---- regression: pace-dial evasion + untouched guesser (#36), exact label (#83) ----
+{
+  const runPair = (targets, guesses) => {
+    let s = beginSignal(initSignal(0), 0);
+    for (let r = 0; r < ROUNDS; r++) {
+      for (const d of DIAL_ORDER) s = setDial(s, d, targets[r][d]);
+      s = passVeil(commitPsychic(s));
+      for (const d of DIAL_ORDER) s = setDial(s, d, guesses[r][d]);
+      s = commitGuess(s);
+      if (r < ROUNDS - 1) s = nextRound(s, 0);
+    }
+    return s;
+  };
+  const altPace = [2, 4, 2, 4].map((pace) => ({ heat: 7, pace, closeness: 4 }));
+  const evaded = runPair(altPace, altPace);
+  check('constant hidden dials + alternating pace scores under GOAL', goalPoints(evaded) < GOAL && !won(evaded), goalPoints(evaded));
+  const nearNeutral = Array(ROUNDS).fill({ heat: 7, pace: 3, closeness: 4 });
+  const untouched = runPair(nearNeutral, Array(ROUNDS).fill(neutralReadings()));
+  check('untouched guesser scores under GOAL', goalPoints(untouched) < GOAL && !won(untouched), goalPoints(untouched));
+  check('an exact read is labelled exact even when priced as a convention', readLabel(6, 6) === 'exact' && readLabel(3, 4) === 'one step' && readLabel(3, 5) === 'far');
 }
 
 console.log(`

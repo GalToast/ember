@@ -45,7 +45,7 @@ export function bumpComprehension(kind: ComprehensionKind): void {
 	try {
 		const next = recordComprehension(kind, parse(localStorage.getItem(COUNTERS_KEY)));
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false, COUNTERS_KEY); /* counters are a nicety; the surface action still completes */ }
 }
 import { noteNetFailure } from '../net-health.ts';
 
@@ -111,10 +111,10 @@ export function recordSessionStart(_now: number, state: State): State {
 export function serialize(state: State): string {
 	try {
 		const s = JSON.stringify(state);
-		noteNetFailure(true);
+		noteNetFailure(true, 'counters');
 		return s;
 	} catch {
-		noteNetFailure(false);
+		noteNetFailure(false, 'counters');
 		return '{}'; // JSON serialize fallback: never throws, returns '{}' on corruption
 	}
 }
@@ -272,5 +272,5 @@ export function bumpTowerEvent(kind: 'pull' | 'collapse' | 'rebuild'): void {
 		const next =
 			kind === 'pull' ? recordTowerPull(cur) : kind === 'collapse' ? recordTowerCollapse(cur) : recordTowerRebuild(cur);
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false, COUNTERS_KEY); /* counters are a nicety; the surface action still completes */ }
 }

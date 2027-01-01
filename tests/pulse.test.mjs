@@ -35,9 +35,9 @@ const check = (name, ok, detail) => {
   check('three acts', ACTS.length === 3);
   check('the tempo CLIMBS between acts', ACTS[0].bpm < ACTS[1].bpm && ACTS[1].bpm < ACTS[2].bpm, ACTS.map((a) => a.bpm));
   check('a beat gets shorter as the act climbs', beatMs(ACTS[0].bpm) > beatMs(ACTS[2].bpm), [beatMs(ACTS[0].bpm), beatMs(ACTS[2].bpm)]);
-  check('the first eight beats are act one', actForBeat(0).n === 1 && actForBeat(7).n === 1);
-  check('beats 8-15 are act two', actForBeat(8).n === 2 && actForBeat(15).n === 2);
-  check('beat 16 and beyond are act three', actForBeat(16).n === 3 && actForBeat(40).n === 3);
+  check('the first four beats are act one', actForBeat(0).n === 1 && actForBeat(3).n === 1);
+  check('beats 4-7 are act two', actForBeat(4).n === 2 && actForBeat(7).n === 2);
+  check('beat 8 and beyond are act three (perfect 12 reaches it)', actForBeat(8).n === 3 && actForBeat(40).n === 3);
 }
 
 // ---- judging one beat ---------------------------------------------------------------------
@@ -68,7 +68,7 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
   s = { ...s, t: s.beatAt - 20 };
   s = tap(s, 'a', s.beatAt - 10);
   s = tap(s, 'b', s.beatAt + 5);
-  s = tick(s, 40);
+  s = tick(s, 40 + BEAT_TOLERANCE_MS);
   check('one beat resolves per click', s.beatIndex === before + 1, s.beatIndex);
   check('a together builds the streak', s.streak === 1, s.streak);
   check('and records the beat', s.history.length === 1 && s.history[0].verdict === 'together', s.history);
@@ -83,8 +83,8 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
     // tap nobody: skipped, so nothing changes but the clock
     s = tick(s, beatMs(actForBeat(s.beatIndex).bpm));
   }
-  check('skipped beats do not end the run', s.phase === 'run' && s.slips === 0, { phase: s.phase, slips: s.slips });
-  check('but the clock keeps going', s.beatIndex >= 10, s.beatIndex);
+  check('abstaining ends the run: skipped beats slip', s.phase === 'result' && s.won === false && s.slips >= MAX_SLIPS, { phase: s.phase, slips: s.slips });
+  check('and it ends on the third skipped beat', s.beatIndex === 2, s.beatIndex);
 
   let l = beginPulse(initPulse());
   guard = 0;
@@ -114,8 +114,8 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
   s = { ...s, t: click - 1 };
   check('just before the click the ring is nearly closed', phaseOf(s) > 0.95, phaseOf(s));
   // after the click is resolved the beatAt moves on, so "just after" means just after the NEXT click
-  const advanced = tick({ ...s, t: click - 1, taps: { a: null, b: null } }, 3);
-  check('a resolved click opens a new ring', phaseOf(advanced) < 0.05, phaseOf(advanced));
+  const advanced = tick({ ...s, t: click - 1, taps: { a: null, b: null } }, BEAT_TOLERANCE_MS + 3);
+  check('a resolved click opens a new ring', phaseOf(advanced) < 0.2, phaseOf(advanced));
 }
 
 // ---- the lines -----------------------------------------------------------------------------
@@ -143,12 +143,12 @@ const togethers = (s, count) => {
     out = { ...out, t: out.beatAt };
     out = tap(out, 'a', out.beatAt);
     out = tap(out, 'b', out.beatAt);
-    out = tick(out, 2);
+    out = tick(out, BEAT_TOLERANCE_MS + 2);
   }
   return out;
 };
 // Resolve exactly the pending beat: advance just past its click.
-const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
+const resolveBeat = (s) => tick(s, s.beatAt + BEAT_TOLERANCE_MS - s.t + 2);
 {
   // The bet's numbers are exported, not hard-coded
   check('a pushed beat arrives PUSH_INTERVAL_MULT sooner', Math.abs(PUSH_INTERVAL_MULT - 0.7) < 1e-9, PUSH_INTERVAL_MULT);
@@ -181,7 +181,7 @@ const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
   check('the pending (unpushed) beat scores a normal +1', s.streak === 4, s.streak);
   check('the scheduled next beat is marked pushed (doubled gain armed)', s.nextTogetherMult === PUSH_STREAK_GAIN, s.nextTogetherMult);
   const pushedInterval = s.beatAt - pendingClick; // interval INTO the pushed beat
-  check('the pushed beat arrives PUSH_INTERVAL_MULT sooner', Math.abs(pushedInterval - beatMs(actForBeat(s.beatIndex - 1).bpm) * PUSH_INTERVAL_MULT) < 1, { pushedInterval, expected: beatMs(actForBeat(s.beatIndex - 1).bpm) * PUSH_INTERVAL_MULT });
+  check('the pushed beat arrives PUSH_INTERVAL_MULT sooner', Math.abs(pushedInterval - beatMs(actForBeat(s.beatIndex).bpm) * PUSH_INTERVAL_MULT) < 1, { pushedInterval, expected: beatMs(actForBeat(s.beatIndex).bpm) * PUSH_INTERVAL_MULT });
   // now resolve the pushed beat: both tap on it
   s = tap(s, 'a', s.beatAt);
   s = tap(s, 'b', s.beatAt);
@@ -229,13 +229,13 @@ const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
   check('the skipped pushed beat is recorded as skipped', s.history[s.history.length - 1].verdict === 'skipped', s.history[s.history.length - 1].verdict);
 }
 {
-  // --- an UNPUSHED skipped beat still costs nothing (normal beats unchanged) ---
+  // --- an UNPUSHED skipped beat slips like any other miss (abstain is not free) ---
   let s = togethers(beginPulse(initPulse()), 3);
   s = tap(s, 'a', s.beatAt);
   s = tap(s, 'b', s.beatAt);
   s = resolveBeat(s);
   s = resolveBeat(s); // skipped, unpushed
-  check('an unpushed skipped beat costs no slips', s.slips === 0, s.slips);
+  check('an unpushed skipped beat costs one slip', s.slips === 1, s.slips);
   check('an unpushed slip still costs exactly one', (() => {
     let r = togethers(beginPulse(initPulse()), 1);
     r = tap(r, 'a', r.beatAt);
@@ -278,5 +278,17 @@ const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
   check('a pushed together carries the run to the goal', s.phase === 'result' && s.won === true && s.streak === 13, { phase: s.phase, won: s.won, streak: s.streak });
   check('a win resets the push multipliers', s.nextIntervalMult === 1 && s.nextTogetherMult === 1);
 }
+// ---- regression: push cannot be armed after the outcome is known (#82) ----
+{
+  let s = togethers(beginPulse(initPulse()), 3);
+  check('push window open at a 3-streak', s.pushWindow === true);
+  const tapped = tap(tap(s, 'a', s.beatAt), 'b', s.beatAt);
+  const late = push(tapped, 'a');
+  check('push after both thumbs are in is refused', late === tapped && !late.pushUsedThisRound);
+  const oneTapped = tap(s, 'a', s.beatAt);
+  check('push after one thumb is in is refused', push(oneTapped, 'b') === oneTapped);
+  check('push before any tap still arms', push(s, 'a').pushUsedThisRound === true);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

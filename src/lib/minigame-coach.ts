@@ -1,14 +1,14 @@
 /* eslint-env es2022 */
 /** One-time per-game coach lines (first intro only, persisted per game). */
 export const COACH_LINES = {
-  stack: 'Tap the beat together to keep the tower standing',
+  stack: 'Tap every beat together — one thumb alone drops the tower',
   trade: 'Rank prompts in order, then agree on one within 60 seconds',
   life: 'Choose secret objectives and share decisions to build a shared life',
   signal: 'Set three dials, then pass the phone to guess their meaning',
   hotcold: 'Hide a spot, then search by warmth to find it',
   cascade: 'Tap the same choice to grow the chain — split to lose a thread',
   minddraw: 'Draw a shape, then copy it without seeing — use warmth to guide you',
-  'compliment-rally': 'Take turns adding a specific compliment, then rate the heat: warm, hot or scorching',
+  'compliment-rally': 'Write a compliment, call the rating, pass — reading them right earns a bonus',
 } as const;
 
 export type CoachLineKey = keyof typeof COACH_LINES;

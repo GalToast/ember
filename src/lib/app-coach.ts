@@ -7,5 +7,5 @@ export function readEconomyCoachSeen(): boolean {
 }
 
 export function markEconomyCoachDismissed(): void {
-  try { localStorage.setItem(ECONOMY_COACH_KEY, '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+  try { localStorage.setItem(ECONOMY_COACH_KEY, '1'); noteStorageWrite(true, ECONOMY_COACH_KEY); } catch { noteStorageWrite(false, ECONOMY_COACH_KEY); }
 }

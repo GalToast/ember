@@ -146,7 +146,11 @@ async function settled(page, fn, ms = 3000) {
   check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
 
   await page.getByTestId('record-close').click();
-  await (await dockOpen(page, 'record-open')).waitFor({ state: 'visible', timeout: 20000 });
+  // Wait on the dock DOOR, not dockOpen('record-open'): the helper opens the New
+  // panel to reveal the sub-item, and that open panel (anchored above the dock)
+  // covers the Start button — the click below then times out intercepted by
+  // .more. The door being visible is the real "back on setup" signal.
+  await page.getByTestId('dock-new').waitFor({ state: 'visible', timeout: 20000 });
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');

@@ -54,13 +54,66 @@ export const WHEEL_PROMISE: Record<WheelSegmentId, string> = {
 
 export const WHEEL_TOTAL_WEIGHT = WHEEL_SEGMENTS.reduce((sum, s) => sum + s.weight, 0); // 107
 
-/* ---- eligibleSegments: H02 needs both heat consent and an adult deck already in play ---- */
-export function eligibleSegments(opts: { heatCeiling: number; adultUnlocked: boolean }): WheelSegment[] {
+/**
+ * What tonight's pool can actually deliver, for segment eligibility
+ * (fix300 #33/#39): the card types present at/under the ceiling and the
+ * hottest level present. Callers pass the resident decks' cards (+ custom);
+ * an empty list means "unknown" and eligibility stays permissive — the
+ * reducer's strict accept is the backstop, never a silent plain draw.
+ */
+export function poolAvailability(
+	cards: { type: string; level: number }[],
+	heatCeiling: number,
+): { types: string[]; maxLevel: number } | undefined {
+	if (!cards.length) return undefined;
+	const types = new Set<string>();
+	let maxLevel = 0;
+	for (const c of cards) {
+		if (c.level > heatCeiling) continue;
+		types.add(c.type);
+		if (c.level > maxLevel) maxLevel = c.level;
+	}
+	return { types: [...types], maxLevel };
+}
+
+/* ---- eligibleSegments: a segment is offered only if tonight can deliver it ---- */
+export function eligibleSegments(opts: {
+	heatCeiling: number;
+	adultUnlocked: boolean;
+	/** tonight's decks: H02 (After Dark) needs one of ITS decks in play —
+	 *  an Extreme/Mindfuck/SlowBurn-only night is adult, but the H02
+	 *  intersection is empty and accepting it ended the night (fix300 #33). */
+	decks?: string[];
+	/** poolAvailability() of tonight's cards, when decks are resident */
+	available?: { types: string[]; maxLevel: number };
+	/** last dealt type: Mystery promises "anything but what came last" */
+	lastType?: string;
+}): WheelSegment[] {
 	const { heatCeiling, adultUnlocked } = opts;
 	let result = [...WHEEL_SEGMENTS];
 	// H02 and the deck-escalation moves must never introduce adult content without opt-in.
 	if (heatCeiling < 4 || !adultUnlocked) {
 		result = result.filter((s) => s.id !== 'H02' && s.id !== 'H05' && s.id !== 'H06');
+	}
+	if (opts.decks) {
+		const h02 = WHEEL_SEGMENTS.find((s) => s.id === 'H02');
+		if (!h02?.decks?.some((d) => opts.decks!.includes(d))) {
+			result = result.filter((s) => s.id !== 'H02');
+		}
+	}
+	if (opts.available) {
+		const { types, maxLevel } = opts.available;
+		// Golden promises the hottest card at the ceiling; a pool whose
+		// hottest card sits below it can only degrade silently (fix300 #39).
+		if (maxLevel < heatCeiling) result = result.filter((s) => s.id !== 'H13');
+		// Truth-or-Dare / Intimacy Challenge promise a kind of card.
+		result = result.filter(
+			(s) => !s.types || s.types.some((t) => types.includes(t)),
+		);
+		// Mystery promises a kind other than the last one dealt.
+		if (opts.lastType && !types.some((t) => t !== opts.lastType)) {
+			result = result.filter((s) => s.id !== 'H12');
+		}
 	}
 	// Never return empty — at minimum H01/H03/H14 survive any input
 	if (result.length === 0) {
@@ -85,14 +138,44 @@ export function pickSegment(segments: WheelSegment[], rng?: () => number): Wheel
 	return segments[segments.length - 1];
 }
 
-/* ---- segmentAngle: degrees from top (0 = pointing up), clockwise ---- */
-export function segmentAngle(id: WheelSegmentId, segments?: WheelSegment[]): number {
-	const segs = segments ?? WHEEL_SEGMENTS;
-	const index = segs.findIndex((s) => s.id === id);
-	if (index === -1) return 0;
-	const anglePerSegment = 360 / segs.length;
-	return index * anglePerSegment; // 0 = pointing up, segments increase clockwise
+/* ---- segmentSpans: the wheel's honest geometry (fix300 #30) ----
+ * Wedges used to be EQUAL while weights ran 2..18: Truth or Dare showed a
+ * 7.1% wedge and landed 16.8% of spins; End the Night showed 7.1% and
+ * landed 1.9%. A wedge now spans exactly its weight's share of the circle,
+ * so what the couple sees is the odds they are spinning. */
+export interface SegmentSpan {
+	id: WheelSegmentId;
+	/** degrees clockwise from the pointer where the wedge starts */
+	start: number;
+	/** degrees clockwise from the pointer where the wedge ends */
+	end: number;
+	/** wedge middle — where the label sits and the pointer lands */
+	bisector: number;
+	/** weight share of the pool, 0..1 — the true landing probability */
+	share: number;
 }
+
+export function segmentSpans(segments?: WheelSegment[]): SegmentSpan[] {
+	const segs = segments ?? WHEEL_SEGMENTS;
+	const total = segs.reduce((sum, s) => sum + s.weight, 0) || 1;
+	let acc = 0;
+	return segs.map((s) => {
+		const start = (acc / total) * 360;
+		acc += s.weight;
+		const end = (acc / total) * 360;
+		return { id: s.id, start, end, bisector: (start + end) / 2, share: s.weight / total };
+	});
+}
+
+/* ---- segmentAngle: the segment's bisector, degrees from top, clockwise ---- */
+export function segmentAngle(id: WheelSegmentId, segments?: WheelSegment[]): number {
+	return segmentSpans(segments).find((s) => s.id === id)?.bisector ?? 0;
+}
+
+/** Declines (skip/exit after landing) allowed before the wheel locks until
+ *  the next card is dealt (fix300 #29): free unlimited rerolls let a couple
+ *  fish for Golden (2.8%, ~36 spins) at no cost. */
+export const WHEEL_MAX_DECLINES = 3;
 
 /* ---- spinDurationMs: honour prefers-reduced-motion ---- */
 export function spinDurationMs(reducedMotion?: boolean): number {

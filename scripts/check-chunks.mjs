@@ -15,9 +15,9 @@
  * Pass --apk (from postbuild:apk) for the APK variant, whose entry chunk also
  * carries the staged-art manifest (art.apk.ts globs every staged webp).
  */
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = path.join(ROOT, 'dist/assets');
@@ -39,11 +39,46 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  // Ratcheted 2027-01-01 (buffy): ported the Card 10/10 pass from ebe0a81 into this line
-  // (Card/CardFace/CardMeta + card-juice bend/spring math, card-timebox soften timer, timer
-  // row in the sheet, sheet-over flow in the fit loop, together chip): measured 214,272B.
-  // Legitimate first-paint growth for the card fixes the owner asked to land; no new deps.
-  indexBytesMax: 216_000, // was 210,100; ported card 10/10 pass measured 214,272B
+  // Ratcheted 2026-12-30 for real modal traps (inert background + focus
+  // restore on every dialog/alertdialog): measured 210,672B.
+  // Ratcheted 2026-12-30 for P0 consent fixes (strike-out first deal, Browse
+  // adult gate, safeword soft/private): measured 211,323B.
+  // Ratcheted 2026-12-30 for P0 start/back fixes (start snapshot+revalidate,
+  // zero-card gate, APK Back routing): measured 213,069B.
+  // Ratcheted 2026-12-30 for privacy/games P0 fixes (recovery import,
+  // delete resurrection, Gravity Tower, Tower Pull farm): measured 213,561B.
+  // Ratcheted 2026-12-30 restoring the W1 #473 count recipe, Browse heat-edge
+  // filter and the #59 Advanced deck-rows disclosure lost in a stale-base
+  // merge: measured 215,181B. Merged with finale-share/release-Close fixes:
+  // measured 215,533B.
+  // Ratcheted 2026-12-30 for card swipe juice (bend/tilt/spring/overshoot,
+  // lib/card-juice): measured 217,256B on a6cd6a7, +1,898B over that base.
+  // Ratcheted 2026-12-30 for P1 sweep (lazy-chunk retry + tap-to-retry,
+  // timer deadline, swipe fly-timer clear): measured 218,198B.
+  // Ratcheted 2026-12-30 for seed-boundary tags + night/custom/import
+  // sanitizers (consent-truthfulness): measured 222,460B isolated.
+  // Ratcheted 2026-12-30 for living card art (parallax lerp + reactive
+  // light tracking, Fred): measured 223,295B.
+  // Ratcheted 2026-12-30 for 5 polish passes + sound design combined:
+  // measured 224,215B index.
+  // Ratcheted 2026-12-30 for the merged 100-bug fix (all 8 lanes: engine,
+  // room games, UI/a11y, storage, local games): measured 232,137B index.
+  // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H merged:
+  // consent/privacy/rooms/room-games/local-games/engine-UI/build/content):
+  // measured 241,732B index.
+  // Ratcheted 2026-12-30 for the third 100-bug fix (fix300 lanes A-H merged:
+  // consent/safeword/seed gates, content gates, rooms net + both-seat reset
+  // consent, room/local game rebalance, engine lifecycle, storage/privacy,
+  // UI/a11y — the eager App/reducer/game/wheel surface grows ~10.6KB):
+  // measured 252,293B index.
+  // Ratcheted 2026-12-30 merging master 2263545 (pacing climb + All Cards
+  // mode + deck-balanced dealing + slider step readout) into fix300:
+  // measured 253,843B index.
+  // Ratcheted 2026-12-30 merging card-design/juice/bend/flicker/art-guard/
+  // gap211-registry onto fix300: measured 255,839B index.
+  // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
+  // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
+  indexBytesMax: 265_600, // Ratcheted 2027-01-01 (card-lane merge 8f35a39): measured 265,570B (was 264,840B at the 12-31 ratchet; +730B = Card 10/10 port JS)
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -69,10 +104,51 @@ export const BUDGETS = {
   // measured 216,236B.
   // Ratcheted 2026-12-28 for the camera notch housing + topbar cutout clearance (felt stays
   // edge-to-edge): measured 218,510B with the notch at its first refined size.
-  // Ratcheted 2027-01-01 (buffy): ported the Card 10/10 pass from ebe0a81 into this line
-  // (card sheet layout, bend-light shading, timer row, two-panel desktop rules, art frame):
-  // measured 219,928B. Same commit as the index ratchet above.
-  totalCssBytesMax: 221_000, // was 219,000; ported card 10/10 pass measured 219,928B
+  // Ratcheted 2026-12-30 for setup/games visual audit fixes (contained filled
+  // Start CTA, named vibe cue, games scroll fade + meta contrast): measured 220,622B.
+  // Ratcheted 2026-12-30 for labeled chrome + art band/pips + no-art plate
+  // redesign (7bb0551): measured 223,276B combined.
+  // Ratcheted 2026-12-30 for cohesion/chrome-calm/setup-order + juice
+  // (press spring/glow on buttons, setup, games): measured 227,050B combined.
+  // Ratcheted 2026-12-30 for seed boundary tag chips: measured 228,312B isolated.
+  // Ratcheted 2026-12-30 for setup 11/10 (living vibe-reactive hero, premium
+  // flourish on thread/slider/deck selector, Fred): measured 230,079B combined.
+  // Ratcheted 2026-12-30 for the 360px release-label visually-hidden rule
+  // (S23 audit V1 pin restored after labeled-chrome dropped it): measured 230,587B.
+  // Ratcheted 2026-12-30 whole-app polish audit (Custom 2x2 tiles/empty plate,
+  // Seed 44px chips/panel, Browse card frame, Wheel disc/legend): measured 231,501B.
+  // Ratcheted 2026-12-30 for living card art (layered parallax, breathing
+  // glow, reactive light, rising motes; heat-scaled): measured 234,073B.
+  // Ratcheted 2026-12-30 for living plate (no-art breathe/parallax/light/
+  // motes): measured 236,211B CSS, index 223,610B.
+  // Ratcheted 2026-12-30 for 5 polish passes (Celebration/Closer,
+  // Kept/Recovery, Wheel/Shoot, Private/Warn, minigames) combined:
+  // measured 242,824B CSS after token-only Wheel/Shoot.
+  // Ratcheted 2026-12-30 for empty-slab polish (Browse deck plate/full-width
+  // card, Splash sample face, Custom empty seal, Shoot title/rings) + in-flow
+  // undo bar: measured 244,808B CSS.
+  // Ratcheted 2026-12-30 for the fix/ember-10to10 + fix100/integration merge
+  // (100-bug UI/a11y CSS on top of the polish tree; index measured 232,463B
+  // against the 233,000 cap): measured 246,181B CSS.
+  // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H):
+  // measured 247,264B CSS.
+  // Ratcheted 2026-12-30 for the third 100-bug fix (fix300 lanes A-H:
+  // reset-propose room UI, inert stage chrome, privacy/seed/shoot a11y):
+  // measured 248,214B CSS.
+  // Ratcheted 2026-12-30 merging card-design (gilded plate/medallion/
+  // cartouche) + juice + bend v2 crease/shadow + flicker composed
+  // animations onto fix300: measured 251,863B CSS.
+  // Ratcheted 2026-12-31 merging grade-fix lanes: measured 257,297B CSS.
+  // Overflow local-games CSS measured 252,588B on its own base.
+  totalCssBytesMax: 259_300, // Ratcheted 2027-01-01 round-6/8 P2s (disabled-Start step-down + compact heat-stem hide): measured 259,253B (was 259,022B at round-6)
+  // #93: public/ ships verbatim into dist, but only dist/assets was
+  // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
+  // invisibly (moved to content/art-source/, preserved, not shipped).
+  // Budget the whole public payload: measured 5,274,919B on disk after the
+  // move (art 2.45MB + deck-faces 1.35MB + screenshots/icons/hero).
+  // Ratcheted 2026-12-31 (overflow): deleted 463,736B unreferenced/duplicate
+  // deck-face files; measured 4,816,487B.
+  publicBytesMax: 4_900_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
@@ -88,13 +164,16 @@ export const APK_BUDGETS = {
      build 12 pre-rebase; +2.3k from wave-2). APK budget had never been re-run on master-era
      code before build 13 â€” this is the first APK gate on the rebased tree, not a regression
      introduced tonight. */
-  /* ratcheted 350k->381k 2027-01-01 (buffy, 2.9.43): measured index 377,045B in the APK
-     build after the art reseed (1676 staged frames in art-local; the manifest rides the entry
-     chunk via art.apk.ts). The 350k cap dated from 900 staged frames (332,141B measured
-     2026-12-25); the growth is the keeper-art corpus, not first-paint logic — 2.9.43 itself
-     adds 0 bytes to index (377,045B before and after the card CSS pass). Headroom ~1%. */
-  indexBytesMax: 381_000,
-  totalJsBytesMax: 1_700_000,
+  // Ratcheted 2026-12-30 fix300 S23 build: APK index measured 407,513B /
+  // total JS 1,799,418B at 6695ac3 (staged-art manifest at 1,609 frames +
+  // fix300/pacing eager growth; PWA index 253,843B). Caps keep ~2% headroom.
+  // Ratcheted 2026-12-30 card/juice/bend/flicker/art merges S23 build:
+  // APK index measured 417,510B / total JS 1,816,749B at 425af61
+  // (staged-art manifest at 1,689 frames). Caps keep ~1% headroom.
+  // Ratcheted 2026-12-31 grade-fix + overflow merges S23 build:
+  // APK index measured 428,379B / total JS 1,843,251B at d9ca5f5.
+  indexBytesMax: 433_000,
+  totalJsBytesMax: 1_862_000,
 };
 
 export function measureChunks(dir = ASSETS) {
@@ -107,7 +186,11 @@ export function measureChunks(dir = ASSETS) {
     .map((f) => ({ file: f, bytes: readFileSync(path.join(dir, f)).length }))
     .sort((a, b) => b.bytes - a.bytes);
   const index = sizes.find((s) => /^index-/.test(s.file));
+  const allFiles = readdirSync(dir).map((f) => ({ file: f, bytes: readFileSync(path.join(dir, f)).length }))
+    .sort((a, b) => b.bytes - a.bytes);
   return {
+    allFiles,
+    largestAsset: allFiles[0] ?? null,
     indexBytes: index?.bytes ?? 0,
     totalJsBytes: sizes.reduce((n, s) => n + s.bytes, 0),
     totalCssBytes: cssBytes,
@@ -116,9 +199,44 @@ export function measureChunks(dir = ASSETS) {
   };
 }
 
+/** Total bytes under public/ (ships verbatim) + per-top-entry breakdown. */
+export function measurePublic(dir = path.join(ROOT, 'public')) {
+  if (!existsSync(dir)) return null;
+  let total = 0;
+  const byEntry = {};
+  const walk = (d, top) => {
+    for (const name of readdirSync(d)) {
+      const p = path.join(d, name);
+      const st = statSync(p);
+      if (st.isDirectory()) walk(p, top ?? name);
+      else { total += st.size; byEntry[top ?? name] = (byEntry[top ?? name] ?? 0) + st.size; }
+    }
+  };
+  walk(dir, null);
+  return { totalBytes: total, byEntry };
+}
+
+export function checkPublicBudget(measured, budgets = BUDGETS) {
+  if (!measured) return ['public/ missing'];
+  if (budgets.publicBytesMax != null && measured.totalBytes > budgets.publicBytesMax) {
+    const top = Object.entries(measured.byEntry).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => `${k} ${v}B`).join(', ');
+    return [`public payload ${measured.totalBytes}B exceeds budget ${budgets.publicBytesMax}B (largest: ${top}) — unreferenced assets belong in content/, not public/`];
+  }
+  return [];
+}
+
 export function checkBudgets(measured, budgets = BUDGETS) {
   const fails = [];
   if (!measured) return ['dist/assets missing â€” run npm run build first'];
+  // #77: an empty/entry-less dist used to pass (0 <= every cap), and a huge
+  // non-JS/CSS asset (900KB webp) was invisible to every budget.
+  if (Array.isArray(measured.files) && measured.files.length === 0 && !measured.indexBytes) fails.push('dist/assets has no JS chunks — empty or entry-less dist');
+  else if (!measured.indexBytes) fails.push('dist/assets has no index-*.js entry chunk');
+  const bigAsset = measured.largestAsset ?? measured.largest;
+  if (bigAsset && bigAsset.bytes > budgets.singleChunkBytesMax) {
+    fails.push(`largest asset ${bigAsset.file} ${bigAsset.bytes}B exceeds budget ${budgets.singleChunkBytesMax}B`);
+  }
   if (measured.indexBytes > budgets.indexBytesMax) {
     fails.push(`index chunk ${measured.indexBytes}B exceeds budget ${budgets.indexBytesMax}B (first-paint regression)`);
   }
@@ -134,15 +252,15 @@ export function checkBudgets(measured, budgets = BUDGETS) {
   return fails;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const apk = process.argv.includes('--apk');
   const budgets = apk ? APK_BUDGETS : BUDGETS;
   const m = measureChunks();
-  const fails = checkBudgets(m, budgets);
+  const pub = measurePublic();
+  const fails = [...checkBudgets(m, budgets), ...checkPublicBudget(pub, budgets)];
+  if (pub) console.log(`public payload: ${pub.totalBytes}B (budget ${budgets.publicBytesMax})`);
   if (m) {
     console.log(`chunks${apk ? ' (apk)' : ''}: index ${m.indexBytes}B (budget ${budgets.indexBytesMax}) Â· total JS ${m.totalJsBytes}B (budget ${budgets.totalJsBytesMax}) Â· total CSS ${m.totalCssBytes ?? 0}B (budget ${budgets.totalCssBytesMax}) Â· largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${budgets.singleChunkBytesMax})`);
     for (const s of m.files.slice(0, 3)) console.log(`  ${s.file} ${s.bytes}B`);

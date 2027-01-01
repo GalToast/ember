@@ -4,12 +4,13 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import GoRow from './GoRow.svelte';
   import WarnBlock from './WarnBlock.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, loadCustom, load, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { tick } from 'svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
   import EmberBackdrop from './EmberBackdrop.svelte';
+  import { haptics } from '../lib/haptics';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -19,6 +20,7 @@
   // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
   // explicit intent for the full matrix counts, so HeatMatrix loads everything on open.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
+  import { setupZeroCards, setupSafewordRequired } from '../lib/setup-pool';
 
   let {
     names = $bindable(),
@@ -42,7 +44,11 @@
     onPrivacy,
     onRecord,
     seedsPlanted = 0,
+    extraAdultContent = false,
+    extraConsentRequired = false,
     onSeeds,
+    starting = false,
+    startError = '',
   }: {
     names: { a: string; b: string };
     mode: Mode;
@@ -65,7 +71,14 @@
     onPrivacy?: () => void;
     onRecord?: () => void;
     seedsPlanted?: number;
+    /** fix300 #4/#5: adult content the deck gate cannot see (hot custom
+     *  cards, a planted explicit wish) — surfaces the consent chip. */
+    extraAdultContent?: boolean;
+    /** …and whether starting is blocked until that opt-in is ticked. */
+    extraConsentRequired?: boolean;
     onSeeds?: () => void;
+    starting?: boolean;
+    startError?: string;
   } = $props();
 
   let warn = $state(false);
@@ -82,7 +95,18 @@
   // their original testids and handlers, so no test id was hidden, renamed, or duplicated.
   type DockId = 'play' | 'browse' | 'wishes' | 'new' | 'settings';
   let dockOpen = $state<null | DockId>(null);
-  const toggleDock = (id: DockId) => { dockOpen = dockOpen === id ? null : id; };
+  const toggleDock = (id: DockId) => {
+    if (dockOpen === id) closeDock(id);
+    else dockOpen = id;
+  };
+  // Closing the panel while focus sits inside it (toggle, outside click)
+  // dropped focus to <body>; return it to the owning door like Escape does.
+  function closeDock(id: DockId) {
+    const panel = document.getElementById(`dock-panel-${id}`);
+    const focusInside = !!panel && panel.contains(document.activeElement);
+    dockOpen = null;
+    if (focusInside) tick().then(() => (document.querySelector(`[data-testid="dock-${id}"]`) as HTMLElement | null)?.focus());
+  }
   $effect(() => {
     if (!dockOpen) return;
     const id = dockOpen;
@@ -98,7 +122,7 @@
     if (!dockOpen) return;
     const t = e.target;
     if (t instanceof Element && t.closest('.more')) return;
-    dockOpen = null;
+    closeDock(dockOpen);
   }
   function closeDockEscape(e: KeyboardEvent) {
     if (e.key !== 'Escape' || !dockOpen) return;
@@ -115,13 +139,32 @@
     node.scrollTop = 0;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
-  const adultSelected = $derived(hasAdultDeck(decks));
+  const adultSelected = $derived(hasAdultDeck(decks) || extraAdultContent);
+  const consentRequired = $derived(hasAdultDeck(decks) || extraConsentRequired);
+  // Zero-card Start (P0): Extreme at ceiling <=6 / Mindfuck at <=7 showed
+  // "0 cards" yet Start stayed enabled and the night instantly ended.
+  // Only block when zero is KNOWN: every selected deck is loaded (an
+  // unloaded deck is unknown, not empty - saveData may skip the mount
+  // load) and no eligible custom card rescues the pool. The lifecycle
+  // re-checks the real pool after loading, before anything is cleared.
+  // fix200 #9: pool math lives in lib/setup-pool — the pool is selected
+  // decks + custom cards (what draw() deals from), in both directions.
+  const poolInput = $derived.by(() => ({
+    decks: [...decks],
+    loaded: $decksStore,
+    custom: loadCustom(),
+    heatCeiling,
+    retired: load().retired,
+    strikeOut: [...strikeOut],
+    adultConsent,
+  }));
+  const zeroCards = $derived(setupZeroCards(poolInput));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
-    && decks.length > 0 && (!adultSelected || adultConsent));
+    && decks.length > 0 && (!consentRequired || adultConsent) && !zeroCards && !starting);
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
-  const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
+  const safewordRequired = $derived(setupSafewordRequired(poolInput, NEGOTIATION_GATE));
   const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
   // APK surfaces have no Web Push (Capacitor WebView, no FCM bridge — #6 verdict 2026-12-16):
   // the honest signal is counted rooms whose stored turn is yours.
@@ -181,9 +224,13 @@
     names.a.trim() && names.b.trim()
       ? decks.length === 0
         ? 'Pick at least one deck to start.'
-        : adultSelected && !adultConsent
+        : consentRequired && !adultConsent
           ? 'Confirm you’re both 18+ and opting in.'
-          : ''
+          : zeroCards
+            ? 'No cards at this heat — raise the ceiling or pick another deck.'
+            : starting
+              ? 'Starting…'
+              : startError
       : names.a.trim() || names.b.trim()
         ? 'Add the other name to start.'
         : 'Add both names to start.',
@@ -234,9 +281,9 @@
   });
 </script>
 
-<div class="wrap enter" use:landAtTop>
+<div class="wrap enter" data-vibe={mode} use:landAtTop>
   <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
-  <EmberBackdrop strength={0.55} />
+  <EmberBackdrop strength={0.82} calm vibe={mode} heat={heatCeiling} />
   <SetupHeader bind:names {resumeLabel} {resumeConsentPending} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
@@ -246,13 +293,8 @@
   <ModePicker bind:mode bind:heatCeiling bind:ceilingRaised bind:warn {customDecks} {deckSummary} {modeName} {returningLine} {waitingLine} {setMode} />
   {/if}
 
-  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
-       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
-       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
-       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
-  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
-  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
-
+  <!-- ORDER (2026-12-30 re-audit): heat/count/Advanced BEFORE Start — the controls
+       that change what starting means are read before the primary action, not after it. -->
   {#if !resumeLabel || showFreshForm}
   <!-- THE SURFACE (2026-11-28, #59 option C 2026-12-23): the matrix IS the edge, and fine deck
        control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
@@ -261,6 +303,13 @@
     <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? null : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
+
+  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
+       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
+       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
+       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} onStart={() => { haptics.start(); onStart(); }} />
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
@@ -284,17 +333,14 @@
        ptp-open, custom-open, record-open, privacy-open, seeds-open) — the doors are the new layer. -->
   <div class="more" data-testid="more">
     <button class="browse-btn door primary" class:open={dockOpen === 'play'} data-testid="dock-play"
-      aria-haspopup="true" aria-expanded={dockOpen === 'play'} aria-controls="dock-panel-play"
       onclick={onGames} title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /><span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'browse'} data-testid="dock-browse"
-      aria-haspopup="true" aria-expanded={dockOpen === 'browse'} aria-controls="dock-panel-browse"
       onclick={onBrowse} title="flip through any deck without starting a night">
       <Icon name="truth" size={15} /><span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
     <button class="browse-btn door" class:planted={seedsPlanted > 0} class:open={dockOpen === 'wishes'} data-testid="dock-wishes"
-      aria-haspopup="true" aria-expanded={dockOpen === 'wishes'} aria-controls="dock-panel-wishes"
       aria-label={seedsPlanted > 0 ? `Wishes — ${seedsPlanted} sealed` : 'Wishes'}
       onclick={onSeeds} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
       {#if seedsPlanted > 0}<span class="wish-badge" aria-hidden="true">{seedsPlanted}</span>{/if}
@@ -306,7 +352,6 @@
       <Icon name="heart" size={15} /><span class="blbl">New</span><span class="bsm">New</span>
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'settings'} data-testid="dock-settings"
-      aria-haspopup="true" aria-expanded={dockOpen === 'settings'} aria-controls="dock-panel-settings"
       onclick={onPrivacy} title="export, import, or delete everything Ember stores">
       <Icon name="expand" size={15} /><span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
@@ -351,19 +396,20 @@
 <style>
   .wrap {
     flex: 1;
-    /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
-       `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
-       even when --ink is overridden here, which is what sank the first attempt. */
-    margin: 0 8px 10px; /* 2.9.28: top margin removed so the sheet meets the camera-safe padding seamlessly (no band / no gap) */
+    /* Dark felt play field (Fred 2026-12-30): setup is dealt on the same table
+       as the card and games — no cream sheet, no brown ink. Felt + vignette live
+       on #app (app.css), hero figures breathe behind at the edges, and this
+       column carries only ember light: a warm crown over the headline and a low
+       glow under Start, so the eye falls brand -> names -> vibe -> fire. */
+    margin: 0;
     color: var(--ink);
-    /* 2.9.25: the setup sheet goes dark/homogenous. The old "Direction C stationery"
-       printed a light cream sheet (#f6ecdc→#e4d3b7) with dark-brown ink — off-brand
-       (Fred: cream not 10/10). Dark sheet + inherited root light-ink keeps the
-       sheet-on-felt craft (inset rule, enter animation) without the cream. */
-    background: linear-gradient(180deg, color-mix(in srgb, #171019 72%, transparent), color-mix(in srgb, #120c18 72%, transparent) 62%, color-mix(in srgb, #0a0609 78%, transparent)); /* 2.9.30: translucent so the EmberBackdrop hero artwork reads through behind resume content (it was hidden under an opaque sheet) */
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent);
-    /* 2.9.31: .hero-bg (the EmberBackdrop hero artwork) was display:none here — that is
-       why the image never showed on the resume screen. Restored so the artwork reads. */
+    --room-glow: var(--ember);
+    --room-glow-2: var(--pink);
+    background:
+      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--room-glow) 12%, transparent), transparent 66%),
+      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--room-glow-2) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--bg) 42%, transparent));
+
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
@@ -384,7 +430,7 @@
        24px from the top edge, i.e. straight under it. env(safe-area-inset-top) is 0 in this WebView
        (the activity draws fullscreen), so the clearance has to be an explicit floor, not a max()
        that resolves to the old 16-24px clamp. */
-    padding: clamp(16px, 3vmin, 40px); /* top clearance now owned by #app (--safe-top) */
+    padding: clamp(16px, 3vmin, 40px); padding-top: calc(var(--safe-top) + clamp(16px, 3vmin, 40px)); /* surface fills to the glass; brand clears the punch-hole */
     z-index: 1; overflow-y: auto;
     position: relative;
   }
@@ -393,11 +439,13 @@
      the right column and washed "Start the night" (enabled=true) to grey-on-orange (S21
      capture 2026-12-22). No extra specificity, so the sticky .more rule still wins. */
   .wrap > :global(*:not(.hero-bg)) { position: relative; z-index: 1; }
-  /* eccentric touch: the brand heart breathes with ember light */
-  @keyframes emberBreathe {
-    0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.4)); }
-    50% { filter: drop-shadow(0 0 14px rgba(255, 122, 61, 0.7)); }
-  }
+  /* vibe-reactive room light (11/10): the whole table re-lights with the pick */
+  .wrap[data-vibe='chill'] { --room-glow: var(--p1); --room-glow-2: var(--ember-soft); }
+  .wrap[data-vibe='heat'] { --room-glow: var(--ember); --room-glow-2: #ff3d2e; }
+  .wrap[data-vibe='all'] { --room-glow: var(--ember); --room-glow-2: #b04dff; }
+  .wrap[data-vibe='inferno'] { --room-glow: #ff3d2e; --room-glow-2: var(--ember); }
+  .wrap[data-vibe='extreme'] { --room-glow: #b04dff; --room-glow-2: #ff2e88; }
+  .wrap[data-vibe='mindfuck'] { --room-glow: #ff2e88; --room-glow-2: #b04dff; }
   /* ITEM 1: the one plain teaching line. */
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
@@ -406,16 +454,8 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  @keyframes threadGlow {
-    0%, 100% { opacity: 0.65; }
-    50% { opacity: 1; }
-  }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
-  @keyframes ampGlow {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
-  }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
@@ -427,10 +467,6 @@
   /* Phone widths: the 1-10 tick row under the heat rail is 7px - below any legibility
      floor. The visible "Heat ceiling" label and the "N of 10" value stay. */
   @media (max-width: 420px) { .matrix-inline :global(.mx-scale) { display: none; } }
-  @keyframes startGlow {
-    0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
-    50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
-  }
   .browse-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     /* 44px floor: the 2026-11-25 compaction had these at 33px, which is below both the WCAG
@@ -442,7 +478,7 @@
        on a quiet tinted plate — not a bare word list. Full-bleed gradient footer
        keeps them grounded against the hero photo. */
     padding: 8px 8px 7px; border-radius: 12px;
-    background: rgba(255, 250, 240, 0.45);
+    background: color-mix(in srgb, var(--shell-stock) 72%, transparent);
     border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(11.5px, 1.5vmin, 13px); font-weight: 650; text-align: center;
     transition: all 0.2s var(--spring);
@@ -501,6 +537,17 @@
     .more { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     .more > .browse-btn { flex: none; width: 100%; max-width: none; }
     .more > .browse-btn.door { flex-direction: column; gap: 2px; font-size: 11px; }
+  }
+
+  /* Tall phones (2026-12-30 re-audit): at 390x844 the column ended at ADVANCED
+     and ~85px of empty felt sat above the dock — margin-top:auto on .more
+     parked ALL the slack in one dead band. On tall screens the slack is
+     distributed between sections instead (space-between; the auto margin
+     must go or it absorbs everything first). Overflow still falls back to
+     start alignment, so scrolling screens are unchanged. */
+  @media (min-height: 781px) and (max-width: 699px) {
+    .wrap { justify-content: space-between; }
+    .more { margin-top: 0; }
   }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
@@ -570,7 +617,7 @@
     min-width: 17px; height: 17px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: 9px; background: var(--ember); color: #160b09;
-    font-size: 10px; font-weight: 800; line-height: 1;
+    font-size: 11px; font-weight: 800; line-height: 1;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   }
 
@@ -584,7 +631,7 @@
        Start button sat 22px below the fold (bottom=590 in a 568 viewport) while
        the page itself did not scroll — unreachable CTA. Shave wrap/header gaps
        (~6 gaps x ~4px + header) to buy back >=37px at this breakpoint. */
-    .wrap { gap: 6px; padding-bottom: 8px; }
+    .wrap { gap: 4px; padding-bottom: 6px; }
     /* RESTORED 2026-12-16 (a371eeb deleted it with the stale `.hero h1` selector in the same
        list): at 320x568 this keeps the h1 at 19px on ONE line; without it the max-height:780
        clamp (22px) wraps the title to two lines -> header 61->84px -> 20px over the wrap
@@ -595,9 +642,9 @@
   /* W1 #473 visible count recipe adds a line at 320x568; reclaim vertical air (never
      touch-target height) so Linux CI font metrics cannot push the wrap into scroll. */
   @media (max-height: 660px) and (max-width: 340px) {
-    .wrap { gap: 3px; padding-block: 5px; }
-    .matrix-inline { margin-top: 2px; }
-    .more { margin-top: 2px; }
+    .wrap { gap: 3px; padding-block: 3px; }
+    .matrix-inline { margin-top: 0; }
+    .more { margin-top: 0; }
   }
 
   /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
@@ -617,8 +664,8 @@
          spilling out of its 52px button and below the fold. So the CTA gets a FLOOR instead of a share —
          `minmax(0, 300px)` — and the left column takes the rest. Measured at 640, 666 and 780 wide: Start is
          223px, one line at the real 15px size, inside the viewport, no horizontal scroll, no overlap. */
-      gap: 4px;
-      padding-block: 3px;
+      gap: 2px;
+      padding-block: 2px;
       grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
       grid-template-areas:
         "head matrix"
@@ -636,7 +683,7 @@
     .wrap > *, .wrap > :global(*:not(.hero-bg)) { min-width: 0; max-width: 100%; }
     .matrix-inline { grid-area: matrix; }
     /* Back to the quiet centered row: two columns, no full-bleed band (S23 audit 2026-12-22). */
-    .more { grid-area: more; margin-top: 4px; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
+    .more { grid-area: more; margin-top: 0; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
   }
 
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
@@ -658,12 +705,13 @@
   /* UX hierarchy 2026-12-25: 'Play a game' is the primary next-step on Setup, not a
      seventh identical grey tab. Placed last so it wins the flat-nav cascade above. */
   .more > .browse-btn.primary {
-    background: linear-gradient(120deg, var(--ember-soft), var(--ember));
-    border: 1px solid var(--ember-soft);
-    color: #f6ead6;
-    :global(svg) { color: #f6ead6; }
+    /* Density 2026-12-30: filled gradient made Play a second primary competing
+       with Start. Tinted outline keeps it first among doors, Start stays the CTA. */
+    background: none;
+    border: 0;
+    color: var(--ember-soft);
+    :global(svg) { color: var(--ember-soft); }
     font-weight: 800;
-    box-shadow: 0 6px 20px rgba(0,0,0,.35);
   }
 
   /* MEASURED 2026-12-09 (desktop 1424x800): .more stayed a 560px horizontal scroller even with
@@ -707,12 +755,30 @@
     min-width: 180px;
     padding: 8px;
     border-radius: 14px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    border: 1px solid var(--edge);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(6px);
+    /* Grade 2026-12-31: 88%-opaque panel let the Start button ghost through
+       the New sheet — read as a rendering bug. Fully opaque matte stock,
+       ember-tinted edge, deeper shadow; scrim below dims the page behind. */
+    background: var(--shell-stock);
+    border: 1px solid color-mix(in srgb, var(--ember) 30%, var(--edge));
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62), inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 10%, transparent);
   }
   .dock-panel.open { display: flex; }
+  /* Scrim: the panel's translateX makes it the containing block for fixed
+     descendants, so size/centre the scrim on the panel and overshoot the
+     viewport (200dvh) instead of inset:0. pointer-events:none keeps the
+     existing popover contract — outside taps still close via the window
+     handler, doors stay tappable. z-index:-1 sits behind the panel's
+     buttons, above the page (panel is its own stacking context). */
+  .dock-panel.open::before {
+    content: '';
+    position: fixed;
+    left: 50%; top: 50%;
+    width: 100vw; height: 200dvh;
+    transform: translate(-50%, -50%);
+    background: rgba(8, 5, 4, 0.58);
+    z-index: -1;
+    pointer-events: none;
+  }
   .dock-panel .browse-btn {
     width: 100%;
     flex-direction: column; gap: 2px;
@@ -729,7 +795,7 @@
       padding-inline: 2px; justify-content: center; overflow-x: visible;
       mask-image: none; -webkit-mask-image: none; }
     .more > .browse-btn { width: 100%; min-width: 44px; flex-direction: column; gap: 2px;
-      padding: 4px 0; font-size: 9px; align-items: center; justify-content: center; }
+      padding: 4px 0; font-size: 11px; align-items: center; justify-content: center; }
     .more > .browse-btn .blbl { display: none; }
   }
 </style>

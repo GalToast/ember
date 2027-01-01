@@ -4,7 +4,7 @@
 
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { rmSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 // Portable paths (2026-12-15): hardcoded '/c/Program Files/nodejs/node' +
@@ -12,7 +12,10 @@ import { execFileSync } from 'node:child_process';
 // everywhere else (local + CI). Use process.execPath, repo root from this
 // file, and the OS temp dir.
 const ROOT = resolve(import.meta.dirname, '..');
-const DECKS_DIR = resolve(tmpdir(), 'ember-deck-test-fixtures');
+// Unique per process: a fixed tmp name made concurrent test runs (two
+// agents/CI jobs on one box) delete each other's fixtures mid-test —
+// observed 2026-12-30 as "valid deck" failing on another run's dup-deck.
+const DECKS_DIR = mkdtempSync(resolve(tmpdir(), 'ember-deck-test-fixtures-'));
 
 let passed = 0;
 let failed = 0;
@@ -182,8 +185,22 @@ writeDeck('card-empty.json', {
 });
 const r10 = runLint();
 const o10 = r10.stdout + r10.stderr;
-assert(r10.exitCode === 1, 'empty per-card tags array should exit 1. exitCode: ' + r10.exitCode + '. out: ' + o10.substring(0, 300));
-assert(o10.includes('empty array'), 'should say empty array. out: ' + o10.substring(0, 300));
+assert(r10.exitCode === 0, 'empty per-card tags array is reviewed-none and should exit 0. exitCode: ' + r10.exitCode + '. out: ' + o10.substring(0, 300));
+assert(o10.includes('per-card tags 1/1'), 'reviewed-none counts as covered. out: ' + o10.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 10b: contradictory tag pair FAIL ----
+console.log('--- Test 10b: contradictory tags ---');
+setup();
+writeDeck('card-contradictory.json', {
+  name: 'Card Contradictory',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['hands-mouth-only', 'penetration'] }],
+});
+const r10b = runLint();
+const o10b = r10b.stdout + r10b.stderr;
+assert(r10b.exitCode === 1, 'hands-mouth-only + penetration should exit 1. exitCode: ' + r10b.exitCode + '. out: ' + o10b.substring(0, 300));
+assert(o10b.includes('contradictory tags'), 'should say contradictory tags. out: ' + o10b.substring(0, 300));
 console.log('  PASS');
 
 // ---- test 11: untagged cards advisory (no error) ----

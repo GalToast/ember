@@ -50,19 +50,22 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   check('windowMs follows the act, not a smooth curve', windowMs(0) === ACTS[0].window && windowMs(4) === ACTS[1].window && windowMs(9) === ACTS[2].window);
 }
 
-// ---- the goal: a chain of 8 wins --------------------------------------------------------
+// ---- the goal: a chain of 10 wins (fix300 #21) -------------------------------------------
 {
-  check('the goal is a chain of eight', GOAL_CHAIN === 8);
-  // build a chain by matching bold options, which pay two
+  check('the goal is a chain of ten', GOAL_CHAIN === 10);
+  // build a chain by matching reads whose stakes follow the events
   let s = begin(initRun(), 3);
-  const boldEvent = EVENTS.find((e) => e.stakes[0] === 'bold');
-  s = { ...s, current: boldEvent };
-  let guard = 0;
-  while (s.chain < GOAL_CHAIN && guard++ < 12) {
-    s = step({ ...s, current: boldEvent }, 0, 0, 3);
-    s = { ...s, current: boldEvent };
+  const boldLeft = EVENTS.find((e) => e.stakes[0] === 'bold');
+  const boldRight = EVENTS.find((e) => e.stakes[1] === 'bold');
+  const safeLeft = EVENTS.find((e) => e.stakes[0] === 'safe');
+  const safeRight = EVENTS.find((e) => e.stakes[1] === 'safe');
+  // honest reads follow the events — varied sides AND stakes, not a
+  // metronome (always-bold is a priced convention now; fix300 #21)
+  for (const [event, side] of [[boldLeft, 0], [boldLeft, 0], [safeRight, 1], [safeLeft, 0], [boldRight, 1], [boldRight, 1]]) {
+    if (s.chain >= GOAL_CHAIN) break;
+    s = step({ ...s, current: event }, side, side, 3);
   }
-  check('matching bold options reaches the goal in four beats', s.chain >= GOAL_CHAIN, s.chain);
+  check('matching varied reads reaches the goal', s.chain >= GOAL_CHAIN, s.chain);
   check('and the run is won, not merely tallying', s.won === true, { won: s.won, chain: s.chain });
 }
 
@@ -118,7 +121,7 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
 // ---- silence is a miss too ---------------------------------------------------------------
 {
   let s = step(begin(initRun(), 9), null, null);
-  check('nobody answering costs a thread', s.thread === START_THREAD - 1, s.thread);
+  check('nobody answering costs two threads (silence is not the discount)', s.thread === START_THREAD - 2, s.thread);
   check('silence records no divergence fragment', s.divergences.length === 0, s.divergences);
 }
 
@@ -191,6 +194,80 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   const one = begin(initRun(), 23);
   const two = begin(initRun(), 23);
   check('the same seed deals the same event', one.current?.id === two.current?.id);
+}
+
+
+// ---- anti-convention: always pressing the same side cannot win --------------------------
+{
+  let s = begin(initRun(), 3);
+  let guard = 0;
+  while (s.phase !== 'result' && guard++ < 40) s = step(s, 0, 0, 3);
+  check('always option 0 never reaches the goal', s.won !== true && s.best < GOAL_CHAIN, { best: s.best, won: s.won });
+}
+
+// ---- anti-convention: blind short cycles stall below the goal, honest varied wins -------
+// Alternating 0,1,0,1 blind used to win 300/300 seeds (only the immediate
+// repeat was priced). Confirmed short cycles (period <= 4) now hold the chain.
+{
+  for (const [name, pattern] of [['alternating', [0, 1]], ['0,0,1,1', [0, 0, 1, 1]], ['0,0,1', [0, 0, 1]], ['0,1,0,0', [0, 1, 0, 0]]]) {
+    let wins = 0;
+    let maxBest = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      let s = begin(initRun(), seed);
+      let guard = 0;
+      while (s.phase !== 'result' && guard++ < 40) {
+        const side = pattern[guard % pattern.length];
+        s = step(s, side, side, seed);
+      }
+      if (s.won) wins++;
+      maxBest = Math.max(maxBest, s.best);
+    }
+    check(`blind ${name} never wins in 300 seeds`, wins === 0 && maxBest < GOAL_CHAIN, { wins, maxBest });
+  }
+  // honest varied play: both read the event (side follows its content, so
+  // stakes vary with the deal) and agree — the goal is reached on most seeds.
+  // Always-bold, by contrast, is a priced convention (fix300 #21).
+  const readSide = (s) => [...s.current.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2;
+  let honestWins = 0;
+  for (let seed = 0; seed < 300; seed++) {
+    let s = begin(initRun(), seed);
+    let guard = 0;
+    while (s.phase !== 'result' && guard++ < 40) {
+      const side = readSide(s);
+      s = step(s, side, side, seed);
+    }
+    if (s.won) honestWins++;
+  }
+  check('honest varied reads win on most seeds', honestWins > 200, honestWins);
+}
+
+// ---- regression: a single anchor category must not collapse the deck (#2) --------
+// Stride-7 over a 21-pool visited 3 indices: 3 distinct events, 0/50 honest wins.
+{
+  for (const anchors of [['money'], ['time'], ['play'], ['work']]) {
+    let wins = 0;
+    let distinctTotal = 0;
+    for (let seed = 0; seed < 50; seed++) {
+      let s = begin(initRun(), seed, anchors);
+      const seen = new Set();
+      let guard = 0;
+      while (s.phase !== 'result' && guard++ < 40) {
+        seen.add(s.current.id);
+        const side = [...s.current.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2;
+        s = tap(tap(s, 'a', side), 'b', side);
+        s = endBeat(advance(s, windowMs(s.chain) + 10, seed, anchors), seed, anchors);
+      }
+      distinctTotal += seen.size;
+      if (s.won) wins++;
+    }
+    check(`anchor ${anchors[0]}: deck stays varied (avg distinct > 8)`, distinctTotal / 50 > 8, distinctTotal / 50);
+    check(`anchor ${anchors[0]}: honest varied reads win most seeds`, wins > 35, wins);
+  }
+  // silence costs at least as much as disagreeing, one tap or none (#81)
+  const s0 = begin(initRun(), 9);
+  const oneTap = advance(tap(s0, 'a', 0), windowMs(s0.chain) + 10, 9);
+  check('one-sided silence costs two threads', oneTap.thread === START_THREAD - 2, oneTap.thread);
+  check('the beat records the missing pick as null, not invented', oneTap.lastBeat?.b === null, oneTap.lastBeat);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

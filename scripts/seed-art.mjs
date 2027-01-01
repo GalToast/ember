@@ -37,9 +37,14 @@
  *   - missing/empty source            -> exit 1, nothing written
  *   - two source files for one card   -> exit 1 and list them (a keeper must be one frame)
  *   - sharp missing                   -> exit 1 with the reason
+ *   - corrupt/unreadable source frame -> exit 1, existing art-local/ untouched
  *   It never silently produces a partial set, because a partial set looks like a finished one.
+ *   Frames are converted into a staging sibling first (#82: the old code
+ *   rmSync'd art-local/ BEFORE sharp ran, so one corrupt source destroyed
+ *   the staged set and left a partial one). art-local/ is swapped only
+ *   after every frame converted successfully.
  */
-import { readdirSync, mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
+import { readdirSync, mkdirSync, writeFileSync, rmSync, renameSync, existsSync, lstatSync, realpathSync, cpSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
 
 const argv = process.argv.slice(2);
@@ -58,6 +63,10 @@ const OUT = 'art-local';
 const WIDTH = Number(arg('width', 512));
 const QUALITY = Number(arg('quality', 80));
 const IMAGE_EXT = new Set(['.png', '.webp', '.jpg', '.jpeg', '.avif']);
+if (!Number.isInteger(WIDTH) || WIDTH < 16 || WIDTH > 4096 || !Number.isInteger(QUALITY) || QUALITY < 1 || QUALITY > 100) {
+  console.error(`FAIL: --width ${WIDTH} / --quality ${QUALITY} out of range (width 16-4096, quality 1-100). Nothing written.`);
+  process.exit(1);
+}
 
 let sharp;
 try {
@@ -142,29 +151,79 @@ if (!allowShrink && byCard.size < existing) {
   process.exit(1);
 }
 
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+// Stage beside OUT (same filesystem, so the swap is a rename). Any failure
+// before the swap leaves the existing art-local/ byte-for-byte intact.
+const STAGING = `${OUT}.seed-staging-${process.pid}`;
+rmSync(STAGING, { recursive: true, force: true });
+mkdirSync(STAGING, { recursive: true });
 
 const report = { source: SRC, width: WIDTH, quality: QUALITY, written: [], unrecognised: [], bytes: 0 };
-for (const [card, [file]] of [...byCard.entries()].sort()) {
-  const src = join(SRC, file);
-  const dest = join(OUT, `${card}.webp`);
-  // Builder path guard (top50-v2 #43): no single repo-resident per-batch builder
-  // exists (OUT_CARDS lived outside the repo); seed-art.mjs is the closest script.
-  // The output filename must contain the card id being written; fail loudly before write.
-  if (!basename(dest).includes(card)) {
-    console.error(`FAIL: output basename '${basename(dest)}' lacks card id '${card}'. Nothing written.`);
-    process.exit(1);
+try {
+  for (const [card, [file]] of [...byCard.entries()].sort()) {
+    const src = join(SRC, file);
+    const dest = join(STAGING, `${card}.webp`);
+    if (!basename(dest).includes(card)) {
+      throw new Error(`output basename '${basename(dest)}' lacks card id '${card}'`);
+    }
+    const info = await sharp(src)
+      .resize({ width: WIDTH, withoutEnlargement: true })
+      .webp({ quality: QUALITY })
+      .toFile(dest);
+    report.written.push({ card, from: file, bytes: info.size, width: info.width, height: info.height });
+    report.bytes += info.size;
   }
-  const info = await sharp(src)
-    .resize({ width: WIDTH, withoutEnlargement: true })
-    .webp({ quality: QUALITY })
-    .toFile(dest);
-  report.written.push({ card, from: file, bytes: info.size, width: info.width, height: info.height });
-  report.bytes += info.size;
+  report.unrecognised = unrecognised;
+  writeFileSync(join(STAGING, '.seed-report.json'), JSON.stringify(report, null, 1));
+} catch (e) {
+  rmSync(STAGING, { recursive: true, force: true });
+  console.error(`FAIL: seeding aborted before swap — ${e.message}`);
+  console.error(`      Existing ${OUT}/ was NOT touched. Fix the source and re-run.`);
+  process.exit(1);
 }
-report.unrecognised = unrecognised;
-writeFileSync(join(OUT, '.seed-report.json'), JSON.stringify(report, null, 1));
+
+// Swap staging into place. A junction/symlink OUT (lanes link the main
+// tree's art-local) must keep pointing at its target, so replace the
+// target's contents (with a moved-aside backup for rollback) instead of
+// renaming over the link.
+try {
+  if (existsSync(OUT) && lstatSync(OUT).isSymbolicLink()) {
+    const target = realpathSync(OUT);
+    const backup = `${target}.seed-backup-${process.pid}`;
+    mkdirSync(backup, { recursive: true });
+    const moved = [];
+    try {
+      for (const name of readdirSync(target)) {
+        renameSync(join(target, name), join(backup, name));
+        moved.push(name);
+      }
+      for (const name of readdirSync(STAGING)) cpSync(join(STAGING, name), join(target, name));
+    } catch (e) {
+      for (const name of readdirSync(target)) rmSync(join(target, name), { recursive: true, force: true });
+      for (const name of moved) renameSync(join(backup, name), join(target, name));
+      rmSync(backup, { recursive: true, force: true });
+      throw e;
+    }
+    rmSync(backup, { recursive: true, force: true });
+    rmSync(STAGING, { recursive: true, force: true });
+  } else if (existsSync(OUT)) {
+    const backup = `${OUT}.seed-backup-${process.pid}`;
+    rmSync(backup, { recursive: true, force: true });
+    renameSync(OUT, backup);
+    try {
+      renameSync(STAGING, OUT);
+    } catch (e) {
+      renameSync(backup, OUT); // roll back: old set restored
+      throw e;
+    }
+    rmSync(backup, { recursive: true, force: true });
+  } else {
+    renameSync(STAGING, OUT);
+  }
+} catch (e) {
+  rmSync(STAGING, { recursive: true, force: true });
+  console.error(`FAIL: could not swap staged art into ${OUT}/ — ${e.message}`);
+  process.exit(1);
+}
 
 console.log(`seeded ${report.written.length} card(s) into ${OUT}/`);
 console.log(`  ${(report.bytes / 1048576).toFixed(2)} MB total, ${WIDTH}px wide, webp q${QUALITY}`);

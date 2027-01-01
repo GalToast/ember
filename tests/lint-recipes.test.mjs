@@ -100,10 +100,10 @@ const missing = (() => {
   try {
     return { code: 0, out: execFileSync('node', [LINTER, '--dir', path.join(dir, 'absent'), '--decks', decks], { encoding: 'utf8' }) };
   } catch (e) {
-    return { code: e.status ?? 1, out: String(e.stdout || '') };
+    return { code: e.status ?? 1, out: String(e.stdout || '') + String(e.stderr || '') };
   }
 })();
-ok('absent recipes dir is a loud no-op', missing.code === 0 && /does not exist yet/.test(missing.out), missing.out.trim());
+ok('absent recipes dir FAILS (no green-by-vacancy)', missing.code === 1 && /does not exist/.test(missing.out), missing.out.trim());
 
 ok('coverage is reported as a number', /cards have a recipe/.test(dup.out), dup.out.trim().split('\n').slice(-3).join(' | '));
 

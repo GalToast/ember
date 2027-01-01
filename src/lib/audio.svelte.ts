@@ -1,10 +1,14 @@
 import { noteFailure } from './diagnostics';
 import { noteStorageWrite } from './storage-health';
+import { setSharedMuted, loadSharedMuted } from './mute.ts';
 /**
  * Ember audio — pure Web Audio synthesis, zero assets, zero deps.
  * All sounds are short, warm, and quiet by design: ambience for a bedroom, not a stadium.
  * The context is created/resumed inside user gestures (unlockAudio) so Android WebView
- * autoplay policy never eats a sound. Reduced-motion users get silent deals by default.
+ * autoplay policy never eats a sound. Reduced-motion users get silent
+ * decorative sounds (deal/whoosh/heartbeat/swell) by default; signal sounds
+ * (timer chime/tick, spice-bomb alert) still play — they carry information,
+ * and mute remains the one switch that silences everything.
  */
 import { noteAudioStateChange } from './audio-health.ts';
 
@@ -16,33 +20,75 @@ let muted = $state(false);
 export function isMuted() { return muted; }
 export function setMuted(m: boolean) {
   muted = m;
-  // B4 follow-through: persisted mute preference is a storage write — surface via storageHealth
-  try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { noteStorageWrite(false); }
-  // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics
-  if (m && ctx) ctx.suspend().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
-  else if (!m && ctx) ctx.resume().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  // One shared switch for audio + haptics (100-bug #97): the in-memory value
+  // governs both even when persisting it fails — that failure is reported
+  // under its own storage-health key instead of splitting the two surfaces.
+  noteStorageWrite(setSharedMuted(m), 'ember.muted');
+  applyMuteToCtx(m);
 }
+/**
+ * (Re)load mute from storage — boot, Privacy import/delete, cross-tab.
+ * Overflow: this used to flip only the flag, so importing a muted state
+ * left a running context unsuspended (and deleting/unmuting left a
+ * suspended one dead until the next gesture). The context follows the flag.
+ */
 export function loadMuted() {
-  // Benign: read failure on fresh install / private mode — no state change
-  try { muted = localStorage.getItem('ember.muted') === '1'; } catch { /* fresh */ }
+  const m = loadSharedMuted();
+  muted = m;
+  applyMuteToCtx(m);
   return muted;
+}
+
+/** Suspend/resume the live context to match the mute flag. */
+function applyMuteToCtx(m: boolean) {
+  // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics.
+  // A closed context can do neither; drop it so the next sound rebuilds one (#96).
+  if (ctx && ctx.state === 'closed') ctx = null;
+  else if (m && ctx && ctx.state === 'running') {
+    ctx.suspend()
+      .then(() => noteAudioStateChange(true))
+      .catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  } else if (!m && ctx) resumeCtx(ctx);
+}
+
+/** Resume a suspended/interrupted context; rejections are noted, never uncaught (#96). */
+function resumeCtx(c: AudioContext) {
+  // 'interrupted' is iOS Safari's state; not in TS's AudioContextState union.
+  if (c.state !== 'suspended' && (c.state as string) !== 'interrupted') return;
+  try {
+    c.resume()
+      .then(() => noteAudioStateChange(true))
+      .catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  } catch { noteAudioStateChange(false); noteFailure('audio'); }
+}
+
+/**
+ * The live context, rebuilt when the old one closed (100-bug #96: a closed
+ * or iOS-interrupted context used to be kept forever — sounds dead, or
+ * scheduled into a suspended context and burst-fired on resume).
+ */
+function ensureCtx(): AudioContext | null {
+  try {
+    if (ctx && ctx.state === 'closed') ctx = null;
+    if (!ctx) {
+      const c = new AudioContext();
+      ctx = c;
+      c.onstatechange = () => { if (c.state === 'closed' && ctx === c) ctx = null; };
+    }
+    return ctx;
+  } catch { noteFailure('audio'); return null; }
 }
 
 export function unlockAudio() {
   // Benign: gesture-less AudioContext unlock — autoplay policy may block, silence is fine
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
-  } catch { noteFailure('audio'); }
+  const c = ensureCtx();
+  if (c && !muted) resumeCtx(c);
 }
 
 function ac(): AudioContext | null {
-  // Benign: context creation/resume may fail — caller handles null
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  } catch { noteFailure('audio'); return null; }
+  const c = ensureCtx();
+  if (c) resumeCtx(c);
+  return c;
 }
 
 /** short noise burst through a bandpass — the "whoosh" body */
@@ -56,6 +102,7 @@ function noiseBurst(c: AudioContext, dur: number, freq: number, q: number, gainV
   const bp = c.createBiquadFilter();
   bp.type = 'bandpass';
   bp.frequency.value = freq;
+  if (sweepTo) { bp.frequency.setValueAtTime(freq, c.currentTime + when); bp.frequency.exponentialRampToValueAtTime(sweepTo, c.currentTime + when + dur); }
   bp.Q.value = q;
   const g = c.createGain();
   const t = c.currentTime + when;
@@ -84,62 +131,61 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
   o.stop(t + dur + 0.05);
 }
 
-/** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
-export function deal() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
+/** Overflow: reduced-motion was documented as silent but never checked. */
+function reducedMotion(): boolean {
   try {
-    noiseBurst(c, 0.28, 900, 0.8, 0.05);
-    tone(c, 320, 0.22, 0.05, 0.10, 'sine', 420);
-  } catch { noteFailure('audio'); }
+    return typeof matchMedia !== 'undefined'
+      && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch { return false; }
+}
+
+function play(fn: (c: AudioContext) => void, decorative = false) {
+  if (muted) return;
+  if (decorative && reducedMotion()) return;
+  const c = ac();
+  // Still suspended/interrupted (resume kicked off in ac()): drop this sound
+  // rather than schedule it into a frozen clock, where every queued sound
+  // would burst-fire together when the context finally resumes (#96).
+  if (!c || c.state !== 'running') return;
+  try { fn(c); } catch { noteFailure('audio'); }
+}
+
+/** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
+export function deal() { play((c) => {
+    noiseBurst(c, 0.30, 520, 0.7, 0.045, 0, 1500);
+    tone(c, 320, 0.24, 0.045, 0.12, 'sine', 430);
+  }, true);
 }
 
 /** spice bomb: a low thrum + rising heat. Noticeable, not alarming. */
-export function bomb() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function bomb() { play((c) => {
     tone(c, 110, 0.5, 0.10, 0, 'triangle', 82);
     noiseBurst(c, 0.4, 300, 0.6, 0.04);
     tone(c, 520, 0.35, 0.05, 0.18, 'sine', 780);
-  } catch { noteFailure('audio'); }
+  });
 }
 
 /** timer chime: two soft glasses. The old single-sine version, warmed up. */
-export function chime() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
-    tone(c, 880, 0.5, 0.09, 0, 'sine');
-    tone(c, 1320, 0.7, 0.07, 0.12, 'sine');
-    tone(c, 1760, 0.9, 0.03, 0.24, 'sine');
-  } catch { noteFailure('audio'); }
+export function chime() { play((c) => {
+    // Glass partials (slightly inharmonic) + a warm fundamental underneath.
+    for (const [f, d, g, w] of [[660, 0.9, 0.035, 0], [880, 0.7, 0.075, 0], [1318, 0.8, 0.045, 0.02], [1174.7, 0.9, 0.055, 0.16], [1760, 0.7, 0.028, 0.18],  [2637, 0.4, 0.010, 0.18]] as const)
+      tone(c, f, d, g, w, 'sine');
+  });
 }
 
 /** timer urgent tick (last 10s): tiny wooden tick per second — wired from the Card timer */
-export function tick() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function tick() { play((c) => {
     tone(c, 660, 0.06, 0.035, 0, 'square');
-  } catch { noteFailure('audio'); }
+  });
 }
 
 /** celebration swell: a warm major chord blooming. The night's last sound. */
-export function swell() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function swell() { play((c) => {
     // F major-ish bloom: F3 A3 C4 F4 A4
     const notes: [number, number][] = [[174.6, 0], [220, 0.1], [261.6, 0.2], [349.2, 0.3], [440, 0.45]];
     for (const [f, w] of notes) tone(c, f, 1.6, 0.055, w, 'sine');
     noiseBurst(c, 1.2, 1400, 0.4, 0.012, 0.2); // shimmer
-  } catch { noteFailure('audio'); }
+  }, true);
 }
 
 /**

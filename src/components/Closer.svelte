@@ -11,6 +11,7 @@
   // of them misses a tick, and the number on screen stops matching the number the
   // state machine thinks it has.
 
+  import { tick } from 'svelte';
   import { GAMES, runPrompt, revealText, warmLine } from '../lib/closer';
   import { minigameFor } from '../lib/minigames/registry';
   import type { GameId, CloserStage, CloserRound } from '../lib/closer';
@@ -83,6 +84,31 @@
   // is worse than no control.
   const TAP_GAMES: GameId[] = ['hot-cold'];
   const canTap = $derived(TAP_GAMES.includes(game));
+
+  // Stage transitions unmount the focused control (Begin -> run, timer ->
+  // reveal, Done -> close), stranding keyboard/SR focus on <body> with no
+  // announcement (audit #88). On a stage CHANGE (not mount — App owns the
+  // arrival focus), land focus on the new stage's primary action; the live
+  // region below speaks the stage. Reveal/close lines already role=status.
+  let prevStage: CloserStage | null = null;
+  $effect(() => {
+    const s = stage;
+    if (prevStage === null || prevStage === s) { prevStage = s; return; }
+    prevStage = s;
+    void tick().then(() => {
+      const sel = s === 'run'
+        ? '[data-testid="closer-tap"], [data-testid="closer-skip"]'
+        : s === 'reveal' ? '[data-testid="closer-done"]'
+        : s === 'close' ? '[data-testid="closer-back"]'
+        : '[data-testid="closer-begin"], [data-testid="closer-comfort-hands"]';
+      document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    });
+  });
+  const stageAnnounce = $derived(
+    stage === 'intro' ? `${def.name}. ${def.intro}`
+    : stage === 'run' ? (prompt ?? `${def.name} — go.`)
+    : '',
+  );
 </script>
 
 {#if def.kind === 'minigame' && minigame}{@const MiniGame = minigame.component}
@@ -92,6 +118,7 @@
     <MiniGame onclose={() => (onleave ?? onskip)()} {oncomplete} {onrecord} {names} />
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="closer-announce">{stageAnnounce}</p>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,
        p2 on the right, and the lit end is whose beat it is. -->
   <div class="ethread closer-thread" data-testid="ember-thread" data-turn={turn} style="--thread-energy:{energy}">
@@ -112,10 +139,11 @@
   </div>
 
   <div class="closer-inner">
+  {#if stage !== 'intro'}<h1 class="sr-only">{def.name}</h1>{/if}
   {#if stage === 'intro'}
     <div class="closer-card" data-testid="closer-intro">
-      <h1 class="game-name">{def.name}</h1>
-      <p class="intro-line">{def.intro}</p>
+      <h1 class="game-name display">{def.name}</h1>
+      <p class="intro-line dim">{def.intro}</p>
 
       {#if def.touch}
         <div class="comfort-pick" data-testid="closer-comfort">
@@ -145,7 +173,7 @@
     <div class="closer-card" data-testid="closer-run">
       <!-- Audit 2026-12-22 #29: a bare number ("68") read as dead decoration. The unit
            sits under the digits; closer-timer keeps the bare number for existing probes. -->
-      <p class="timer"><span data-testid="closer-timer">{round.secondsLeft}</span><span class="timer-unit">seconds left</span></p>
+      <p class="timer"><span data-testid="closer-timer">{round.secondsLeft}</span><span class="timer-unit dim">seconds left</span></p>
       {#if prompt}
         <p class="prompt" data-testid="closer-prompt">{prompt}</p>
       {/if}
@@ -179,117 +207,52 @@
 
 
 <style>
-  .closer {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(8px, 1.6vmin, 14px);
-    padding: clamp(16px, 4vmin, 32px);
-    text-align: center;
-    z-index: 1;
-    overflow-y: auto;
-  }
-  /* auto margins rather than justify-content: centre — when a long prompt makes the
-     column taller than the phone, the top stays reachable instead of being clipped
-     above the scroll origin (the classic flex-centring overflow bug). */
-  .closer-inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(14px, 2.6vmin, 22px);
-    margin-block: auto;
-    width: 100%;
-  }
-  .closer-thread {
-    flex: none;
-    width: min(560px, 100%);
-  }
-  .closer-card {
-    width: min(560px, 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(14px, 2.6vmin, 22px);
-    padding: clamp(22px, 4.5vmin, 38px);
-    border-radius: var(--r-lg);
-    /* Matte paper/ink — opaque cardstock, de-glassed; token-only per games-frame-contract. */
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--ember-soft)), var(--bg));
+  /* Closer in setup's language: tall shell-stock card owning the screen
+     (AgeGate/Pause), jeweller's hairline + cut diamond on its top rule,
+     serif voice, living ember glow. Token colours only (games-frame
+     contract); the ember thread above keeps its pinned SVG. */
+  .closer { flex: 1; min-height: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; z-index: 1; overflow-y: auto; }
+  /* auto margins, not justify-content: centre — a long prompt taller than the
+     phone keeps its top reachable instead of clipped above the scroll origin. */
+  .closer-inner { margin-block: auto; width: 100%; }
+  .closer-thread { width: min(560px,100%); }
+  .closer-card { position: relative; width: min(560px,100%);
+    min-height: min(540px,72dvh); margin-inline: auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+    gap: 20px; padding: 32px 24px;
+    border-radius: var(--r-surface);
+    /* matte shell stock, warm wash falling from the hairline — opaque, de-glassed */
+    background: radial-gradient(90% 46% at 50% 0,var(--glow-warm-mid),transparent 70%),var(--shell-stock);
     border: 1px solid var(--edge);
-    /* physical-tabletop: no frosted blur; solid inked surface */
-  }
-  .game-name {
-    margin: 0;
-    font-size: clamp(26px, 5vmin, 40px);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--ink);
-  }
-  .intro-line {
-    margin: 0;
-    font-size: clamp(15px, 2.2vmin, 19px);
-    line-height: 1.5;
-    color: var(--ink-dim);
-  }
-  .comfort-ask {
-    margin: 0 0 10px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  .comfort-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .comfort-choice { min-height: 48px; min-width: 88px; }
-  .timer {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    font-size: clamp(52px, 12vmin, 96px);
-    font-weight: 700;
-    line-height: 1;
-    color: var(--ember-soft);
-    font-variant-numeric: tabular-nums;
-  }
-  .timer-unit {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  .prompt {
-    margin: 0;
-    font-size: clamp(17px, 2.8vmin, 24px);
-    line-height: 1.4;
-    color: var(--ink);
-  }
-  .rally {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 2px 10px;
-    border-radius: var(--r-pill);
-    background: var(--glass-strong);
-    font-size: 0.6em;
-    vertical-align: middle;
-  }
-  .reveal-text,
-  .warm-line {
-    margin: 0;
-    font-size: clamp(19px, 3vmin, 26px);
-    line-height: 1.4;
-    color: var(--ink);
-  }
-  .warm-line { color: var(--ember-soft); }
-  .closer-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    justify-content: center;
-    align-items: center;
-  }
+    box-shadow: var(--shadow-card),0 0 44px var(--glow-warm-mid); }
+  /* hairline across the top rule, diamond where the two of you meet */
+  .closer-card::before { content: ''; position: absolute; inset: -1px 12% auto; height: 1px;
+    background: linear-gradient(90deg,transparent,var(--p1),var(--ember-soft),var(--p2),transparent);
+}
+  .closer-card::after { content: ''; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px;
+    translate: -50%; rotate: 45deg;
+    background: var(--ember-soft); box-shadow: 0 0 12px var(--glow-warm); }
+  .game-name { font-size: min(10vw,42px); }
+  .intro-line { font-size: 17px; line-height: 1.5; }
+  .comfort-pick { width: 100%; }
+  .comfort-ask, .timer-unit { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .comfort-ask { margin-bottom: 12px; }
+  .comfort-ask, .warm-line { color: var(--ember-soft); }
+  .comfort-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .comfort-choice { flex: 1 1 30%; padding-inline: 10px; }
+  .timer { font-size: min(24vw,96px); font-weight: 700; line-height: 1;
+    color: var(--ember-soft); font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 34px var(--glow-warm); }
+  .timer-unit { display: block; margin-top: 8px; }
+  .prompt, .reveal-text, .warm-line { font-family: var(--font-display); font-style: italic; line-height: 1.4; }
+  .prompt { font-size: 22px; }
+  .rally { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--r-pill);
+    background: var(--ember-soft); font-size: .6em; }
+  .reveal-text, .warm-line { max-width: 30ch; font-size: 27px; font-weight: 560; }
+  .closer-actions { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; }
+  .closer-actions .btn { flex: 1; padding-inline: 14px; }
+  .closer-card > .btn { width: min(100%,340px); }
 </style>
+
+

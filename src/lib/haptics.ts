@@ -7,6 +7,9 @@
 //   bomb   : 10+10ms — spice bomb dealt
 //   landed : 18ms  — wheel lands on its segment
 //   tap    :  6ms  — light minigame tap (Stack beat taps)
+//   vibe   :  setup vibe pick, felt intensity follows the vibe's heat —
+//            chill 6ms, mixup 8ms, heat 12ms, deep vibes a double pulse
+//   start  :  14+14ms double — the night begins
 
 export const HAPTIC_MS = {
   deal: 10,
@@ -16,15 +19,25 @@ export const HAPTIC_MS = {
   bombGap: 18,
   landed: 18,
   tap: 6,
+  vibeChill: 6,
+  vibeMixup: 8,
+  vibeHeat: 12,
+  vibeDeep: 12,
+  vibeDeepGap: 26,
+  start: 14,
+  startGap: 30,
 } as const;
 //
-// Rule: vibrate() honors the same mute switch as audio (ember.muted), read
-// directly so this module stays rune-free for esbuild-bundled tests.
+// Rule: vibrate() honors the same mute switch as audio — the shared
+// in-memory switch in mute.ts (100-bug #97), not a fresh localStorage read
+// that could disagree with audio after a failed persist. mute.ts is
+// rune-free, so this module stays importable by strip-types tests.
+import { sharedMuted } from './mute.ts';
 
 function vibrate(ms: number) {
   if (typeof navigator === 'undefined' || !navigator.vibrate) return;
   try {
-    if (localStorage.getItem('ember.muted') === '1') return;
+    if (sharedMuted()) return;
     navigator.vibrate(ms);
   } catch { /* best effort — haptics are never critical */ }
 }
@@ -45,4 +58,18 @@ export const haptics = {
   landed: () => vibrate(HAPTIC_MS.landed),
   /** light minigame tap (Stack beat taps) */
   tap: () => vibrate(HAPTIC_MS.tap),
+  /** setup vibe pick — the thumb feels the temperature it chose */
+  vibe: (id: string) => {
+    if (id === 'chill') vibrate(HAPTIC_MS.vibeChill);
+    else if (id === 'heat') vibrate(HAPTIC_MS.vibeHeat);
+    else if (id === 'inferno' || id === 'extreme' || id === 'mindfuck') {
+      vibrate(HAPTIC_MS.vibeDeep);
+      setTimeout(() => vibrate(HAPTIC_MS.vibeDeep), HAPTIC_MS.vibeDeepGap);
+    } else vibrate(HAPTIC_MS.vibeMixup);
+  },
+  /** the night begins — a heartbeat double */
+  start: () => {
+    vibrate(HAPTIC_MS.start);
+    setTimeout(() => vibrate(HAPTIC_MS.start), HAPTIC_MS.startGap);
+  },
 };

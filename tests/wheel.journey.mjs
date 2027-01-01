@@ -15,6 +15,26 @@ const check = (name, ok, detail = '') => {
   if (!ok) fail++;
 };
 
+// Wedges are WEIGHTED (wedge width = odds share), so the pointer check must
+// walk cumulative legend shares — the old equal-step math (360/n) plus the
+// unstripped ' · NN%' suffix made this check fail on every spin regardless
+// of where the wheel landed (found grade-misc 2026-12-31).
+function segmentUnderPointer(visual) {
+  const entries = visual.legend.map((entry) => {
+    const m = entry.match(/^(.*) · (\d+)%$/);
+    return { label: m ? m[1] : entry, share: m ? Number(m[2]) : 0 };
+  });
+  const total = entries.reduce((sum, e) => sum + e.share, 0) || 1;
+  const bisector = (((-visual.rot % 360) + 360) % 360);
+  let start = 0;
+  for (let i = 0; i < entries.length; i++) {
+    const end = start + (entries[i].share / total) * 360;
+    if (bisector >= start && bisector < end) return { idx: i, label: entries[i].label, bisector };
+    start = end;
+  }
+  return { idx: entries.length - 1, label: entries.at(-1)?.label, bisector };
+}
+
 // Segment outcome expectations (derived from WHEEL_PROMISE and reducer behavior)
 // Card segments: deal a NEW card → play screen with card text + dock
 // Move segments returning to night (H05,H06,H07,H10): existing card stays → play screen with card text + dock
@@ -115,12 +135,9 @@ const SEGMENT_OUTCOME = {
     const legend = [...document.querySelectorAll('.wheel-legend li')].map((li) => li.textContent.trim().replace(/^\d+ · /, ''));
     return { rot, ids, labels, legend };
   });
-  const step = 360 / visual.ids.length;
   // the pointer is at the top (0 degrees clockwise); a wedge whose UNROTATED bisector
   // is at B sits under it once the disc has turned R, when B + R = 0 (mod 360).
-  const bisector = (((-visual.rot % 360) + 360) % 360);
-  const idx = Math.round((bisector - step / 2) / step);
-  const underPointer = visual.legend[((idx % visual.ids.length) + visual.ids.length) % visual.ids.length];
+  const { idx, label: underPointer, bisector } = segmentUnderPointer(visual);
   check(
     'the segment under the pointer is the one that landed',
     underPointer === landed.trim(),
@@ -137,9 +154,11 @@ const SEGMENT_OUTCOME = {
   const segmentId = visual.ids[idx];
   const expected = SEGMENT_OUTCOME[segmentId];
   check('the accept button is there', (await page.getByTestId('wheel-accept').count()) === 1);
-  // U2: landed actions must read as ONE group (device proof 2026-12-16:
-  // Done orphaned bottom-right). All four buttons share a row (overlapping
-  // y ranges) inside .wheel-actions at 390x844.
+  // U2 (revised grade 2026-12-31): landed actions must read as ONE group
+  // (device proof 2026-12-16: Done orphaned bottom-right) — but four in one
+  // row clipped 'Skip (3 rerol…' / 'Soften next'. Layout now: Take it spans
+  // row one, Skip/Soften/Done share row two. Assert that grouping, that no
+  // button label is clipped, and no legend entry is truncated.
   {
     const boxes = await page.evaluate(() => {
       const ids = ['wheel-accept', 'wheel-skip', 'wheel-soften', 'wheel-exit'];
@@ -147,12 +166,19 @@ const SEGMENT_OUTCOME = {
         const el = document.querySelector(`[data-testid="${id}"]`);
         if (!el) return { id, missing: true };
         const r = el.getBoundingClientRect();
-        return { id, top: r.top, bottom: r.bottom, inActions: !!el.closest('.wheel-actions') };
+        return { id, top: r.top, bottom: r.bottom, inActions: !!el.closest('.wheel-actions'), clipped: el.scrollWidth > el.clientWidth + 1 };
       });
     });
-    const tops = boxes.filter((b) => !b.missing).map((b) => b.top);
-    const sameRow = tops.length === 4 && Math.max(...tops) - Math.min(...tops) < 8;
-    check('landed actions share one row (Done not orphaned)', sameRow && boxes.every((b) => b.inActions), JSON.stringify(boxes));
+    const byId = Object.fromEntries(boxes.map((b) => [b.id, b]));
+    const secondary = ['wheel-skip', 'wheel-soften', 'wheel-exit'].map((id) => byId[id]);
+    const grouped = boxes.length === 4 && boxes.every((b) => b.inActions)
+      && secondary.every((b) => Math.abs(b.top - secondary[0].top) < 8)
+      && byId['wheel-accept'].bottom <= secondary[0].top + 8;
+    check('landed actions grouped (Take it row, then Skip/Soften/Done)', grouped, JSON.stringify(boxes));
+    check('no wheel action label clipped', boxes.every((b) => !b.clipped), JSON.stringify(boxes));
+    const legendClipped = await page.evaluate(() =>
+      [...document.querySelectorAll('.wheel-legend li')].filter((li) => li.scrollWidth > li.clientWidth + 1).map((li) => li.textContent.trim()));
+    check('no wheel legend entry truncated', legendClipped.length === 0, legendClipped.join(' | '));
   }
   check('segment has known outcome contract', !!expected, `segment=${segmentId}`);
   
@@ -261,10 +287,7 @@ const SEGMENT_OUTCOME = {
     const legend = [...document.querySelectorAll('.wheel-legend li')].map((li) => li.textContent.trim().replace(/^\d+ · /, ''));
     return { rot, ids, labels, legend };
   });
-  const rmStep = 360 / rmVisual.ids.length;
-  const rmBisector = (((-rmVisual.rot % 360) + 360) % 360);
-  const rmIdx = Math.round((rmBisector - rmStep / 2) / rmStep);
-  const rmUnder = rmVisual.legend[((rmIdx % rmVisual.ids.length) + rmVisual.ids.length) % rmVisual.ids.length];
+  const { label: rmUnder } = segmentUnderPointer(rmVisual);
   check(
     'reduced motion still lands on the segment that takes effect',
     rmUnder === rmLanded,

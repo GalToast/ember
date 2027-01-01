@@ -4,8 +4,21 @@ import { eligibleSegments, WHEEL_SEGMENTS, WHEEL_PROMISE, type WheelSegment } fr
  * Pure display helpers for the naughty wheel (extracted from App.svelte, #17 slice).
  * The reducer still owns the pick; these only compute the visible pool / landed copy.
  */
-export function wheelPoolFor(opts: { heatCeiling: number; adultUnlocked: boolean; live: boolean }): WheelSegment[] {
-  const base = eligibleSegments({ heatCeiling: opts.heatCeiling, adultUnlocked: opts.adultUnlocked });
+export function wheelPoolFor(opts: {
+  heatCeiling: number;
+  adultUnlocked: boolean;
+  live: boolean;
+  decks?: string[];
+  available?: { types: string[]; maxLevel: number };
+  lastType?: string;
+}): WheelSegment[] {
+  const base = eligibleSegments({
+    heatCeiling: opts.heatCeiling,
+    adultUnlocked: opts.adultUnlocked,
+    decks: opts.decks,
+    available: opts.available,
+    lastType: opts.lastType,
+  });
   return base.filter((s) => opts.live || (s.id !== 'H11' && s.id !== 'H14'));
 }
 

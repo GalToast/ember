@@ -48,7 +48,7 @@ export interface TowerState {
   /** seat whose next pull is eased (post-pull admit landed) */
   easedNext: 'a' | 'b' | null;
   phase: TowerPhase;
-  /** blocks lost in the latest collapse (the fall-pile review beat) */
+  /** blocks scattered by the latest collapse (the fall-pile review beat); restacked on resumeBuild */
   fallen: TowerBlock[];
   moves: number;
 }
@@ -65,8 +65,7 @@ export const TUNING = {
   /** hollowed-out lower structure multiplies risk by (1 + hollowFactor*hollow) */
   hollowFactor: 1.2,
   /** tremble multiplier: effectiveRisk = risk * (trembleBase + trembleScale*tremble), tremble in [0,1].
-   *  v3 (hold wager): a steady hand (0) is nearly safe (0.1x) and shaking apart (1) is 6.1x — so the
-   *  hold length is a real bet and hot blocks (which tremble faster) want shorter holds. */
+   *  (v3 values kept for reference; the live curve is TUNING_VERSIONS[current] — v5: 0.4x..2.75x.) */
   trembleBase: 0.1,
   trembleScale: 6,
   /** steady-token COOL use: reduce a block's heat by this much (min 1) */
@@ -95,13 +94,44 @@ export interface RiskTuning {
   summitAt: number;
   trembleBase: number;
   trembleScale: number;
+  /** v4+: load risk — pulling low in the tower is the dangerous pull (it
+   * carries everything above it). Absent in v1-v3, which priced height. */
+  bottomLoad?: number;
 }
-export const TUNING_CURRENT_VERSION = 3;
+export const TUNING_CURRENT_VERSION = 7;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
   1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
   2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
   /** v3 (2026-12-23): points goal + hold-as-wager (hold tremble is priced 0.1x..6.1x; 8-point collapse bite) */
   3: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6 },
+  /** v4 (2026-12-30): bottom-load risk. Always pulling the bottom layer used
+   * to summit ~always: lowest depth risk, a value bonus, and wobble pinned
+   * near zero. The bottom now carries the load — riskiest pull, most wobble —
+   * and its value bonus is the compensation, not a freebie. */
+  4: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6, bottomLoad: 3.5 },
+  /** v5 (2026-12-30): hottest-block + minimum-hold summited 98.4% of 3,000
+   * sims — heat past the value tier (7) cost almost nothing and a minimum
+   * hold was nearly risk-free (tremble multiplier ~1x), so the greediest
+   * pull was also the safest route to the points. Heat and base risk now
+   * bite, and the tremble curve is flatter (0.4x steady .. 2.75x shaking)
+   * so a long hold is a wager, not suicide. Sim (3,000 seeds, heatSpread
+   * decks): hottest+min-hold 98.4% -> 71.5% summit, heat-aware holds 83.3%
+   * at median 23 moves. */
+  5: { baseRisk: 0.026, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.4, trembleScale: 2.35, bottomLoad: 3.5 },
+  /** v6 (fix300 #25): max-hold dominated — safest block + 1500ms hold summited
+   *  76.7% vs 0.7% at 250ms, and value+min-hold summited ~89%, so the wager
+   *  was free at both ends. Charge now caps at 1.8 (chargeFor), the tremble
+   *  floor rises (0.8x..2.8x — a minimum hold is no longer near-risk-free),
+   *  summitAt drops to 44 to keep the session length, and a collapse loses
+   *  COLLAPSE_LOSS x charge (pull(), gated on constsV>=6 so old logs replay
+   *  bit-exact). Sim (600 seeds, heatSpread decks): safest+max-hold under
+   *  heat-adaptive holds — see
+   *  tests/games-degenerate-300.test.mjs for the asserted bands. */
+  6: { baseRisk: 0.022, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 44, trembleBase: 0.8, trembleScale: 2.0, bottomLoad: 3.5 },
+  /** v7 (overflow): admit is priced. Same risk curve as v6; the version
+   *  bump exists so admit() can charge a token in new runs while old
+   *  async logs replay their free admits bit-exact. */
+  7: { baseRisk: 0.022, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 44, trembleBase: 0.8, trembleScale: 2.0, bottomLoad: 3.5 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
@@ -113,18 +143,24 @@ export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
 
 /** Minimum hold before a pull commits (release under this = free abort). */
 export const MIN_HOLD_MS = 250;
-/** Hold-length cap: charge saturates at CHARGE_MAX (reached at 1500ms). */
-export const CHARGE_MAX = 2.5;
+/** Hold-length cap: charge saturates at CHARGE_MAX (reached at 1500ms).
+ *  v6 lowered it 2.5 -> 1.8 (fix300 #25): at 2.5 a max hold on the safest
+ *  block banked 3 points a pull at near-minimum risk. Old logs recorded
+ *  charges up to 2.5; pull() caps by constsV so they replay unchanged. */
+export const CHARGE_MAX = 1.8;
+export const CHARGE_MAX_LEGACY = 2.5;
 /** Charge for a hold of `heldMs`: ≥1, monotone, capped at CHARGE_MAX (1500ms). */
 export function chargeFor(heldMs: number): number {
   if (!Number.isFinite(heldMs) || heldMs < 0) return 1;
-  return Math.min(CHARGE_MAX, Math.round((1 + heldMs / 1000) * 10) / 10);
+  return Math.min(CHARGE_MAX, Math.round((1 + heldMs / 1875) * 20) / 20);
 }
 
 /** Drag free window: elapsed drag time past this adds to the drag peak tremor. */
 export const DRAG_FREE_MS = 1500;
 /** Points lost from the banked total when the tower collapses (floor 0). */
-export const COLLAPSE_LOSS = 8;
+export const COLLAPSE_LOSS = 6;
+/** Pre-v6 collapse bite, kept for replay of old logs. */
+export const COLLAPSE_LOSS_LEGACY = 8;
 /** Pulls allowed in the run. At the limit without the summit the run ends 'exhausted' (warm loss). */
 export const MAX_MOVES = 30;
 
@@ -148,6 +184,22 @@ export function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * The heat spread for a fresh deck: heats 1..10 across n blocks, SHUFFLED by
+ * seed. The local surface used to assign heat by deck position, so heat was
+ * sorted by layer — cool blocks at the bottom, hot at the top — and the
+ * bottom layer was simultaneously the safest, coolest and bonus-valued pull.
+ */
+export function heatSpread(seed: number, n = 54): number[] {
+  const rng = mulberry32(seed);
+  const heats = Array.from({ length: n }, (_, i) => 1 + Math.floor((i / Math.max(1, n - 1)) * 9.99));
+  for (let i = heats.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [heats[i], heats[j]] = [heats[j], heats[i]];
+  }
+  return heats;
 }
 
 export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: number = TUNING_CURRENT_VERSION, maxMoves: number = MAX_MOVES): TowerState {
@@ -186,13 +238,15 @@ export function pullRisk(state: TowerState, block: TowerBlock, layerIdx: number)
   const heatFactor = 0.6 + tp.heatFactor * (block.heat / 10);
   const inherit = 1 + tp.wobbleInheritance * state.wobble;
   const hollow = 1 + tp.hollowFactor * hollowFraction(state);
-  const depth = 1 + 0.5 * (layerIdx / Math.max(1, state.layers.length));
+  const depth = tp.bottomLoad
+    ? 1 + tp.bottomLoad * (1 - layerIdx / Math.max(1, state.layers.length - 1))
+    : 1 + 0.5 * (layerIdx / Math.max(1, state.layers.length));
   return Math.min(0.95, tp.baseRisk * heightFactor * heatFactor * inherit * hollow * depth);
 }
 
 export type PullOutcome =
   | { ok: true; state: TowerState }
-  | { ok: false; reason: 'no-such-block' | 'wrong-phase'; state: TowerState }
+  | { ok: false; reason: 'no-such-block' | 'wrong-phase' | 'top-layer'; state: TowerState }
   | { ok: 'collapsed'; state: TowerState };
 
 /**
@@ -203,8 +257,8 @@ export type PullOutcome =
  * points. On collapse the top layers scatter into the fall pile — lower
  * structure stands — and the game enters the repair beat (phase 'fallen').
  */
-/** Risk after the player's tremble input (hold wager, v3):
- *  the tremble multiplier runs from 0.1x (rock steady) to 6.1x (shaking apart) under the current tuning. */
+/** Risk after the player's tremble input (hold wager):
+ *  the multiplier runs trembleBase..trembleBase+trembleScale under the state's tuning version. */
 export function effectiveRisk(state: TowerState, block: TowerBlock, layerIdx: number, tremble: number): number {
   const t = Math.min(1, Math.max(0, tremble));
   const tp = riskTuning(state);
@@ -220,11 +274,16 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   });
   if (!found) return { ok: false, reason: 'no-such-block', state };
   const f = found as { layer: number; idx: number; block: TowerBlock };
+  // House rule, enforced in the ENGINE (not just the UI's legalPulls paint):
+  // the top layer is never pullable. Pulling it and re-placing it on top
+  // banked points risk-free — a farm in async and a hole in crafted logs.
+  if (f.layer === state.layers.length - 1) return { ok: false, reason: 'top-layer', state };
   const eased = state.easedNext === state.turn;
   const effTremble = eased ? tremble * 0.85 : tremble;
   const risk = effectiveRisk(state, f.block, f.layer, effTremble);
-  // the wager: charge (hold length) prices this pull's points
-  const ch = Math.min(CHARGE_MAX, Math.max(1, charge));
+  // the wager: charge (hold length) prices this pull's points. The cap is
+  // versioned: pre-v6 logs recorded charges to 2.5 and replay bit-exact.
+  const ch = Math.min(state.constsV >= 6 ? CHARGE_MAX : CHARGE_MAX_LEGACY, Math.max(1, charge));
   const layerCount = state.layers.length;
   const layers = state.layers.map((l) => l.filter((b) => b.id !== blockId)).filter((l) => l.length > 0);
   if (rng() < risk) {
@@ -241,7 +300,9 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
         layers: layers.length ? layers : [[f.block]],
         fallen,
         wobble: 0.3,
-        placements: Math.max(0, state.placements - COLLAPSE_LOSS),
+        // v6: the wager cuts both ways — a max-charge collapse loses
+        // proportionally more banked points than a minimum-hold one.
+        placements: Math.max(0, state.placements - (state.constsV >= 6 ? Math.round(COLLAPSE_LOSS * ch) : COLLAPSE_LOSS_LEGACY)),
         phase: state.moves + 1 >= state.maxMoves ? 'exhausted' : 'fallen',
         moves: state.moves + 1,
       },
@@ -255,7 +316,10 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   const value = blockValue(f.block, f.layer, layerCount);
   const gain = Math.max(1, Math.round(value * ch));
   const placements = Math.min(state.summitAt, state.placements + gain);
-  const wobble = Math.max(0, state.wobble - TUNING.settle + TUNING.pullWobble * (f.layer + 1) * (f.block.heat / 10));
+  // v4+: wobble scales with the load above the pull (bottom = most), not
+  // with height — a bottom pull used to leave wobble pinned at zero.
+  const loadLayers = state.constsV >= 4 ? Math.max(1, layerCount - f.layer) / 3 : f.layer + 1;
+  const wobble = Math.max(0, state.wobble - TUNING.settle + TUNING.pullWobble * loadLayers * (f.block.heat / 10));
   return {
     ok: true,
     state: {
@@ -299,10 +363,36 @@ export function scrapeAbort(state: TowerState): TowerState {
 }
 
 /** Post-pull admit: the puller names their shake; the partner's next pull
- *  runs steadier (tremble x0.85 inside pull()). Build phase only. */
+ *  runs steadier (tremble x0.85 inside pull()). Build phase only.
+ *
+ *  PRICED (overflow, v7+): admit was free and repeatable after every
+ *  pull, so the eased pull was simply always on. It now spends one of
+ *  the admitter's steady tokens — naming the shake is a real verb with
+ *  a real cost, competing with steady/cool for the same tokens. Pre-v7
+ *  states keep the free admit so old async logs replay unchanged. */
 export function admit(state: TowerState, by: 'a' | 'b'): TowerState {
   if (state.phase !== 'build') return state;
+  if (state.constsV >= 7) {
+    if (state.tokens[by] <= 0) return state;
+    return {
+      ...state,
+      tokens: { ...state.tokens, [by]: state.tokens[by] - 1 },
+      easedNext: by === 'a' ? 'b' : 'a',
+    };
+  }
   return { ...state, easedNext: by === 'a' ? 'b' : 'a' };
+}
+
+/**
+ * Does a solo journal entry steady the pull? Naming the tension is the
+ * drill, so the entry must actually name something: at least three
+ * distinct words. Overflow: any non-empty text steadied (0.7x tremble),
+ * including "x" — and the partner prompt was prefilled into the box, so
+ * the bonus applied with no typing at all.
+ */
+export function journalSteadies(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\p{M}']+/gu) ?? [];
+  return new Set(words).size >= 3;
 }
 
 export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
@@ -314,16 +404,60 @@ export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
   };
 }
 
-/** Safeword pause: freeze to the repair beat at mid-wobble, never a fail. */
+/** Safeword pause: freeze to the repair beat, never a fail — and never a
+ * free Steady: wobble is preserved exactly, so pause/resume cannot be
+ * cycled to bleed instability the tokens are priced to remove. */
 export function safewordPause(state: TowerState): TowerState {
   if (state.phase === 'summit' || state.phase === 'exhausted') return state;
-  return { ...state, phase: 'repair', wobble: 0.2 };
+  return { ...state, phase: 'repair' };
 }
 
-/** Resume from a safeword pause or knock the fallen pile back into play. */
+/**
+ * Minimum tremble a pull with this charge on a block of this heat can
+ * honestly report. The surface's tremble drift over the hold that earns
+ * the charge is ~(0.1 + heat*0.055)/s; the floor is 80% of that drift
+ * (sim: forged max-charge/hottest summit 99.9% under the old flat floor,
+ * ~45% under this one). The store stamps max(reported, floor), so a forged
+ * max-charge/zero-tremble pull is priced like the long hold it claims to
+ * be (fix300 #16: the old flat 0.12*(charge-1) floor let max charge
+ * summit ~always). Hold length is versioned with chargeFor (fix300 #25):
+ * pre-v6 charge c meant ~(c-1)s held (cap 2.5); v6 charge c means
+ * ~(c-1)*1.875s (cap 1.8) — both saturate at the same 1.5s hold.
+ */
+export function trembleFloor(charge: number, heat: number, constsV: number = TUNING_CURRENT_VERSION): number {
+  const c = Math.max(1, Number.isFinite(charge) ? charge : 1);
+  const heldSec = constsV >= 6
+    ? (Math.min(CHARGE_MAX, c) - 1) * 1.875
+    : Math.min(CHARGE_MAX_LEGACY, c) - 1;
+  const h = Math.min(10, Math.max(1, Number.isFinite(heat) ? heat : 5));
+  return Math.min(0.85, Math.max(0.12 * heldSec, heldSec * (0.1 + h * 0.055) * 0.8));
+}
+
+/**
+ * Resume from a safeword pause or rebuild after a collapse.
+ *
+ * The fallen pile is RESTACKED, never discarded: fallen blocks fill the top
+ * row first, then open new rows of three, exactly as a successful pull
+ * places its block. Discarding them (the old behaviour) shrank the tower by
+ * ~7 blocks per collapse until only the top layer stood, legalPulls was
+ * empty, and phase 'build' deadlocked forever — no pull could advance
+ * `moves` toward exhaustion. Restacking conserves every block, so a real
+ * deck always has legal pulls after a rebuild. The one degenerate remainder
+ * (restack leaves a single layer, i.e. a ≤3-block tower) ends 'exhausted'
+ * instead of returning to a build phase with no legal move.
+ * Scoring is untouched: placements/moves/wobble carry over as they were —
+ * the collapse already took its COLLAPSE_LOSS bite in pull().
+ */
 export function resumeBuild(state: TowerState): TowerState {
   if (state.phase !== 'repair' && state.phase !== 'fallen') return state;
-  return { ...state, phase: 'build', fallen: [] };
+  const layers = state.layers.filter((l) => l.length > 0).map((l) => l.slice());
+  for (const block of state.fallen) {
+    const top = layers[layers.length - 1];
+    if (top && top.length < 3) top.push(block);
+    else layers.push([block]);
+  }
+  const rebuilt: TowerState = { ...state, layers, fallen: [] };
+  return { ...rebuilt, phase: legalPulls(rebuilt).length ? 'build' : 'exhausted' };
 }
 
 /** Legal pull targets: every block not in the top layer (house rule). */

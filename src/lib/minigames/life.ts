@@ -1042,10 +1042,38 @@ const TENSE: Array<[string, string]> = [
   ['family', 'play'],
 ];
 
-export function dealObjectives(seed = 0): { a: Objective; b: Objective } {
-  const pair = TENSE[Math.abs(seed) % TENSE.length];
+export function dealObjectives(seed = 0, carry: Category[] = []): { a: Objective; b: Objective } {
+  const pair = TENSE[Math.abs(Math.floor(seed)) % TENSE.length];
   const find = (id: string) => OBJECTIVES.find((o) => o.id === id)!;
-  return { a: find(pair[0]), b: find(pair[1]) };
+  // FEASIBILITY: an align objective needs its category to actually be dealt
+  // at least `min` times this life. The deterministic deal left family/home/
+  // play short on 30/35/40% of seeds (0-6999) — a secret objective that was
+  // impossible before the first chapter, through no choice of the pair. An
+  // infeasible align objective is swapped for a resource objective not
+  // already in the pair; the tense pairing and the feasible aligns stand.
+  const dealt = new Map<Category, number>();
+  for (let ch = 0; ch < AGES.length; ch++) {
+    const cat = eventFor(ch, seed, carry).category;
+    dealt.set(cat, (dealt.get(cat) ?? 0) + 1);
+  }
+  const feasible = (o: Objective) => o.kind !== 'align' || !o.category || (dealt.get(o.category) ?? 0) >= o.min;
+  const used = new Set<string>();
+  const resolve = (id: string): Objective => {
+    const o = find(id);
+    if (feasible(o) && !used.has(o.id)) {
+      used.add(o.id);
+      return o;
+    }
+    for (const fallbackId of ['warmth', 'savings', 'rest', 'calm']) {
+      if (!used.has(fallbackId)) {
+        used.add(fallbackId);
+        return find(fallbackId);
+      }
+    }
+    used.add(o.id);
+    return o;
+  };
+  return { a: resolve(pair[0]), b: resolve(pair[1]) };
 }
 
 export function objectiveMet(o: Objective, res: Record<Resource, number>, decisions: Decision[]): boolean {
@@ -1086,6 +1114,10 @@ export interface LifeState {
   carriedIn: Category[];
   /** a chapter that arrives because a resource ran out, not because you picked it */
   forcedNext: 'burnout' | 'broke' | null;
+  /** the CURRENT chapter arrived forced (overflow: nextChapter cleared
+   *  forcedNext on entry, so the decide-phase forced banner could never
+   *  show — the chapter arrived with no explanation on screen) */
+  forcedCurrent?: 'burnout' | 'broke' | null;
   ending: Ending | null;
   /** the line that closes the story */
   epilogue: string | null;
@@ -1130,6 +1162,31 @@ const CAT_LABEL: Record<Category, string> = {
  */
 export type Carry = Partial<Record<Category, number>>;
 
+export const CARRY_CATEGORIES: readonly Category[] = [
+  'money', 'family', 'work', 'home', 'time', 'play', 'health',
+];
+/** A lifetime of splits per category is bounded; imports claiming more are junk. */
+export const CARRY_COUNT_CAP = 10000;
+
+/**
+ * Overflow: the carry table was trusted as parsed. An imported/hand-edited
+ * `{"money":"3"}` string-concatenated in mergeCarry ("3"+1 = "31"), a bogus
+ * category rendered "split on undefined" in carryLine, and null/array
+ * shapes rode through. Only known categories with finite, non-negative
+ * integer counts survive; everything else is dropped, never coerced.
+ */
+export function sanitizeCarry(raw: unknown): Carry {
+  const out: Carry = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const cat of CARRY_CATEGORIES) {
+    const n = (raw as Record<string, unknown>)[cat];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0) {
+      out[cat] = Math.min(CARRY_COUNT_CAP, Math.floor(n));
+    }
+  }
+  return out;
+}
+
 /** The categories a finished life split on, counted. This is the whole record. */
 export function carryFrom(decisions: Decision[]): Carry {
   const out: Carry = {};
@@ -1142,16 +1199,16 @@ export function carryFrom(decisions: Decision[]): Carry {
 
 /** Add one life's counts to the table. Pure: returns a new table. */
 export function mergeCarry(prev: Carry, next: Carry): Carry {
-  const out: Carry = { ...prev };
-  for (const [cat, n] of Object.entries(next) as Array<[Category, number]>) {
-    out[cat] = (out[cat] ?? 0) + n;
+  const out: Carry = sanitizeCarry(prev);
+  for (const [cat, n] of Object.entries(sanitizeCarry(next)) as Array<[Category, number]>) {
+    out[cat] = Math.min(CARRY_COUNT_CAP, (out[cat] ?? 0) + n);
   }
   return out;
 }
 
 /** The categories that come back harder: split at least this many times across the lives recorded. */
 export function carriedCategories(carry: Carry, min = 2): Category[] {
-  return (Object.entries(carry) as Array<[Category, number]>)
+  return (Object.entries(sanitizeCarry(carry)) as Array<[Category, number]>)
     .filter(([, n]) => n >= min)
     .sort((a, b) => b[1] - a[1])
     .map(([cat]) => cat);
@@ -1186,13 +1243,38 @@ export function eventFor(chapter: number, seed = 0, carry: Category[] = []): Lif
 
 export function beginLife(seed = 0, carry: Carry = {}): LifeState {
   const carriedIn = carriedCategories(carry);
-  const base = { ...initLife(seed), carriedIn };
+  // objectives are dealt against the carry-weighted deal this life will
+  // actually see, so the feasibility swap above prices the real deck
+  const base = { ...initLife(seed), carriedIn, objectives: dealObjectives(seed, carriedIn) };
   return { ...base, phase: 'decide', current: eventForState(base, seed) };
 }
 
-export function tapLife(state: LifeState, player: 'a' | 'b', option: 0 | 1): LifeState {
+export type LifePlayer = 'a' | 'b';
+
+/**
+ * Who chooses first this chapter. It alternates, so neither partner is permanently the
+ * anchor the other reacts to — and, with the surface veiling between picks, neither
+ * choice is visible until both are locked in. Aligned/split data is only honest if the
+ * second chooser could not see (and copy, or deliberately oppose) the first pick.
+ */
+export function firstChooser(chapter: number): LifePlayer {
+  return chapter % 2 === 0 ? 'a' : 'b';
+}
+
+/** Whose private pick is due now, or null once both are in. */
+export function chooserFor(state: LifeState): LifePlayer | null {
+  const first = firstChooser(state.chapter);
+  const second: LifePlayer = first === 'a' ? 'b' : 'a';
+  if (state.taps[first] === null) return first;
+  if (state.taps[second] === null) return second;
+  return null;
+}
+
+export function tapLife(state: LifeState, player: LifePlayer, option: 0 | 1): LifeState {
   if (state.phase !== 'decide' || !state.current) return state;
-  if (state.taps[player] !== null) return state;
+  // Sequential and private: only the due chooser may tap, once. The other partner's
+  // hand is not merely hidden by the surface — the reducer refuses their tap outright.
+  if (chooserFor(state) !== player) return state;
   return { ...state, taps: { ...state.taps, [player]: option } };
 }
 
@@ -1201,14 +1283,57 @@ export function tapLife(state: LifeState, player: 'a' | 'b', option: 0 | 1): Lif
  * consequences at half weight and adds friction; silence costs more than disagreeing, because a life
  * where nobody decides is a life that happens to you.
  */
+/**
+ * The mortality roll for one age: a strong hash of (seed, age), so each
+ * age's hazard is INDEPENDENT. The old roll — (seed*C + age*40503) % 1000 —
+ * moved by a near-constant step per age, so the four hazards were perfectly
+ * nested: cumulative death was 24% (just the final risk) instead of the
+ * independent 1-(0.94*0.88*0.82*0.76) = 48%, and surviving to 78 made death
+ * at 84 a near-certainty for whole seed classes. Splitmix32 finaliser.
+ */
+/**
+ * The hazard of the story ending on entering `age` (fix300 #27). The old
+ * curve — (age-60)/100 at 66/72/78/84 — compounded to a 48.5% cumulative
+ * death rate, capping the together ending at ~52% however well the life was
+ * lived: a coin flip wearing a J-curve. The base hazard is halved and
+ * scaled by care: a life that arrives old with energy and closeness to
+ * spare is likelier to keep going than one that arrives spent. Perfect
+ * care survives the four rolls ~90% of the time; arriving empty is back
+ * near the old curve. Still a curve, still can end — no longer the ceiling.
+ */
+export function mortalityRisk(age: number, res: Record<Resource, number>): number {
+  if (age < 66) return 0;
+  const base = (age - 62) / 200; // 0.02 at 66 -> 0.11 at 84
+  const care = Math.max(0.3, Math.min(1.6, 1.5 - res.energy * 0.07 - res.closeness * 0.05));
+  return base * care;
+}
+
+export function mortalityRoll(seed: number, age: number): number {
+  let h = (Math.floor(seed) * 2654435761 + Math.floor(age) * 40503) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
 export function resolveChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'decide' || !state.current) return state;
   const ev = state.current;
   const { a, b } = state.taps;
+  // A chapter closes on both choices, or on neither (silence). One locked-in pick
+  // must never be resolved around — that would reveal it while discarding it.
+  if ((a === null) !== (b === null)) return state;
   const res = { ...state.resources };
   // ENTROPY: closeness drifts down by one every chapter. Relationships are maintenance, not a ratchet —
   // without this, agreeing twice pins closeness at 10 for the rest of the life and stops meaning anything.
   res.closeness -= 1;
+  // RECOVERY (fix300 #27): years pass between chapters — sleep and income
+  // refill energy and money by one. Without it both only ever drained, and
+  // a forced burnout/broke chapter arrived in 1881/2000 content-reading
+  // lives: not a consequence of neglect, just arithmetic. Forced chapters
+  // now mean the pair really spent themselves.
+  res.energy += 1;
+  res.money += 1;
   let outcome: Decision['outcome'];
   let line: string;
 
@@ -1216,8 +1341,39 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
     outcome = 'aligned';
     const o = ev.options[a];
     for (const r of RESOURCES) res[r] += o.effects[r] ?? 0;
-    res.closeness += 1;
-    res.friction -= 1;
+    // ANTI-CONVENTION: aligning as the next step of a repeated short cycle of
+    // sides (always-first, alternating 0,1,0,1, 0,0,1,1, ...) is habit, not
+    // closeness — no closeness bonus, and friction rises instead of falling.
+    // Always-first and blind alternation both used to end together on
+    // effectively every seed: a life nobody actually chose. The window is the
+    // every aligned chapter this life, NOT just the current run: a split or
+    // silence used to break the window, so alternating aligned sides with a
+    // split inserted every second/third chapter reset the detector forever
+    // and a blind metronome ended apart 0/300 seeds (together/story-end at
+    // the same ceiling as reading the content). A cycle must confirm itself
+    // (period 1 at once, periods 2-4 after three matching steps — a life is
+    // long, so a cycle must really establish itself) before it is priced,
+    // so varied reads keep paying.
+    const alignedSides: Array<0 | 1> = [];
+    for (const d of state.decisions) {
+      if (d.outcome === 'aligned' && d.a !== null) alignedSides.push(d.a);
+    }
+    const seq = [...alignedSides, a];
+    let habit = false;
+    for (const [period, confirm] of [[1, 1], [2, 3], [3, 3], [4, 3]] as const) {
+      if (seq.length - confirm - period < 0) continue;
+      let confirmed = true;
+      for (let i = 0; i < confirm; i++) {
+        if (seq[seq.length - 1 - i] !== seq[seq.length - 1 - i - period]) confirmed = false;
+      }
+      if (confirmed) habit = true;
+    }
+    if (habit) {
+      res.friction += 1;
+    } else {
+      res.closeness += 1;
+      res.friction -= 1;
+    }
     line = `You both chose "${o.label.toLowerCase()}".`;
   } else if (a !== null && b !== null) {
     outcome = 'split';
@@ -1274,10 +1430,12 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   }
 
   // ---- the mortality curve: the story can end on its own once you are old --------
-  // J-curve: no risk before 66, then rising. The seed makes it repeatable, never random per render.
-  if (nextAge >= 66) {
-    const risk = (nextAge - 60) / 100; // 0.06 at 66 -> 0.24 at 84
-    const roll = ((seed * 2654435761 + nextAge * 40503) >>> 0) % 1000 / 1000;
+  // J-curve: no risk before 66, then rising, scaled by care (mortalityRisk).
+  // No roll after the FINAL chapter: completing the life at 84 is the
+  // together ending, not one more coin flip against it.
+  if (nextAge >= 66 && nextChapter < AGES.length) {
+    const risk = mortalityRisk(nextAge, res);
+    const roll = mortalityRoll(seed, nextAge);
     if (roll < risk) {
       return {
         ...state,
@@ -1329,7 +1487,13 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
 
 export function nextChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'chapter') return state;
-  return { ...state, phase: 'decide', current: eventForState(state, seed), forcedNext: null };
+  return {
+    ...state,
+    phase: 'decide',
+    current: eventForState(state, seed),
+    forcedCurrent: state.forcedNext,
+    forcedNext: null,
+  };
 }
 
 // -----------------------------------------------------------------------------------

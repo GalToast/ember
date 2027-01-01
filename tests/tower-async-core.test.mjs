@@ -33,7 +33,7 @@ const firstBlock = st1.layers.flat()[0];
 ok('replay exposes a first block to pull', !!firstBlock?.id, JSON.stringify(st1.layers?.length));
 const wrongSeat = appendMove(log1, 'b', { type: 'pull', blockId: firstBlock.id, roll: 0.05, tremble: 0.1 });
 ok('pull by wrong seat -> wrong-seat', !wrongSeat.ok && wrongSeat.reason === 'wrong-seat');
-const pullA = appendMove(log1, 'a', { type: 'pull', blockId: firstBlock.id, roll: 0.05, tremble: 0.1 });
+const pullA = appendMove(log1, 'a', { type: 'pull', blockId: firstBlock.id, roll: 0.999, tremble: 0.1 });
 ok('pull by turn seat appends', pullA.ok && pullA.log[1].seq === 1, pullA.ok ? '' : pullA.reason);
 const log2 = pullA.ok ? pullA.log : [];
 const pt2 = pendingTurn(log2);
@@ -58,8 +58,8 @@ for (let seed = 1; seed <= 60 && !fallenLog; seed++) {
     if (st.phase === 'fallen' || st.phase === 'repair') { fallenLog = log; break; }
     if (st.phase !== 'build') break;
     const seat = st.turn;
-    const topLayer = st.layers[st.layers.length - 1];
-    const blk = topLayer?.[topLayer.length - 1];
+    // legal pull only (top layer is refused): hardest legal target = bottom layer
+    const blk = st.layers[0]?.[0];
     if (!blk) break;
     const r = appendMove(log, seat, { type: 'pull', blockId: blk.id, roll: 0.01, tremble: 1 });
     if (!r.ok) break;
@@ -75,8 +75,8 @@ if (fallenLog) {
   const pullBad = appendMove(fallenLog, replayAsync(fallenLog).turn, { type: 'pull', blockId: 'whatever', roll: 0.1, tremble: 0.1 });
   ok('pull outside build -> wrong-phase', !pullBad.ok && pullBad.reason === 'wrong-phase', pullBad.ok ? 'unexpected ok' : pullBad.reason);
 }
-const redeal = appendMove(log2, 'b', { type: 'redeal' });
-ok('redeal appends any phase', redeal.ok === true, redeal.ok ? '' : redeal.reason);
+const redeal = appendMove(log2, 'b', { type: 'redeal', seed: 9 });
+ok('mid-build redeal is refused (it erased the run in progress)', redeal.ok === false && redeal.reason === 'wrong-phase', redeal.ok ? 'appended' : redeal.reason);
 
 // validateChain
 ok('validateChain empty -> not ok', validateChain([]).ok === false);
@@ -97,5 +97,13 @@ ok('parseLog invalid chain -> []', parseLog(serializeLog([{ seq: 3, by: 'a', ev:
 ok('asyncLogKey shape', asyncLogKey('ABCD') === 'ember.towerasync.ABCD');
 ok('replayAsync empty -> fresh build state', replayAsync([]).phase === 'build');
 
+{
+  const st = replayAsync(log1);
+  const topId = st.layers[st.layers.length - 1][0].id;
+  const r = appendMove(log1, 'a', { type: 'pull', blockId: topId, roll: 0.999, tremble: 0.1 });
+  ok('appendMove top-layer pull -> illegal-pull', !r.ok && r.reason === 'illegal-pull', JSON.stringify(r));
+  const ghost = appendMove(log1, 'a', { type: 'pull', blockId: 'nope', roll: 0.999, tremble: 0.1 });
+  ok('appendMove nonexistent pull -> illegal-pull', !ghost.ok && ghost.reason === 'illegal-pull');
+}
 console.log(`\ntower-async-core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

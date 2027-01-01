@@ -2,11 +2,13 @@
   import Icon from './Icon.svelte';
   import { onMount } from 'svelte';
   import type { Seed } from '../lib/seeds';
+  import { buildFinaleLines, shareRecapPng } from '../lib/record/recap';
+  import { bumpComprehension } from '../lib/instrument/session-counters';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
     cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
-    release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
+    release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
     seeds?: Seed[];
     /** recap slice 2: counted sentences from the night record + the couple's keeper pick */
@@ -111,6 +113,33 @@
     return ((nights) / weeks).toFixed(1);
   });
 
+  // Finale share (plan 05 §5, task #419): tonight's counted slice through the
+  // same recap template as the record screen. Counts/dates only — the slice
+  // builder never sees names or card text. Disabled while a share is in
+  // flight so a double tap cannot double-count or stack sheets.
+  let sharing = $state(false);
+  let shareMsg = $state('');
+  async function shareFinale() {
+    if (sharing) return;
+    sharing = true;
+    shareMsg = '';
+    try {
+      const outcome = await shareRecapPng(buildFinaleLines({
+        cards: recap?.cards ?? cards,
+        skips: recap?.skips ?? 0,
+        tokens: recap ? recap.tokens.a + recap.tokens.b : tokens.a + tokens.b,
+        nights,
+        nightDate: history[history.length - 1]?.date,
+      }), { filename: 'ember-tonight.png', shareTitle: 'Ember — tonight' });
+      if (outcome === 'shared' || outcome === 'downloaded') bumpComprehension('recapShares');
+      shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
+    } catch {
+      shareMsg = 'Could not make the card here — tonight is safe on this phone.';
+    } finally {
+      sharing = false;
+    }
+  }
+
   function exportHistory() {
     // plain-text keepsake — the story, not a database dump
     const who = `${names.a || 'You'} & ${names.b || 'them'}`;
@@ -134,26 +163,38 @@
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
-    <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
+    <!-- jeweller's hairline, setup language: p1 light through ember to p2, cut diamond where they meet -->
+    <div class="thread" aria-hidden="true"><span></span></div>
     {#if recap}
       <!-- recap slice 2: the same counted sentences as pause, reconciled with the reducer.
            Per-seat split fallback (review condition 1): the night record carries no turn
            HISTORY, only the current turn, so a per-seat split cannot be attributed honestly
-           here — combined request counts are shown instead of fabricating a split. -->
-      <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
+           here — combined request counts are shown instead of fabricating a split; the
+           token-finale banner below carries the per-player remainder.
+           ROUND-6 #8: the standalone stat line and this line both printed the card count —
+           merged into ONE line (count said once, 'together' kills the 3+3-vs-6 ambiguity;
+           the no-recap fallback keeps the original standalone line). Pins: reporting.journey
+           wants "N cards tonight" + "night #N of yours" on the screen; recap.journey wants
+           /N cards/ on this testid and no NaN. -->
+      <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} tonight · night #{nights} of yours · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left together · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
       {#if recap.keeperLabel}
         <p class="keeper dim" data-testid="finale-keeper"><Icon name="heart" size={13} /> tonight's keeper: {recap.keeperLabel}</p>
       {/if}
+    {/if}
+    {#if !recap}
+      <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {/if}
     {#if tokens.a + tokens.b > 0}
       <div class="finale" data-testid="token-finale">
         <Icon name="request" size={16} />
         <span>
           <!-- Request tokens are invitations, not orders. The finale keeps that same
-               consent-first register at the peak-end moment. -->
+               consent-first register at the peak-end moment. ROUND-6 #8: the combined
+               count moved to the recap line ('left together'); this banner names the
+               per-player remainder ('unspent' kept for the tokens.journey pin). -->
           {tokens.a + tokens.b} request token{tokens.a + tokens.b === 1 ? '' : 's'} unspent.
           {#if tokens.a > 0 && tokens.b > 0}
-            Neither spent everything — each of you can name one unspent request together, or simply let it go.
+            {names.a ? `${names.a} holds` : 'You hold'} {tokens.a} · {names.b ? `${names.b} holds` : 'they hold'} {tokens.b} — name one unspent request together, or simply let it go.
           {:else if tokens.a > 0}
             {names.a || 'You'} still hold {tokens.a} — an invitation for next time, never a debt.
           {:else}
@@ -165,9 +206,9 @@
     {#if nights >= 2}
       <p class="streak dim">{nights} nights · <span data-testid="total-cards">{totalCards}</span> cards all time</p>
     {/if}
-    {#if release && release.state !== 'held'}
+    {#if release && (release.state !== 'held' || release.gifted)}
       <p class="rel-line dim" data-testid="release-line">
-        {#if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
+        {#if release.state === 'spent' && release.gifted}The release changed hands tonight, and you chose your last move together.{:else if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
       </p>
     {/if}
     {#if seeds.length > 0}
@@ -185,9 +226,15 @@
             {:else}
               <span class="s-when dim">never came up</span>
             {/if}
+            <!-- Overflow: the free-text boundary was collected as "a note
+                 for the end of the night" and then never rendered anywhere.
+                 The reveal names the author, so their note belongs here. -->
+            {#if s.boundary}
+              <span class="s-when dim" data-testid="seed-boundary-note">off the table, in their words: “{s.boundary}”</span>
+            {/if}
           </div>
         {/each}
-        {#if seeds.some((s) => s.boundary)}
+        {#if seeds.some((s) => s.boundaryTags?.length)}
           <p class="s-boundary dim" data-testid="seed-boundary-honoured">One line stayed off the table, exactly as asked.</p>
         {/if}
       </div>
@@ -206,14 +253,14 @@
       </div>
     {/if}
     <ol>
-      {#each lines as line (line)}
+      {#each lines as line, i (i + line)}
         <li>{line}</li>
       {/each}
     </ol>
     {#if recent.length > 0}
       <div class="history">
         <div class="h-label dim">your nights</div>
-        {#each recent as n, i (i + ':' + n.date + n.mode)}
+        {#each recent as n, i (n.date + n.mode + i)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
         {/each}
       </div>
@@ -223,94 +270,79 @@
       <button class="btn btn-ghost" onclick={onHome}>Change the mode</button>
       <button class="btn btn-primary" onclick={onAgain}>Keep going</button>
     </div>
-    {#if nights >= 1}
-      <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
-        Write our story down
+    <div class="quiet">
+      <button type="button" class="btn btn-ghost export" data-testid="finale-share" disabled={sharing} onclick={shareFinale}>
+        Share tonight's card
       </button>
-    {/if}
+      {#if nights >= 1}
+        <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
+          Write our story down
+        </button>
+      {/if}
+    </div>
+    {#if shareMsg}<p class="dim" role="status" data-testid="finale-share-msg">{shareMsg}</p>{/if}
   </div>
 </div>
 
 <style>
-  .wrap { flex: 1; display: grid; place-items: center; padding: clamp(20px, 4vmin, 48px); z-index: 1; overflow-y: auto; position: relative; }
-  .ember-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .panel { position: relative; z-index: 1; }
-  .panel {
-    width: min(92vw, 640px);
-    padding: clamp(26px, 4.6vmin, 52px);
-    display: flex; flex-direction: column; align-items: center;
-    gap: clamp(12px, 2.2vmin, 22px); text-align: center;
-    box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
-  }
-  .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
-  h1 { font-size: clamp(28px, 5.6vmin, 52px); }
-  .stat {
-    font-size: clamp(13px, 1.7vmin, 16px);
-    letter-spacing: 0.08em;
-    animation: countup 0.8s var(--spring) both;
-  }
-  @keyframes countup { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .streak { font-size: clamp(12px, 1.6vmin, 15px); color: var(--ember-soft); font-weight: 700; letter-spacing: 0.06em; }
-  .rel-line { font-size: clamp(13px, 1.8vmin, 16px); color: var(--ember-soft); font-style: italic; }
-  .insights {
-    width: 100%; display: flex; flex-direction: column; gap: 8px;
-    padding: 14px 18px; border-radius: 16px;
-    background: var(--glass); border: 1px solid var(--edge);
-  }
+  /* Finale in setup's language: shell-stock panel, jeweller's hairline,
+     section cards with a diamond on the top rule, living ember glow.
+     Compact at phone height so a first night fits 390x844; richer nights
+     scroll inside .wrap with the top always reachable (safe center). */
+  .wrap { flex: 1; display: grid; place-items: safe center; padding: 12px; z-index: 1; overflow-y: auto; }
+  .ember-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .panel { position: relative; z-index: 1; width: min(92vw,620px);
+    padding: 20px 22px; display: flex; flex-direction: column; align-items: center;
+    gap: 11px; text-align: center;
+    border-color: rgba(255,122,61,.32);
+    box-shadow: var(--shadow-card),0 0 44px var(--glow-warm-mid); }
+  .crown { color: var(--ember-soft); filter: drop-shadow(0 0 16px var(--glow-warm)); }
+  h1 { font-size: min(9vw,46px); }
+  /* hairline + cut diamond + travelling light (SetupHeader's thread) */
+  .thread { position: relative; width: 72%; height: 1px;
+    background: linear-gradient(90deg,transparent,var(--p1),var(--ember-soft),var(--p2),transparent);
+}
+  .thread span, .seeds::before { content: ''; position: absolute; top: -3px; left: 50%; width: 7px; height: 7px;
+    translate: -50%; rotate: 45deg; background: var(--ember-soft); box-shadow: 0 0 12px var(--glow-warm); }
+  .stat { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  .stat + .stat { color: var(--ink-dim); }
+  .streak { font-size: 13px; color: var(--ember-soft); font-weight: 700; }
+  .rel-line, .keeper { font-size: 14px; color: var(--ember-soft); font-style: italic; }
+  /* section cards: one shared stock, diamond centred on the top rule */
+  .insights, .seeds, .finale, li { position: relative; width: 100%; padding: 13px 16px;
+    border-radius: var(--r-md); background: var(--panel-tint); border: 1px solid var(--edge); text-align: left; }
+  .insights, .seeds { display: flex; flex-direction: column; gap: 8px; }
   .i-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .i-label { color: var(--ink-dim); font-size: clamp(12px, 1.6vmin, 14px); letter-spacing: 0.08em; text-transform: uppercase; }
-  .i-val { color: var(--ink); font-weight: 700; font-size: clamp(14px, 2vmin, 18px); font-variant-numeric: tabular-nums; }
-  .finale {
-    display: flex; align-items: flex-start; gap: 10px;
-    width: 100%;
-    padding: 13px 16px; border-radius: 16px;
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.35), rgba(143, 29, 58, 0.3));
-    border: 1px solid var(--ember);
-    color: #ffd9a0; font-size: clamp(13px, 1.9vmin, 17px); font-weight: 600;
-    text-align: left;
-    line-height: 1.45;
-  }
-  ol { list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: n; width: 100%; }
-  li {
-    counter-increment: n; padding: 14px 18px; border-radius: 16px;
-    background: var(--glass); border: 1px solid var(--edge);
-    font-size: clamp(15px, 2.2vmin, 20px);
-  }
-  li::before {
-    content: counter(n);
-    display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px;
-    border-radius: 50%; background: linear-gradient(135deg, var(--ember), var(--p2));
-    font-size: 13px; font-weight: 800;
-  }
-  .history { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }  .h-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; width: 100%; }
-  .h-chip {
-    padding: 6px 14px; border-radius: 999px; background: var(--glass);
-    border: 1px solid var(--edge); font-size: clamp(11px, 1.5vmin, 13px);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--spring);
-  }
-  .h-chip:hover { border-color: var(--ember); color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); transform: scale(1.05); }
-  .close { font-size: clamp(13px, 1.8vmin, 16px); font-style: italic; }
+  .i-label { color: var(--ink-dim); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .i-val { font-weight: 700; font-size: 16px; }
+  .finale { display: flex; align-items: flex-start; gap: 10px;
+    background: rgba(255,107,53,.15);
+    border-color: rgba(255,122,61,.55); color: #ffd9a0; font-size: 15px; line-height: 1.45; }
+  ol { list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: n; width: 100%; }
+  li { counter-increment: n; padding: 10px 16px 10px 46px; font-size: 17px; line-height: 1.35; }
+  /* editorial serif numeral, not a plastic badge */
+  li::before { content: counter(n); position: absolute; left: 16px; top: 50%; transform: translateY(-54%);
+    font-family: var(--font-display); font-style: italic; font-size: 22px; color: var(--ember-soft); }
+  .history { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .h-label, .s-label { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  .h-label { width: 100%; }
+  .h-chip { padding: 6px 14px; border-radius: var(--r-pill); background: var(--panel-tint);
+    border: 1px solid var(--edge); font-size: 12px; }
+  .close, .s-text { font-family: var(--font-display); font-style: italic; }
+  .close { font-size: 17px; }
   /* ---- seed reveal ---- */
-  .seeds {
-    width: 100%; display: flex; flex-direction: column; gap: 8px;
-    padding: 14px 18px; border-radius: 16px;
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.14), rgba(143, 29, 58, 0.12));
-    border: 1px solid rgba(255, 122, 61, 0.45);
-    text-align: left;
-  }
-  .s-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .seeds { background: rgba(255,122,61,.1); border-color: rgba(255,122,61,.42); }
   .s-row { display: flex; flex-direction: column; gap: 2px; }
-  .s-who { color: var(--ember-soft); font-weight: 700; font-size: clamp(12px, 1.7vmin, 15px); letter-spacing: 0.04em; }
-  .s-text { color: var(--ink); font-size: clamp(14px, 2vmin, 18px); line-height: 1.4; font-style: italic; }
-  .s-when { font-size: 11.5px; letter-spacing: 0.06em; }
-  .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-  .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
+  .s-who { color: var(--ember-soft); font-weight: 700; font-size: 14px; }
+  .s-text { font-size: 17px; line-height: 1.4; }
+  .s-when { font-size: 11.5px; }
+  .s-boundary { font-style: italic; }
+  /* actions: one decisive row, then the keepsakes as a quiet divided pair */
+  .row { display: flex; gap: 10px; width: 100%; }
+  .row .btn { flex: 1; padding-inline: 12px; }
+  .quiet { display: flex; width: 100%; border-top: 1px solid var(--hairline); }
+  .quiet .export { flex: 1; min-height: 48px; padding: 8px; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--ink-dim); }
+  .quiet .export + .export { border-left: 1px solid var(--hairline); border-radius: 0; }
 </style>
+
+

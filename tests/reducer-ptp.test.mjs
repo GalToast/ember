@@ -105,12 +105,17 @@ async function main() {
     ok('PTP_NEXT: returns a new night object', next.night !== state.night);
   }
 
-  // 1b. PTP_NEXT honors seeded authorship: on its card number a seed replaces the draw
+  // 1b. PTP_NEXT honors seeded authorship (#7): a seed arrives as the
+  // PARTNER's private card, never its author's — a's seed due at card 3
+  // (a's turn) defers, then deals to b after the handoff.
   {
     const state = baseState({ night: { drawIndex: 2, seeds: [{ who: 'a', wish: 'say it once', boundary: 'no cameras' }] } });
     const next = reducer(state, { type: 'PTP_NEXT' });
-    eq('PTP_NEXT: due seed dealt instead of a normal card', next.screen.card?.id, 'seed-a-3');
-    eq('PTP_NEXT: seed marked with its card number', next.night.seeds?.[0]?.at, 3);
+    ok('PTP_NEXT: seed does not land on its author', !next.screen.card?.id.startsWith('seed-'), next.screen.card?.id);
+    const handed = reducer(next, { type: 'PTP_DONE' });
+    const partners = reducer(handed, { type: 'PTP_NEXT' });
+    ok('PTP_NEXT: deferred seed dealt to the partner', /^seed-a-4-[a-z0-9]+$/.test(partners.screen.card?.id ?? ''), partners.screen.card?.id);
+    eq('PTP_NEXT: seed marked with its card number', partners.night.seeds?.[0]?.at, 4);
   }
 
   // 1c. PTP_NEXT honors the safeword gate (the extreme deck is levels 7-10, so any draw is gated)
@@ -242,7 +247,9 @@ async function main() {
     const next = reducer(state, { type: 'PTP_EXIT' });
     sameScreen('PTP_EXIT: private -> play', next.screen, 'play');
     eq('PTP_EXIT: from private advances count', next.night.count, 2);
-    eq('PTP_EXIT: from private flips turn to b', next.night.turn, 'b');
+    // fix200 #64: a just read the private card, so the public card goes to
+    // b (pre-flip) and the post-deal turn is a again — not two in a row for a.
+    eq('PTP_EXIT: from private deals public card to partner', next.night.turn, 'a');
   }
 
   // ---- PRIVACY INVARIANT: private card never in NightState, never in persisted payload ----

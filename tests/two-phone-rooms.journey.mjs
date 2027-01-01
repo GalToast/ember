@@ -114,8 +114,9 @@ for (let round = 0; round < 3; round++) {
   ]);
   check(`round ${round + 1}: both phones settle the round`, (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved' && (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved');
 
-  // Somebody turns the page; both advance.
+  // Each phone turns its own page (fix300 #93); both turning advances.
   await B.getByTestId('trade-room-next').click();
+  await A.getByTestId('trade-room-next').click();
   if (round < 2) await Promise.all([waitPhase(A, 'rank', round + 1), waitPhase(B, 'rank', round + 1)]);
   else await Promise.all([waitPhase(A, 'end', null), waitPhase(B, 'end', null)]);
 }

@@ -2,13 +2,13 @@
  * Practice Tower (solo) journey — Stage-1 base: solo copy discipline (no
  * 'together'/'partner' in rendered text), journal-the-wobble input on select,
  * hold-pull resolves, post-pull 'That was shaky' admit appears.
- * Run: BASE=http://127.0.0.1:5221 node tests/tower-solo.journey.mjs
+ * Run: BASE=http://127.0.0.1:4173 node tests/tower-solo.journey.mjs
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
-const BASE = process.env.BASE || 'http://127.0.0.1:5221';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
 const errors = [];

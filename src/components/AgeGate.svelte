@@ -4,12 +4,28 @@
 
   let { onconfirm }: { onconfirm: () => void } = $props();
   let declined = $state(false);
+  let declinedEl = $state<HTMLElement | null>(null);
+  let titleEl = $state<HTMLElement | null>(null);
+  // fix300 #58: swapping confirm/decline for the declined message (or back)
+  // unmounted the focused button and stranded focus on <body> with nothing
+  // announced. Land focus on the new state's heading/message instead — which
+  // also means a stray Enter after re-answering cannot confirm the gate.
+  function decline() {
+    declined = true;
+    requestAnimationFrame(() => declinedEl?.focus({ preventScroll: true }));
+  }
+  function reanswer() {
+    declined = false;
+    requestAnimationFrame(() => titleEl?.focus({ preventScroll: true }));
+  }
 </script>
 
 <div class="age-gate" data-testid="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-title">
-  <EmberBackdrop />
+  <EmberBackdrop strength={0.64} />
   <div class="mood" aria-hidden="true"><span></span><span></span></div>
-  <div class="age-card" use:dialogFocus={{ close: () => {} }}>
+  <!-- fix300 #58: initial focus is the title, not the confirm button — a stray
+     Enter/Space on arrival must not confirm age. Tab reaches confirm first. -->
+  <div class="age-card" use:dialogFocus={{ close: () => {}, initial: '#age-title' }}>
     <svg class="mark" viewBox="0 0 40 48" aria-hidden="true">
       <defs>
         <linearGradient id="emberGrad" x1="0" y1="1" x2="0" y2="0">
@@ -23,14 +39,14 @@
     <p class="brand" aria-hidden="true">EMBER</p>
     <p class="tagline" aria-hidden="true">Get close.</p>
     <div class="rule" aria-hidden="true"><span></span></div>
-    <h1 id="age-title" class="display">Adults only.</h1>
+    <h1 id="age-title" class="display" tabindex="-1" bind:this={titleEl}>Adults only.</h1>
     {#if declined}
-      <p class="dim">Ember is for people 18 and over. Come back when you are 18+.</p>
-      <button class="btn btn-ghost" data-testid="age-gate-reanswer" onclick={() => (declined = false)}>I am 18 or older</button>
+      <p class="dim" tabindex="-1" bind:this={declinedEl}>Ember is for people 18 and over. Come back when you are 18+.</p>
+      <button class="btn btn-ghost" data-testid="age-gate-reanswer" onclick={reanswer}>I am 18 or older</button>
     {:else}
       <p class="dim">Ember is an intimate game for adults. By continuing you confirm that you and anyone you play with are 18 or older.</p>
       <button class="btn age-primary" data-testid="age-gate-confirm" onclick={onconfirm}>I am 18 or older</button>
-      <button class="age-decline" data-testid="age-gate-decline" onclick={() => (declined = true)}>Not 18+</button>
+      <button class="age-decline" data-testid="age-gate-decline" onclick={decline}>Not 18+</button>
       <p class="peek" aria-hidden="true">8 decks · 1,820 cards · two players · no account</p>
     {/if}
   </div>
@@ -43,8 +59,7 @@
     z-index: 200;
     display: grid;
     place-items: safe center; overflow-y: auto;
-    padding: 24px;
-    padding-bottom: clamp(24px, 9vmin, 110px); /* optical centre, not dead centre */
+    padding: clamp(16px, 4vmin, 32px);
     background:
       radial-gradient(ellipse at 50% 44%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 55%),
       radial-gradient(ellipse at 70% 20%, color-mix(in srgb, var(--ember) 14%, transparent), transparent 60%),
@@ -83,18 +98,23 @@
     flex-direction: column;
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
-    border-radius: var(--r-md, 20px);
-    background: #150e09; /* opaque matte paper/ink — no translucency, no frosted glass */
-    border: 1px solid var(--edge);
+    border-radius: var(--r-surface);
+    background:#150e09;
+    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
+    box-shadow:0 20px 50px #0009;
     text-align: center;
   }
+  /* Tall phones: the card owns the screen instead of floating over a void. */
+  /* Grade 2026-12-31: 600px card centred in an 844px phone left an empty
+     bottom third of backdrop; 664px (near splash's 640) balances it. */
+  @media (min-height: 700px) { .age-card { min-height: min(664px, calc(100dvh - 64px)); justify-content:space-evenly; } }
   /* card identity: inset hairline, ember wash from the top, fine grain */
   .age-card::before {
     content: '';
     position: absolute;
     inset: 6px;
     border: 1px solid color-mix(in srgb, var(--ember) 14%, transparent);
-    border-radius: calc(var(--r-md, 20px) - 6px);
+    border-radius: calc(var(--r-surface) - 6px);
     pointer-events: none;
   }
   .age-card::after {
@@ -103,8 +123,7 @@
     inset: 0;
     pointer-events: none;
     background:
-      radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 60%),
-      repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 1.2%, transparent) 0 1px, transparent 1px 3px);
+      radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 60%);
   }
   .mark {
     width: 34px;
@@ -137,12 +156,9 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--ember) 86%, var(--bg));
     color: var(--bg);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    /* emboss press-mark */
+    font: 600 17px var(--font-display, Georgia, serif); letter-spacing: .02em;
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .age-primary:hover { background: var(--ember); }
   /* editorial separator: hairline rules meeting a small ember diamond */
   .rule {
     display: flex;
@@ -163,13 +179,6 @@
     transform: rotate(45deg);
     background: var(--ember);
     opacity: 0.85;
-  }
-  /* the CTA belongs to the editorial voice, not a generic app button */
-  .age-primary {
-    font-family: var(--font-display, Georgia, serif);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    font-size: 17px;
   }
   /* a slow ember breath on the mood shapes - still under reduced motion */
   @media (prefers-reduced-motion: no-preference) {
@@ -201,9 +210,6 @@
     text-underline-offset: 3px;
     cursor: pointer;
   }
-  .peek {
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    color: var(--ink-dim);
-  }
+  .peek { align-self: center; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--r-pill);
+font-size: 12px; color: var(--ink-dim); }
 </style>

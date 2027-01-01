@@ -14,18 +14,23 @@
    *    chosen). Conflating the last two is how "nothing is hidden" becomes a lie.
    *  - prefers-reduced-motion stops the breathing on sleeping cells.
    */
-  import { decksStore, DECK_META, ALL_DECKS } from '../lib/game.svelte';
-  import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
+  import { decksStore, DECK_META, ALL_DECKS, loadAllDecks } from '../lib/game.svelte';
+  import { buildMatrix, stepCeiling, poolRecipe } from '../lib/heat-matrix';
+  import { paceLine } from '../lib/pacing';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
   import type { DeckId, HeatLevel } from '../lib/schema';
+  import { haptics } from '../lib/haptics';
 
   let {
     heatCeiling = $bindable<HeatLevel>(6),
     decks = [],
+    modeName = null,
+    vibeDecks = null,
     onToggle,
     locked = false,
     compact = false,
+    decksCollapsed = false,
     rowsOnly = false,
     libraryTotal,
   }: {
@@ -49,9 +54,9 @@
      *  the loaded-decks sum so the counter stays true before every deck is fetched;
      *  the eligible (awake) number still comes from the loaded model. */
     libraryTotal?: number;
-    /** Optional display/collapse hints from older Setup variants; harmless in this matrix. */
+    /** Active vibe name + deck set, supplied by Setup to show the count's derivation. */
     modeName?: string | null;
-    vibeDecks?: DeckId[] | null;
+    vibeDecks?: string[] | null;
     decksCollapsed?: boolean;
   } = $props();
 
@@ -66,6 +71,18 @@
     return buildMatrix(all as never[], decks as string[], heatCeiling, 10, libraryTotal);
   });
 
+  // Counts honesty (W1 #473, restored after a stale-base merge dropped it while Setup
+  // kept passing modeName/vibeDecks): ONE function derives both the eligible count
+  // and its printed recipe, so the headline can never disagree with its derivation.
+  const pool = $derived(poolRecipe({
+    selected: decks as string[],
+    vibeName: modeName,
+    vibeDecks: vibeDecks ? (vibeDecks as string[]) : null,
+    ceiling: heatCeiling,
+    loaded: $decksStore as Record<string, { cards: { level?: number }[] } | undefined>,
+    deckNames: Object.fromEntries(ALL_DECKS.map((id) => [id, DECK_META[id as Exclude<DeckId, 'custom'>].name])),
+  }));
+
   /** Layout order: gentlest first, so the grid reads as a descent. */
   // The roster is the registry, never a hand list: the hardcoded 7-deck ORDER silently
   // dropped mindfuck (8 decks on disk) from the matrix and from the Advanced chooser.
@@ -73,10 +90,13 @@
   const rows = $derived(
     ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
   );
+  const allOn = $derived(rows.length > 0 && rows.every((r) => r.on));
+  function selectAllDecks() {
+    for (const r of rows) if (!r.on) onToggle(r.id as DeckId);
+  }
 
   let track = $state<HTMLDivElement | null>(null);
   let innerTrack = $state<HTMLDivElement | null>(null);
-  let dragging = $state(false);
 
   /**
    * Pointer -> level. MEASURED BUG (caught by a parallel lane, 2026-11-28): this used the OUTER rail rect,
@@ -96,33 +116,88 @@
     return Math.min(10, Math.max(1, Math.ceil(ratio * 10 - 0.0001)));
   }
 
+  // Pointer intent (restored): never change the ceiling on pointerdown. A touch
+  // scroll starting on the rail used to set the edge immediately and swallow the
+  // scroll (touch-action:none). Wait for a horizontal drag past a small
+  // threshold, or a release tap; vertical intent belongs to the page scroller.
+  let pointerId = -1;
+  let pointerX = 0;
+  let pointerY = 0;
+  let pointerDrag = false;
   function onPointerDown(e: PointerEvent) {
-    dragging = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    // First finger owns the edge: a second finger landing mid-drag must not
+    // hijack a consent ceiling, and capture keeps a sloppy drag (off the
+    // 44px rail) tracking instead of silently dying at the rail's edge.
+    if (pointerId !== -1) return;
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    pointerId = e.pointerId;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerDrag = false;
+  }
+  // Detent feel: each level the edge crosses ticks under the thumb,
+  // like a well-made dial — never a buzz per pixel.
+  function setHeat(level: number) {
+    if (level === heatCeiling) return;
+    heatCeiling = level as HeatLevel;
+    haptics.tap();
   }
   function onPointerMove(e: PointerEvent) {
-    if (!dragging) return;
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    if (pointerId !== e.pointerId) return;
+    const dx = e.clientX - pointerX;
+    const dy = e.clientY - pointerY;
+    if (!pointerDrag) {
+      if (dx * dx + dy * dy < 36) return;
+      if (dy * dy >= dx * dx) {
+        try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* already released */ }
+        pointerId = -1; return;
+      }
+      pointerDrag = true;
+    }
+    setHeat(levelAt(e.clientX));
   }
   function onPointerUp(e: PointerEvent) {
-    dragging = false;
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (pointerId !== e.pointerId) return;
+    const tap = !pointerDrag;
+    pointerId = -1;
+    if (tap) setHeat(levelAt(e.clientX));
+  }
+  function onPointerCancel(e: PointerEvent) {
+    if (pointerId !== e.pointerId) return;
+    pointerId = -1;
+    pointerDrag = false;
   }
   function onKey(e: KeyboardEvent) {
     const next = stepCeiling(heatCeiling, e.key);
     if (next !== heatCeiling) {
       e.preventDefault();
-      heatCeiling = next as HeatLevel;
+      setHeat(next);
     }
   }
 
   const edgePct = $derived(`${(heatCeiling / 10) * 100}%`);
+  // Slider incrementality (Fred 2026-12-30): each stop says what it adds and
+  // what it means — the ceiling is where the night climbs TO (pacing.ts),
+  // and a stop that adds zero cards in these decks says so instead of
+  // silently doing nothing (Mixup 7-10, Chill 4-10 before All Cards).
+  const stepAdded = $derived(model.perLevel[heatCeiling - 1] ?? 0);
+  const stepLine = $derived(stepAdded > 0
+    ? `+${stepAdded} at level ${heatCeiling} · ${paceLine(heatCeiling)}`
+    : `no level-${heatCeiling} cards in these decks · ${paceLine(heatCeiling)}`);
   const maxLevel = $derived(Math.max(1, ...model.perLevel));
 </script>
 
 {#snippet deckRows()}
   <div class="mx-rows">
+    <!-- Grade fix 2026-12-31 (deck chooser 6.5): the blocks had no scale, so
+         the matrix read as broken empty pills. Numbers label the columns:
+         heat level 1 (gentle) to 10 (wild), aligned to the cells below. -->
+    <div class="mx-scale-row" aria-hidden="true">
+      <span class="mx-scale-name"></span>
+      <span class="mx-cells mx-scale-cells">
+        {#each rows[0]?.cells ?? [] as cell (cell.level)}<span>{cell.level}</span>{/each}
+      </span>
+    </div>
     {#each rows as row (row.id)}
       <button
         type="button"
@@ -131,7 +206,7 @@
         data-testid="matrix-row-{row.id}"
         aria-pressed={row.on}
         disabled={locked}
-        onclick={() => onToggle(row.id as DeckId)}
+        onclick={() => { haptics.tap(); onToggle(row.id as DeckId); }}
       >
         <span class="mx-name">
           <i style="background:var(--deck-{row.id})"></i>{row.name}
@@ -161,8 +236,8 @@
 {:else}
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
-    <span class="dim">at ceiling {model.ceiling}</span>
+    <b>{pool.count}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    {#if pool.recipe}<span class="dim" data-testid="count-recipe">{pool.recipe}</span>{/if}
   </p>
 
   <div class="mx-gridwrap">
@@ -191,19 +266,25 @@
       aria-valuemin="1"
       aria-valuemax="10"
       aria-valuenow={heatCeiling}
-      aria-valuetext="edge {heatCeiling} of 10, {model.awake} cards awake"
+      aria-valuetext="edge {heatCeiling} of 10, {model.awake} cards awake, {stepLine}"
       aria-describedby="mx-summary"
       data-testid="heat-matrix-track"
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
-      onpointercancel={onPointerUp}
+      onpointercancel={onPointerCancel}
       onkeydown={onKey}
     >
-      <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
+      <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}; --edge-num:{heatCeiling}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
+            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
       </div>
     </div>
+    <!-- Grade fix 2026-12-31 (setup 7.5): the step readout was absolutely
+         centred nowrap inside the rail, so at 390px it clipped BOTH edges
+         ("level-6 cards… first 14 ca"). It is a wrapping line under the rail
+         now — full text at any width or font scale. -->
+    <p class="mx-step" aria-hidden="true" data-testid="heat-step-line">{stepLine}</p>
   </div>
 
   {#if compact && locked}
@@ -212,12 +293,37 @@
          remove, moved one tap deeper. So there is no control here at all: the deck line above already says
          which deck the vibe picked. -->
     <p class="mx-locked" data-testid="decks-locked">deck fixed by this vibe</p>
+  {:else if compact && decksCollapsed}
+    <!-- #59 option C (owner-approved 2026-12-23, restored after a stale-base merge dropped
+         it, leaving compact setup with NO deck-toggle surface): fine deck control is ONE
+         deliberate "Advanced" disclosure. Closed by default; open, it shows the per-deck
+         ROWS for ALL decks. Opening is explicit intent for full counts, so load every chunk. -->
+    <details class="mx-decks" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
+      <summary><span class="adv-t">Choose decks yourself</span></summary>
+      <div role="group" aria-label="Decks in play" data-testid="advanced-deck-rows">
+        <!-- Legend (grade fix 2026-12-31): say what a row and a block ARE
+             before asking anyone to tap them. Swatches reuse the real cell
+             classes so the legend can never drift from the rows. -->
+        <p class="mx-howto" data-testid="deck-legend">Each row is a deck — tap it to add or drop it. Blocks are heat levels, <b>1 gentle → 10 wild</b>; a count by a deck means cards in tonight / deck size.</p>
+        <p class="mx-keys" aria-hidden="true">
+          <span><i class="mx-cell awake"></i>in tonight</span>
+          <span><i class="mx-cell asleep"></i>past your ceiling ({heatCeiling})</span>
+          <span><i class="mx-cell offd"></i>deck off</span>
+          <span><i class="mx-cell absent"></i>no cards there</span>
+        </p>
+        <button
+          type="button"
+          class="mx-chip mx-all"
+          data-testid="decks-all"
+          aria-pressed={allOn}
+          onclick={selectAllDecks}
+        >All decks</button>
+        {@render deckRows()}
+      </div>
+    </details>
   {/if}
-  <!-- 2026-12-18 (pi-main): the compact deck chips (and their disclosure) were removed - the matrix rows
-       are the single override surface. No fallback message here: when no vibe is fixed the decks are
-       freely editable above, so 'deck fixed by this vibe' would be a lie. -->
 
-  <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
+  <p class="mx-legend">Each row is a deck, blocks are heat levels 1–10: solid is in tonight, hatched sleeps past your ceiling, dashed is a deck that's off, faint means no cards at that level. Tap a deck row to add or drop it.</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
 </div>
 {/if}
@@ -232,6 +338,7 @@
     --deck-afterdark: #7b6cff;
     --deck-inferno: #ff5273;
     --deck-extreme: #ff7a3d;
+    --deck-mindfuck: #e04fd8;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -249,26 +356,13 @@
     color: var(--ink, #f2efff);
     margin-right: 3px;
   }
-  .mx-line .none { color: var(--good, #7ec98a); }
-  .mx-hero b {
-    font: 600 30px/1 var(--serif, Georgia, serif);
-    letter-spacing: -0.5px;
-    margin-right: 5px;
-  }
-  .mx-hero span,
-  .mx-side span {
+  /* Visible recipe owns its own quiet line instead of colliding with the headline count. */
+  .mx-line [data-testid="count-recipe"] {
+    display: inline; margin-left: 6px;
     font-size: 11px;
-    color: var(--ink-dim, #a49bb8);
-  }
-  .mx-side {
-    text-align: right;
-  }
-  .mx-side b {
-    display: block;
-    font-size: 13px;
-  }
-  .mx-side b.none {
-    color: var(--good, #7ec98a);
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    opacity: 0.85;
   }
 
   .mx-gridwrap {
@@ -287,9 +381,9 @@
     right: 10px;
     top: 8px;
     bottom: 46px;
-    /* 74px label column + the 8px row gap = where the first cell actually starts. Using 74 here shifted
+    /* 96px label column + the 8px row gap = where the first cell actually starts. Using 96 here shifted
        the edge and the ticks a whole column left of the cells. */
-    padding-left: 82px;
+    padding-left: 104px;
     box-sizing: border-box;
     pointer-events: none;
     z-index: 1;
@@ -301,10 +395,10 @@
     position: relative;
     height: 44px;
     margin-top: 0;
-    padding-left: 82px;
+    padding-left: 104px;
     box-sizing: border-box;
     cursor: ew-resize;
-    touch-action: none;
+    touch-action: pan-y;
     z-index: 3;
     outline: none;
   }
@@ -312,6 +406,7 @@
     box-shadow: 0 0 0 3px rgba(255, 217, 168, 0.55), 0 0 20px rgba(255, 122, 61, 0.9);
   }
   .mx-plane {
+    transition: left 0.18s ease;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -327,6 +422,7 @@
     filter: blur(1px);
   }
   .mx-edge {
+    transition: left 0.18s ease;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -366,7 +462,7 @@
   }
   .mx-row {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 96px 1fr;
     gap: 8px;
     align-items: center;
     width: 100%;
@@ -385,7 +481,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--ink-dim, #a49bb8);
     white-space: nowrap;
     overflow: hidden;
@@ -456,12 +552,27 @@
     padding-left: 0;
   }
   .mx.compact .mx-gridwrap {
-    padding: 8px 10px 6px;
+    /* 2026-12-30 slider-air fix: panel was 58px (8+44+6) around a 44px rail —
+       dead air above the track and under the end labels. Rail keeps its full
+       44px tap target; only the panel padding goes. */
+    padding: 2px 10px 0;
   }
   .mx.compact .mx-rail {
     height: 44px;
   }
   .mx.compact .mx-legend { display: none; }
+  /* ROUND-6 #12 (r6-02, 2027-01-01): compact has NO cell region (deck rows are
+     disclosure chips), so the .mx-edge vertical rule marked nothing — yet its
+     top:0/bottom:0 tail was measured 9px BELOW the handle bottom (zoom-slider.png
+     probe), showing as a thin red "drop stem" under the thumb. Plane + edge hidden
+     in compact; handle position + rail fill carry the value. Non-compact kept. */
+  .mx.compact .mx-plane,
+  .mx.compact .mx-edge { display: none; }
+  /* Deck rows in the disclosure are two-line: name + status own the full width
+     (status right), cells span below. The old 74px label column clipped
+     "Slow Burn off" / "After Dark off" (Fred screenshot 2026-12-30). */
+  .mx.compact .mx-row { grid-template-columns: 1fr; gap: 6px; padding: 7px 2px 9px; }
+  .mx.compact .mx-name { font-size: 12px; }
   .mx.compact .mx-handle {
     top: 2px;
   }
@@ -488,36 +599,8 @@
   }
   .mx-rail-inner::before { right: 8px; background: var(--edge-strong); }
   .mx-rail-inner::after { width: calc(var(--edge-pct, 50%) - 8px); background: var(--ember); opacity: 0.85; }
-  .mx-ticks {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    gap: 3px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.35);
-    text-align: center;
-  }
-  .mx-ticks .on {
-    color: var(--ember, #ff7a3d);
-    font-weight: 700;
-  }
 
-  .mx-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 10px;
-    font-size: 9.5px;
-    color: rgba(255, 255, 255, 0.42);
-    letter-spacing: 0.04em;
-  }
 
-  /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
   .mx-locked {
     margin: 0;
     min-height: 44px;
@@ -527,22 +610,26 @@
     color: var(--ink-dim, #a49bb8);
   }
 
+  
+
   .mx-decks > summary {
     list-style: none;
     min-height: 44px;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-dim, #a49bb8);
     cursor: pointer;
   }
   .mx-decks > summary::-webkit-details-marker { display: none; }
-  .mx-decks > summary::after { content: '▾'; font-size: 9px; opacity: 0.7; }
+  .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; margin-left: auto; }
   .mx-decks[open] > summary::after { content: '▴'; }
-  
+  .mx-decks > div { margin-top: 4px; }
+  .mx-decks .mx-all { margin-bottom: 2px; }
+  .adv-t { font-weight: 650; font-size: 13px; color: var(--ink-dim); }
+  .mx-all { font-weight: 800; letter-spacing: 0.04em; }
   .mx-chip {
-    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -551,38 +638,10 @@
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.05);
-    color: var(--ink, #f2efff);
+    color: var(--ink);
     font: 600 12px/1 inherit;
     white-space: nowrap;
     cursor: pointer;
-  }
-  /* A dot said only "colour". A stack says "cards, and this many": one hairline per 100 cards, so Spark is
-     thin and Extreme is six bands deep. It keeps the chip's label (which a proportional bar cannot: at
-     34px wide "Slow Burn" wraps and overflows), so the control stays legible while the glyph carries size. */
-  .mx-chip i {
-    width: 11px;
-    height: calc(var(--bands) * 3.5px);
-    border-radius: 2px;
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--c) 0 2px,
-      transparent 2px 3.5px
-    );
-    filter: drop-shadow(0 0 4px var(--c));
-    flex: none;
-  }
-  .mx-chip em {
-    font-style: normal;
-    font-size: 10px;
-    opacity: 0.7;
-  }
-  .mx-chip.off {
-    opacity: 0.45;
-    border-style: dashed;
-  }
-  .mx-chip.off i {
-    opacity: 0.35;
-    filter: none;
   }
 
   .mx-legend {
@@ -590,28 +649,6 @@
     font-size: 12px;
     color: var(--ink-dim, #a49bb8);
     letter-spacing: 0.02em;
-  }
-  .mx-key i {
-    display: inline-block;
-    width: 11px;
-    height: 7px;
-    border-radius: 2px;
-    margin-right: 3px;
-    vertical-align: middle;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-  }
-  .mx-key .k-awake {
-    background: var(--ember, #ff7a3d);
-  }
-  .mx-key .k-asleep {
-    background: repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.3) 0 2px,
-      rgba(255, 255, 255, 0.08) 2px 4px
-    );
-  }
-  .mx-key .k-off {
-    border-style: dashed;
   }
 
   /* the sentence a screen reader gets instead of the grid */
@@ -630,18 +667,18 @@
   /* 320px: drop the per-row ratio and tighten the label column so cells keep their width */
   @media (max-width: 340px) {
     .mx-row {
-      grid-template-columns: 58px 1fr;
+      grid-template-columns: 76px 1fr;
       gap: 6px;
     }
     .mx-rail {
-      padding-left: 64px; /* 58 label + 6 gap */
+      padding-left: 84px; /* 76 label + 8 gap */
     }
     .mx-overlay {
-      padding-left: 64px;
+      padding-left: 84px;
     }
 
     .mx-name {
-      font-size: 9px;
+      font-size: 11px;
     }
     .mx-name em {
       display: none;
@@ -655,5 +692,138 @@
     .mx-cell.asleep {
       animation: none;
     }
+  }
+  /* Re-audit 2026-12-30: slider had no end labels — the handle number said
+     where you are, nothing said which way is hotter. Labels ride inside the
+     44px rail so the one-screen height budget is untouched. */
+  .mx-end { position: absolute; bottom: 0; font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none; }
+  .mx-end.lo { left: 2px; } .mx-end.hi { right: 2px; }
+  .mx-step { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none;
+    white-space: nowrap; }
+  @media (max-width: 430px) { .mx-end { display: none; } }
+  /* Micro-polish 2026-12-30: with heat/count now directly above Start, the
+     count is the last number read before committing — give it hierarchy and
+     let the recipe read at full dim-ink instead of faded. */
+  .mx-line b { font-size: 17px; }
+  .mx-line [data-testid="count-recipe"] { opacity: 1; }
+  /* Final polish 2026-12-30: recipe gets its own quiet line (inline it wrapped
+     with an orphan 'or Curious' line); slider panel wears the name-plate
+     material; decks disclosure gets a hairline so it reads as a row. */
+  .mx-line [data-testid="count-recipe"] { display: block; margin: 3px 0 0; font-size: 11.5px; color: var(--ink-dim); }
+  .mx-gridwrap { border-radius: var(--r-sm); border-color: var(--edge);
+    background: color-mix(in srgb, var(--shell-stock) 55%, transparent); }
+  .mx-decks > summary { border-top: 1px solid var(--edge); }
+  .mx-decks > summary::after { font-size: 13px; color: var(--ember-soft); opacity: 1; }
+  .adv-t { color: var(--ink); }
+  @media (max-height: 660px) {
+    .mx-line [data-testid="count-recipe"] { display: inline; margin: 0 0 0 6px; }
+  }
+
+  /* --- premium flourish (Fred 2026-12-30): slider + deck selector wear the
+     same jeweller's language as the name thread — gradient hairlines, cut
+     diamonds, travelling light. No flat bars, no cheap svg. --- */
+  .mx-rail-inner::before {
+    height: 3px; top: 14px;
+    background: linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
+    opacity: 0.28;
+  }
+  .mx-rail-inner::after {
+    height: 3px; top: 14px; opacity: 1;
+    background:
+      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -30% 0 / 22% 100% no-repeat,
+      linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
+    background-size: 22% 100%, calc(1000% / max(var(--edge-num, 6), 1)) 100%;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 55%, transparent);
+    animation: rail-sweep 6s ease-in-out infinite;
+    transition: width 0.18s ease;
+  }
+  @keyframes rail-sweep {
+    0% { background-position: -30% 0, 0 0; }
+    55%, 100% { background-position: 130% 0, 0 0; }
+  }
+  .mx-handle {
+    width: 28px; height: 28px;
+    background: radial-gradient(circle at 32% 26%, #fff6e8, #ffd9a8 34%, var(--ember) 68%, #9c3408);
+    border: 1px solid color-mix(in srgb, #ffe9c4 85%, transparent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--ember) 18%, transparent),
+      0 0 18px color-mix(in srgb, var(--ember) 65%, transparent),
+      inset 0 1px 2px rgba(255,255,255,0.85), inset 0 -3px 5px rgba(90,25,0,0.45);
+    transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
+  }
+  .mx-rail:active .mx-handle { scale: 1.14; }
+  .mx-end::before {
+    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px;
+    transform: rotate(45deg) translateY(-1px);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ember) 70%, transparent);
+  }
+  .mx-decks > summary {
+    border-top: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ember-soft) 55%, transparent), transparent) top / 100% 1px no-repeat;
+  }
+  .mx-decks > summary::after {
+    content: ''; width: 7px; height: 7px; flex: none;
+    transform: rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 60%, var(--ember));
+    box-shadow: 0 0 9px color-mix(in srgb, var(--ember) 75%, transparent);
+    transition: transform 0.35s var(--spring-pop, ease);
+  }
+  .mx-decks[open] > summary::after { transform: rotate(225deg); }
+  .mx-row { border-radius: var(--r-sm); transition: background 0.2s ease, transform 0.15s ease; }
+  .mx-row:active { transform: scale(0.99); }
+  @media (hover: hover) { .mx-row:hover { background: color-mix(in srgb, var(--ember) 7%, transparent); } }
+  .mx-row:not(.off) .mx-name { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .mx-rail-inner::after { animation: none; }
+  }
+
+  /* Grade fix 2026-12-31: wrapping step readout + labelled deck matrix. */
+  .mx-step {
+    position: static; transform: none; white-space: normal;
+    margin: 0; padding: 1px 6px 8px; text-align: center;
+    font-size: 11.5px; line-height: 1.35; overflow-wrap: break-word;
+  }
+  .mx-scale-row {
+    display: grid; grid-template-columns: 96px 1fr; gap: 8px;
+    align-items: end; padding: 2px 0 3px;
+  }
+  .mx.compact .mx-scale-row { grid-template-columns: 1fr; gap: 0; padding-inline: 2px; }
+  .mx.compact .mx-scale-name { display: none; }
+  .mx-scale-cells span {
+    font-size: 10px; font-weight: 650; line-height: 1;
+    text-align: center; color: var(--ink-dim);
+  }
+  .mx-howto {
+    margin: 2px 0 6px; font-size: 12px; line-height: 1.45;
+    color: var(--ink-dim); overflow-wrap: break-word;
+  }
+  .mx-howto b { color: var(--ink); }
+  .mx-keys {
+    display: flex; flex-wrap: wrap; gap: 5px 14px;
+    margin: 0 0 8px; font-size: 11.5px; color: var(--ink-dim);
+  }
+  .mx-keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .mx-keys .mx-cell { display: inline-block; width: 22px; height: 12px; flex: none; color: var(--ember); }
+  @media (max-width: 340px) {
+    .mx-scale-row { grid-template-columns: 76px 1fr; gap: 6px; }
+    .mx.compact .mx-scale-row { grid-template-columns: 1fr; }
+  }
+  /* Short screens: the wrapping step line must not push setup off one
+     screen (tap-targets budget at 320x568 / 780x360). Tighten type and
+     gaps there only — text still wraps, never clips. */
+  @media (max-height: 660px) {
+    .mx { gap: 5px; }
+    .mx-step { font-size: 10.5px; line-height: 1.28; padding: 0 4px 5px; }
+    .mx.compact .mx-gridwrap { padding-top: 0; }
+  }
+  /* Landscape phones: the count recipe can wrap a third line while decks
+     load ("some decks still loading") — reclaim that line's height from
+     gaps/leading, not from text. */
+  @media (max-height: 480px) and (min-width: 640px) {
+    .mx { gap: 3px; }
+    .mx-line { line-height: 1.25; }
+    .mx-step { padding-bottom: 2px; }
   }
 </style>

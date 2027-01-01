@@ -5,7 +5,8 @@
  * seat ranks privately, and only the pick is ever published. The assertions that matter are the privacy ones.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally } from '../../src/lib/net/games/trade-room.ts';
+import { sendRanking, sendPick, publishPickAs, claimForfeit, validateTradeEvent, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally, promptsFor, PAYOFF_CLAIM_AFTER_MS } from '../../src/lib/net/games/trade-room.ts';
+import { roomSeed } from '../../src/lib/net/room.ts';
 import { ROUNDS } from '../../src/lib/minigames/trade.ts';
 
 let pass = 0; let fail = 0;
@@ -19,11 +20,11 @@ await t.join(code, 'a', 'dev-a');
 await t.join(code, 'b', 'dev-b');
 const sync = async () => { await A.catchUp(); await B.catchUp(); };
 
-const rankA = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08'];
+const rankA = ['p01', 'p03', 'p05', 'p02', 'p04', 'p06', 'p08', 'p07']; // a real ranking, beyond the echo window
 const rankB = ['p08', 'p07', 'p06', 'p05', 'p04', 'p03', 'p02', 'p01'];
 
 check('the first revealer alternates', firstRevealer(0) === 'a' && firstRevealer(1) === 'b');
-check('your own ordering is your value list', pointsFor(rankA, 'p01') === 8 && pointsFor(rankA, 'p08') === 1, [pointsFor(rankA, 'p01'), pointsFor(rankA, 'p08')]);
+check('your own ordering is your value list', pointsFor(rankA, 'p01') === 8 && pointsFor(rankA, 'p07') === 1, [pointsFor(rankA, 'p01'), pointsFor(rankA, 'p07')]);
 
 // ---- both rank privately ---------------------------------------------------------------
 let va = project(A.events, 'a');
@@ -78,11 +79,16 @@ check('and the other phone sees it too, in the same round', vb.roundIndex === 0 
 check('the result names both picks — and only the picks', va.round.myPick === 'p01' && va.round.theirPick === 'p08', { mine: va.round.myPick, theirs: va.round.theirPick });
 check('neither phone has the other ranking', va.rounds[0].theirValue === null && vb.rounds[0].theirValue === null);
 
-// either phone can turn the page, and the move is on the wire so both advance together
+// each phone turns its OWN page (fix300 #93): one Next must not destroy
+// the partner's payoff screen; both turning advances the round
 await B.send(...Object.values(turnPage(0)));
 await sync();
 va = project(A.events, 'a');
-check('turning the page advances BOTH phones', va.roundIndex === 1, va.roundIndex);
+check('partner turning does not advance my phone', va.roundIndex === 0 && va.phase === 'resolved', va.roundIndex);
+await A.send(...Object.values(turnPage(0)));
+await sync();
+va = project(A.events, 'a');
+check('both turning advances both phones', va.roundIndex === 1, va.roundIndex);
 
 // ---- agreement scores from YOUR OWN values ---------------------------------------------
 await A.send(...Object.values(sendRanking(1, rankA)));
@@ -116,6 +122,7 @@ check('the game is three rounds', ROUNDS === 3);
   // round 0 expired (p01 vs p08), round 1 agreed (p05) but its result is still showing;
   // turn the page to reach round 2 before playing it
   await A.send(...Object.values(turnPage(1)));
+  await B.send(...Object.values(turnPage(1)));
   await sync();
   va = project(A.events, 'a');
   vb = project(B.events, 'b');
@@ -145,6 +152,7 @@ check('the game is three rounds', ROUNDS === 3);
 
   // turn the page on the last round -> the run is done
   await A.send(...Object.values(turnPage(2)));
+  await B.send(...Object.values(turnPage(2)));
   await sync();
   va = project(A.events, 'a');
   vb = project(B.events, 'b');
@@ -152,9 +160,9 @@ check('the game is three rounds', ROUNDS === 3);
 
   // outcome + totals + goal line, per seat (each scores its own private ranking)
   check('tradeOutcome derived per seat', tradeOutcome(va) === 'lost' && tradeOutcome(vb) === 'lost', { a: tradeOutcome(va), b: tradeOutcome(vb) });
-  check('your total exposed', va.mineTotal === 12 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
-  check('goal line names total and goal', tradeGoalLine(va).includes('12 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
-  check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, free: 0 }), JSON.stringify(tradeTally(va)));
+  check('your total exposed', va.mineTotal === 14 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
+  check('goal line names total and goal', tradeGoalLine(va).includes('14 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
+  check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, forfeited: 0, free: 0 }), JSON.stringify(tradeTally(va)));
 }
 
 // ---- reset: the again button — both seats fresh, same room, game actually playable
@@ -182,6 +190,111 @@ check('the game is three rounds', ROUNDS === 3);
   const lostView = { mineTotal: 10, rounds: [] };
   check('tradeOutcome won at/above goal', tradeOutcome(wonView) === 'won');
   check('tradeOutcome lost below goal', tradeOutcome(lostView) === 'lost');
+}
+
+// ---- room seeding: deal varies by code, round, and reset run ---------------
+{
+  const a = promptsFor(roomSeed('ABCD', 'trade'), 0).map((p) => p.id).join(',');
+  const b = promptsFor(roomSeed('WXYZ', 'trade'), 0).map((p) => p.id).join(',');
+  const r1 = promptsFor(roomSeed('ABCD', 'trade'), 1).map((p) => p.id).join(',');
+  check('trade deal varies by room code', a !== b, { a, b });
+  check('trade deal varies by round', a !== r1, { a, r1 });
+  check('trade deal is eight distinct prompts', new Set(a.split(',')).size === 8, a);
+  const reset = [{ seq: 0, seat: 'a', type: 'reset', payload: {}, at: 0 }];
+  const before = project([], 'a', roomSeed('ABCD', 'trade')).round.promptSet.map((p) => p.id).join(',');
+  const after = project(reset, 'a', roomSeed('ABCD', 'trade')).round.promptSet.map((p) => p.id).join(',');
+  check('trade reset re-deals on the same code', before !== after, { before, after });
+}
+
+// ---- #17: marker-only pick retries idempotently --------------------------------------
+{
+  const t2 = loopbackTransport();
+  const c2 = await t2.create('trade');
+  const A2 = new RoomClient(t2, c2, 'a', 'dev-a');
+  const B2 = new RoomClient(t2, c2, 'b', 'dev-b');
+  await t2.join(c2, 'a', 'dev-a');
+  await t2.join(c2, 'b', 'dev-b');
+  // The store validator deals from the room code, so rank/pick the dealt set.
+  const dealt = promptsFor(roomSeed(c2, 'trade'), 0).map((x) => x.id);
+  await A2.send(...Object.values(sendRanking(0, dealt)));
+  await B2.send(...Object.values(sendRanking(0, [...dealt].reverse())));
+  const pair = sendPick(0, dealt[0]);
+  check('#17 pickReady marker lands alone', (await A2.send(pair[0].type, pair[0].payload)).ok);
+  const retry = [];
+  for (const x of sendPick(0, dealt[0])) retry.push(await A2.send(x.type, x.payload));
+  check('#17 retry re-sending marker+secret succeeds', retry.every((r) => r.ok), retry);
+  const dup = [];
+  for (const x of sendPick(0, dealt[0])) dup.push(await A2.send(x.type, x.payload));
+  check('#17 identical pair re-sent again (lost ack) still succeeds', dup.every((r) => r.ok), dup);
+  check('#17 a different pick cannot replace the secret',
+    !(await A2.send('secret', { round: 0, pick: dealt[1] })).ok);
+  await A2.catchUp();
+  check('#17 the pick is in after the retry', project(A2.events, 'a', roomSeed(c2, 'trade')).round.myPick === dealt[0]);
+}
+
+// ---- #46: withheld publish can be claimed as a forfeit --------------------------------
+{
+  const ev = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const base = [
+    ev(0, 'a', 'secret', { round: 0, ranking: rankA }, 0),
+    ev(1, 'b', 'secret', { round: 0, ranking: rankB }, 0),
+    ev(2, 'a', 'move', { round: 0, pickReady: true }, 10),
+    ev(3, 'a', 'secret', { round: 0, pick: 'p01' }, 11),
+    ev(4, 'b', 'move', { round: 0, pickReady: true }, 12),
+    ev(5, 'b', 'secret', { round: 0, pick: 'p08' }, 13),
+  ];
+  // first revealer (a) withholds: b claims after the window, settles agreed on b's pick
+  check('#46 claim before the window is refused',
+    validateTradeEvent(base, ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p08' }, 13 + PAYOFF_CLAIM_AFTER_MS - 1)) === false);
+  check('#46 the owing seat cannot claim against itself',
+    validateTradeEvent(base, ev(6, 'a', 'move', { round: 0, forfeit: true, pick: 'p01' }, 13 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  check('#46 claim pick must bind to the claimer secret',
+    validateTradeEvent(base, ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p01' }, 13 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  const claim = ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p08' }, 13 + PAYOFF_CLAIM_AFTER_MS);
+  check('#46 withheld first publish: claim accepted', validateTradeEvent(base, claim) === true);
+  const vb2 = project([...base, claim], 'b', 0, claim.at);
+  const va2 = project([...base, claim], 'a', 0, claim.at);
+  check('#46/#17 forfeit outcome, only claimer scores', vb2.round.outcome === 'forfeit' && va2.round.outcome === 'forfeit');
+  check('#46/#17 claimer values own pick, withholder scores 0',
+    vb2.round.myValue === pointsFor(rankB, 'p08') && va2.round.myValue === 0,
+    { a: va2.round.myValue, b: vb2.round.myValue });
+  check('#46 the result can be turned past', validateTradeEvent([...base, claim], ev(7, 'a', 'move', { round: 0, turned: true }, claim.at + 1)) === true);
+  check('#46 canClaimForfeit surfaces for the waiting seat only',
+    project(base, 'b', 0, 13 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
+    project(base, 'a', 0, 13 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === false &&
+    project(base, 'b', 0, 1000).canClaimForfeit === false);
+
+  // second revealer (b) withholds after seeing a's pick: a claims
+  const published = [...base, ev(6, 'a', 'move', { round: 0, pick: 'p01', published: true, seat: 'a' }, 100)];
+  const claim2 = ev(7, 'a', 'move', { round: 0, forfeit: true, pick: 'p01' }, 100 + PAYOFF_CLAIM_AFTER_MS);
+  check('#46 withheld second publish: claim accepted', validateTradeEvent(published, claim2) === true);
+  const va3 = project([...published, claim2], 'a', 0, claim2.at);
+  check('#46/#17 second-withhold forfeits to the claimer',
+    va3.round.outcome === 'forfeit' && va3.round.myValue === pointsFor(rankA, 'p01'), va3.round);
+}
+
+
+// ---- fix200 #37/#41: forfeit outcome names the settled pick; both picks exposed --------
+{
+  const evAt = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const log = [
+    evAt(1, 'a', 'secret', { round: 0, ranking: rankA }, 10),
+    evAt(2, 'b', 'secret', { round: 0, ranking: rankB }, 11),
+    evAt(3, 'a', 'move', { round: 0, pickReady: true }, 12),
+    evAt(4, 'b', 'move', { round: 0, pickReady: true }, 13),
+    evAt(5, 'a', 'secret', { round: 0, pick: 'p06' }, 14),
+    evAt(6, 'b', 'secret', { round: 0, pick: 'p01' }, 15),
+  ];
+  const claim = evAt(7, 'b', 'move', { round: 0, forfeit: true, pick: 'p01' }, 15 + PAYOFF_CLAIM_AFTER_MS);
+  check('#37 forfeit claim accepted', validateTradeEvent(log, claim) === true);
+  const vaF = project([...log, claim], 'a', 0, claim.at);
+  check('#37/#17 the withholder sees the claimed pick, not their own',
+    vaF.round.myPick === 'p06' && vaF.round.agreedPick === null && vaF.round.theirPick === 'p01' && vaF.round.forfeitedBy === 'b', vaF.round);
+  check('#37/#17 the withholder scores 0 on a forfeit',
+    vaF.round.myValue === 0, vaF.round);
+  const vbF = project([...log, claim], 'b', 0, claim.at);
+  check('#41 the claimer sees both picks (theirs unopened)',
+    vbF.round.myPick === 'p01' && vbF.round.theirPick === null && vbF.round.myValue === pointsFor(rankB, 'p01'), vbF.round);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

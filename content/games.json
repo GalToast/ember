@@ -129,7 +129,7 @@
       "seconds": 60,
       "kind": "minigame",
       "intro": "Each compliment must add a new detail. Build a rally of specific praise.",
-      "warm": "The one you'll keep: {best line}.",
+      "warm": "The one you'll keep stays with you.",
       "touch": false,
       "needsReveal": false,
       "prompts": [],

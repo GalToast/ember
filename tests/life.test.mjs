@@ -6,6 +6,8 @@ import {
   initLife,
   beginLife,
   tapLife,
+  chooserFor,
+  firstChooser,
   resolveChapter,
   nextChapter,
   eventFor,
@@ -21,6 +23,8 @@ import {
   mergeCarry,
   carriedCategories,
   carryLine,
+  mortalityRoll,
+  mortalityRisk,
 } from '../src/lib/minigames/life.ts';
 
 let pass = 0;
@@ -42,8 +46,19 @@ const playOut = (seed, policy) => {
     if (s.phase === 'decide') {
       if (policy === 'silent') s = resolveChapter(s, seed);
       else {
-        s = tapLife(s, 'a', 0);
-        s = tapLife(s, 'b', policy === 'split' ? 1 : 0);
+        // private picks in due order: first chooser alternates by chapter
+        const first = chooserFor(s);
+        const second = first === 'a' ? 'b' : 'a';
+        // 'varied' reads the chapter: both pick the option that keeps them
+        // close without friction (alternating sides is a convention, below)
+        const read = (o) => (o.effects.closeness ?? 0) - (o.effects.friction ?? 0) + 0.5 * (o.effects.energy ?? 0) + 0.5 * (o.effects.money ?? 0);
+        const side =
+          policy === 'varied' ? (read(s.current.options[0]) >= read(s.current.options[1]) ? 0 : 1)
+          : policy === 'alternating' ? s.chapter % 2
+          : policy === 'cycle0011' ? [0, 0, 1, 1][s.chapter % 4]
+          : 0;
+        s = tapLife(s, first, side);
+        s = tapLife(s, second, policy === 'split' ? 1 : side);
         s = resolveChapter(s, seed);
       }
     } else s = nextChapter(s, seed);
@@ -111,6 +126,25 @@ check('every event offers exactly two options', EVENTS.every((e) => e.options.le
   check('the partner still gets their own choice', s.taps.b === 1);
 }
 
+// ---- concealment: sequential private picks, first chooser alternates ----------------------
+{
+  let s = beginLife(7);
+  check('chapter one opens with player one choosing', firstChooser(0) === 'a' && chooserFor(s) === 'a');
+  check('the second chooser cannot jump the queue', tapLife(s, 'b', 1).taps.b === null);
+  s = tapLife(s, 'a', 0);
+  check('after the first pick the turn passes, pick locked', chooserFor(s) === 'b' && tapLife(s, 'a', 1).taps.a === 0);
+  check('one locked-in pick cannot be resolved around', resolveChapter(s, 7).phase === 'decide');
+  s = tapLife(s, 'b', 1);
+  check('both in means nobody is due', chooserFor(s) === null);
+  s = resolveChapter(s, 7);
+  check('the chapter closes once both are in', s.phase === 'chapter' || s.phase === 'end', s.phase);
+  if (s.phase === 'chapter') {
+    s = nextChapter(s, 7);
+    check('the first chooser alternates next chapter', firstChooser(s.chapter) === 'b' && chooserFor(s) === 'b');
+    check('and player one cannot jump that queue either', tapLife(s, 'a', 0).taps.a === null);
+  }
+}
+
 // ---- resources never leave 0..10 -----------------------------------------------------------
 {
   const s = playOut(9, 'silent');
@@ -129,7 +163,7 @@ check('every event offers exactly two options', EVENTS.every((e) => e.options.le
   // somewhere in a set of seeds, the J-curve must take at least one life after 66
   const taken = [];
   for (let seed = 0; seed < 40; seed++) {
-    const s = playOut(seed, 'same');
+    const s = playOut(seed, 'varied');
     if (s.ending === 'story-end') taken.push({ seed, age: s.age });
   }
   check('the J-curve takes some lives before the last chapter', taken.length > 0, taken.slice(0, 3));
@@ -212,7 +246,7 @@ function TENSE_COUNT() {
   const pickBurning = (ev, res) => ((ev.options[0].effects[res] ?? 0) <= (ev.options[1].effects[res] ?? 0) ? 0 : 1);
 
   const evE = withEffect('energy');
-  let s = { ...beginLife(33), current: evE, resources: { closeness: 6, friction: 2, energy: 1, money: 6 } };
+  let s = { ...beginLife(33), current: evE, resources: { closeness: 6, friction: 2, energy: 0, money: 6 } };
   const pe = pickBurning(evE, 'energy');
   s = tapLife(s, 'a', pe);
   s = tapLife(s, 'b', pe);
@@ -225,7 +259,7 @@ function TENSE_COUNT() {
   }
 
   const evM = withEffect('money');
-  let m = { ...beginLife(35), current: evM, resources: { closeness: 6, friction: 2, energy: 8, money: 1 } };
+  let m = { ...beginLife(35), current: evM, resources: { closeness: 6, friction: 2, energy: 8, money: 0 } };
   const pm = pickBurning(evM, 'money');
   m = tapLife(m, 'a', pm);
   m = tapLife(m, 'b', pm);
@@ -307,6 +341,48 @@ function TENSE_COUNT() {
   }
   check('the event decks are all reachable across seeds', ids.size >= 8, ids.size);
   check('the same chapter and seed always deal the same event', eventFor(3, 2).id === eventFor(3, 2).id);
+}
+
+
+// ---- anti-convention: always the first option does not end together ----------------------
+{
+  let together = 0;
+  for (let seed = 0; seed < 40; seed++) if (playOut(seed, 'same').ending === 'together') together++;
+  check('always option 0 rarely/never ends together', together === 0, together);
+}
+
+// ---- anti-convention: blind alternating/cycling sides do not end together ----------------
+// Alternating 0,1,0,1 blind used to end apart 0/300 seeds (only the immediate
+// repeat was priced). Confirmed short cycles are habit now; a content-reading
+// life is unchanged.
+{
+  for (const policy of ['alternating', 'cycle0011']) {
+    const endings = { together: 0, apart: 0, 'story-end': 0 };
+    for (let seed = 0; seed < 300; seed++) endings[playOut(seed, policy).ending]++;
+    check(`blind ${policy} rarely ends together in 300 seeds`, endings.together <= 15, endings);
+    check(`blind ${policy} usually ends apart`, endings.apart > 240, endings);
+  }
+  const endings = { together: 0, apart: 0, 'story-end': 0 };
+  for (let seed = 0; seed < 300; seed++) endings[playOut(seed, 'varied').ending]++;
+  check('honest content-reading life still ends together on most seeds', endings.together > 200, endings);
+  check('honest content-reading life rarely ends apart', endings.apart < 75, endings);
+}
+
+// ---- regression: mortality hazards independent + care-scaled (fix300 #27) ----
+{
+  const ages = [66, 72, 78];
+  const care = { closeness: 8, friction: 2, energy: 8, money: 5 };
+  let survived = 0;
+  const N = 20000;
+  for (let seed = 0; seed < N; seed++) {
+    if (ages.every((age) => mortalityRoll(seed, age) >= mortalityRisk(age, care))) survived++;
+  }
+  const cumulative = 1 - survived / N;
+  check('cumulative mortality with care is a curve, not a coin flip', cumulative > 0.03 && cumulative < 0.2, cumulative);
+  const spent = { closeness: 1, friction: 8, energy: 0, money: 5 };
+  check('arriving spent is likelier to end the story', mortalityRisk(78, spent) > mortalityRisk(78, care) * 2,
+    { spent: mortalityRisk(78, spent), care: mortalityRisk(78, care) });
+  check('no mortality risk before 66', mortalityRisk(60, spent) === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

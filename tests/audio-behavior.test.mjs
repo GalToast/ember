@@ -43,7 +43,8 @@ function $state(initial) { return new State(initial); }
     .replace(/let muted = \$state\(false\);/, 'let muted = $state(false);')
     .replace(/return muted;/g, 'return muted.value;')
     .replace(/muted = m;/g, 'muted.value = m;')
-    .replace(/muted = localStorage\.getItem\('ember\.muted'\) === '1';/g, 'muted.value = localStorage.getItem("ember.muted") === "1";')
+    .replace(/muted = loadSharedMuted\(\);/g, 'muted.value = loadSharedMuted();')
+    .replace(/if \(c && !muted\)/g, 'if (c && !muted.value)')
     .replace(/if \(muted\) return;/g, 'if (muted.value) return;')
     .replace(/if \(!muted \&\&/g, 'if (!muted.value &&')
     .replace(/if \(muted\) \{/g, 'if (muted.value) {');
@@ -55,7 +56,9 @@ async function main() {
 
   // Transform and bundle audio.svelte.ts
   const audioSource = await readFile(path.join(ROOT, 'src/lib/audio.svelte.ts'), 'utf8');
-  const transformed = transformAudioSource(audioSource);
+  // Haptics rides the same bundle so audio+haptics share ONE mute.ts instance,
+  // exactly as in the app bundle (100-bug #97 split-brain proof needs that).
+  const transformed = transformAudioSource(audioSource) + "\nexport { haptics } from './haptics.ts';\n";
   const transformedPath = path.join(OUT, 'audio-transformed.svelte.ts');
   await writeFile(transformedPath, transformed);
 
@@ -115,7 +118,7 @@ async function main() {
   class MockBiquadFilter {
     constructor() {
       this.type = 'bandpass';
-      this.frequency = { value: 0 };
+      this.frequency = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
       this.Q = { value: 0 };
       this._connected = null;
     }
@@ -149,7 +152,7 @@ async function main() {
     createBufferSource() { return new MockBufferSource(); }
     createBuffer(channels, length, rate) { return new MockAudioBuffer(); }
     suspend() { ctxSuspended = true; this.state = 'suspended'; return Promise.resolve(); }
-    resume() { ctxResumed = true; this.state = 'running'; return Promise.resolve(); }
+    resume() { ctxResumed = true; if (this.state !== 'interrupted') this.state = 'running'; return Promise.resolve(); }
     close() { ctxClosed = true; this.state = 'closed'; return Promise.resolve(); }
   };
 
@@ -216,7 +219,7 @@ async function main() {
   // ===== AUDIO: synth functions no-op when muted =====
   oscillatorStarts = 0;
   a.setMuted(true);
-  a.deal(); a.bomb(); a.chime(); a.tick(); a.swell();
+  a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); a.whoosh('right', 1.4); a.whoosh('left', 0.3); a.heartbeat(0.9);
   eq('muted: all synths no-op (0 oscillators)', oscillatorStarts, 0);
 
   // ===== AUDIO: synth functions produce oscillators when unmuted =====
@@ -242,6 +245,14 @@ async function main() {
   ok('tick() produces oscillators', tickOsc > 0);
 
   oscillatorStarts = 0;
+  a.whoosh('right', 1.8);
+  ok('whoosh() produces oscillators', oscillatorStarts > 0);
+
+  oscillatorStarts = 0;
+  a.heartbeat(1);
+  ok('heartbeat() produces oscillators', oscillatorStarts > 0);
+
+  oscillatorStarts = 0;
   a.swell();
   const swellOsc = oscillatorStarts;
   ok('swell() produces oscillators', swellOsc > 0);
@@ -258,12 +269,11 @@ async function main() {
   // Verify synths don't throw when ac() returns null (simulated by muting + no ctx).
   a.setMuted(false);
   let threw = false;
-  try { a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); } catch { threw = true; }
+  try { a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); a.whoosh(); a.heartbeat(); } catch { threw = true; }
   ok('synths do not throw with valid ctx', !threw);
 
   // ===== HAPTICS: vocabulary + mute guard + missing navigator =====
-  // Import haptics (no bundling needed — no $state runes)
-  const h = await import(pathToFileURL(path.join(ROOT, 'src/lib/haptics.ts')).href + '?v=' + Date.now());
+  const h = { haptics: a.haptics };
 
   vibrateCalls = [];
   lsStore.set('ember.muted', '0'); // unmuted
@@ -291,8 +301,8 @@ async function main() {
   h.haptics.landed();
   eq('haptics.landed calls vibrate(18)', vibrateCalls[0], 18);
 
-  // Mute guard: vibrate should not fire when ember.muted === '1'
-  lsStore.set('ember.muted', '1');
+  // Mute guard: vibrate should not fire while the shared switch is muted (#97)
+  a.setMuted(true);
   vibrateCalls = [];
   h.haptics.deal(); h.haptics.next(); h.haptics.skip(); h.haptics.bomb();
   await new Promise(r => setTimeout(r, 30));
@@ -300,7 +310,7 @@ async function main() {
   eq('muted: haptics no-op (0 calls)', vibrateCalls.length, 0);
 
   // Missing navigator: no-op
-  lsStore.set('ember.muted', '0');
+  a.setMuted(false);
   const realNav = globalThis.navigator;
   Object.defineProperty(globalThis, 'navigator', {
     value: {}, // no vibrate
@@ -317,6 +327,7 @@ async function main() {
   });
 
   // navigator.vibrate returns false (permission denied) — still no throw
+  a.setMuted(false);
   Object.defineProperty(globalThis, 'navigator', {
     value: { vibrate: () => false },
     writable: true,
@@ -331,6 +342,50 @@ async function main() {
     writable: true,
     configurable: true,
   });
+
+  // ===== 100-bug #96: closed/interrupted context recovery =====
+  a.setMuted(false);
+  const deadCtx = currentCtx;
+  deadCtx.state = 'closed';
+  oscillatorStarts = 0;
+  a.deal();
+  ok('#96 closed ctx is rebuilt, sound plays', currentCtx !== deadCtx && oscillatorStarts > 0,
+    `same=${currentCtx === deadCtx} osc=${oscillatorStarts}`);
+  // interrupted (iOS): resume attempted, sound dropped instead of burst-queued
+  currentCtx.state = 'interrupted';
+  ctxResumed = false;
+  oscillatorStarts = 0;
+  a.deal();
+  ok('#96 interrupted ctx: resume attempted, no burst-queued sound', ctxResumed && oscillatorStarts === 0,
+    `resumed=${ctxResumed} osc=${oscillatorStarts}`);
+  currentCtx.state = 'running';
+  a.deal();
+  ok('#96 recovered ctx plays again', oscillatorStarts > 0);
+  // resume rejection is caught, never uncaught
+  currentCtx.state = 'suspended';
+  const realResume = currentCtx.resume.bind(currentCtx);
+  currentCtx.resume = () => Promise.reject(new Error('denied'));
+  let resumeThrew = false;
+  try { a.unlockAudio(); a.deal(); } catch { resumeThrew = true; }
+  await new Promise(r => setTimeout(r, 10));
+  ok('#96 resume rejection does not throw', !resumeThrew);
+  currentCtx.resume = realResume;
+  currentCtx.state = 'running';
+
+  // ===== 100-bug #97: mute split-brain on persist failure =====
+  const realSetItem = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => { throw new Error('quota'); };
+  a.setMuted(true);
+  eq('#97 audio muted despite persist failure', a.isMuted(), true);
+  vibrateCalls = [];
+  h.haptics.deal(); h.haptics.next();
+  eq('#97 haptics muted too despite persist failure', vibrateCalls.length, 0);
+  a.setMuted(false);
+  vibrateCalls = [];
+  h.haptics.deal();
+  eq('#97 unmute reaches haptics despite persist failure', vibrateCalls.length, 1);
+  globalThis.localStorage.setItem = realSetItem;
+  a.setMuted(false);
 
   // ===== SUMMARY =====
   console.log(`\n${pass} passed, ${fails.length} failed`);

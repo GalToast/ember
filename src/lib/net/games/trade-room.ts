@@ -19,8 +19,11 @@
  *
  * Pure: no DOM, no transport, no clock. The clock lives in the surface, because async Trade has none.
  */
-import { PROMPTS, ROUNDS, GOAL_POINTS, type Prompt } from '../../minigames/trade.ts';
+import { PROMPTS, ROUNDS, type Prompt } from '../../minigames/trade.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { PAYOFF_CLAIM_AFTER_MS, claimDue, claimForfeitSend } from './payoff-claim.ts';
+
+export { PAYOFF_CLAIM_AFTER_MS };
 
 export interface Send {
   type: GameEventType;
@@ -40,10 +43,28 @@ export function pointsFor(ranking: string[], promptId: string): number {
   return Math.max(1, PROMPT_COUNT - i);
 }
 
-export function promptsFor(seed = 0): Prompt[] {
-  const out: Prompt[] = [];
-  for (let i = 0; i < PROMPT_COUNT; i++) out.push(PROMPTS[(Math.abs(Math.floor(seed)) + i) % PROMPTS.length]);
-  return out;
+export function promptsFor(seed = 0, roundIndex = 0): Prompt[] {
+  if (!seed) return PROMPTS.slice(0, PROMPT_COUNT); // unseeded = legacy deal
+  // Seeded shuffle of the full 24, eight dealt per round: every room (and
+  // every round, and every reset run via the caller's seed offset) deals a
+  // different set in a different order — no fixed p01..p08 convention to bank.
+  const pool = [...PROMPTS];
+  let s = (Math.abs(Math.floor(seed)) + Math.max(0, Math.floor(roundIndex)) * 977) >>> 0 || 1;
+  const next = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, PROMPT_COUNT);
+}
+
+/** Kendall distance of a ranking from the dealt order (inversions). */
+function echoDistance(ranking: string[], dealt: Prompt[]): number {
+  const pos = new Map(dealt.map((p, i) => [p.id, i]));
+  const seq = ranking.map((id) => pos.get(id) ?? 0);
+  let d = 0;
+  for (let i = 0; i < seq.length; i++) for (let j = i + 1; j < seq.length; j++) if (seq[i] > seq[j]) d++;
+  return d;
 }
 
 /** Who reveals first. Alternates so neither seat is permanently exposed. */
@@ -77,11 +98,6 @@ export function sendPick(roundIndex: number, promptId: string): Send[] {
  * game is built on. So the publication is an explicit public move carrying the pick, and the private ranking can
  * never be un-redacted because nothing ever asks the room to reveal this seat.
  */
-export function publishPick(roundIndex: number, pick: string, seat: Seat = firstRevealer(roundIndex)): Send {
-  return { type: 'move', payload: { round: roundIndex, pick, published: true, seat } };
-}
-
-/** Named variant for callers that already know which seat is publishing. */
 /**
  * Turn the page on a resolved round.
  *
@@ -96,6 +112,20 @@ export function publishPickAs(seat: Seat, roundIndex: number, pick: string): Sen
   return { type: 'move', payload: { round: roundIndex, pick, published: true, seat } };
 }
 
+/**
+ * Claim the forfeit when the seat who owes the publish (or the secret
+ * behind a ready marker) withholds it past the claim window. The claim
+ * publishes the CLAIMER's pick and ONLY the claimer scores it; the
+ * withholder scores 0. Settling as "agreed" paid the withholder the
+ * value of the claimer's pick — never worse than publishing, and
+ * strictly better than publishing a differing pick (fix300 #17). Now
+ * withholding is strictly worse than publishing a match (both score)
+ * and no better than publishing a mismatch (claimer scores, you don't).
+ */
+export function claimForfeit(roundIndex: number, pick: string): Send {
+  return claimForfeitSend(roundIndex, { pick });
+}
+
 export type Phase = 'rank' | 'pick' | 'waiting' | 'reveal' | 'resolved' | 'end';
 
 export interface RoundView {
@@ -105,7 +135,11 @@ export interface RoundView {
   myRanking: string[];
   myPick: string | null;
   theirPick: string | null;
-  outcome: 'agreed' | 'expired' | null;
+  /** the pick the round settled as agreed on (the claimer's, on a forfeit) — the outcome names THIS */
+  agreedPick: string | null;
+  outcome: 'agreed' | 'expired' | 'forfeit' | null;
+  /** who claimed the forfeit, when outcome is 'forfeit' */
+  forfeitedBy: Seat | null;
   /** what the agreed prompt was worth to YOU, from YOUR ranking */
   myValue: number | null;
   theirValue: number | null;
@@ -120,69 +154,235 @@ export interface TradeView {
   rounds: RoundView[];
   mineTotal: number;
   done: boolean;
+  /** the publish is withheld past the claim window and this seat may claim the forfeit */
+  canClaimForfeit: boolean;
+  /** this seat already turned the page on the resolved round; the round
+   * advances only when BOTH have, so neither payoff screen is destroyed
+   * by the partner's Next (fix300 #93) */
+  iTurned: boolean;
 }
 
 interface Acc {
   rankings: Partial<Record<Seat, string[]>>;
+  rankingSeen: Partial<Record<Seat, boolean>>;
   picks: Partial<Record<Seat, string>>;
+  pickSeen: Partial<Record<Seat, boolean>>;
   published: Partial<Record<Seat, string>>;
   /** public "I have chosen" markers — the only way either phone learns the other is ready */
   ready: Partial<Record<Seat, boolean>>;
   /** someone has turned the page on this round's RESULT — see turnPage */
   turned: Partial<Record<Seat, boolean>>;
+  /** store stamps: when each pick landed and when the first publish landed (claim timing) */
+  pickAt: Partial<Record<Seat, number>>;
+  /** store stamp of each ready marker (marker-only claim timing, #82) */
+  readyAt: Partial<Record<Seat, number>>;
+  publishedAt: Partial<Record<Seat, number>>;
+  /** forfeit claim: who claimed, and the pick it settled as agreed on */
+  forfeitedBy?: Seat;
+  forfeitPick?: string;
+  /** identical retries accepted so far, PER KIND (fix300 #81: a shared
+   * budget let marker retries eat the secret's, and the marker-first
+   * send then threw before the secret was ever attempted — permanent) */
+  retries: Partial<Record<Seat, Record<string, number>>>;
 }
 
-export function project(events: RoomEvent[], seat: Seat): TradeView {
-  events = liveEvents(events); // events before the last reset are history, never the round
+const emptyAcc = (): Acc => ({
+  rankings: {}, rankingSeen: {}, picks: {}, pickSeen: {}, published: {}, ready: {}, turned: {},
+  pickAt: {}, readyAt: {}, publishedAt: {}, retries: {},
+});
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+/** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
+const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
+  Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
+/** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
+ * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
+const MAX_RETRIES = 4;
+/** Consume one identical-retry slot for (seat, kind); false when exhausted. */
+const retryOk = (acc: Acc, seat: Seat, kind: string): boolean => {
+  const byKind = (acc.retries[seat] ??= {});
+  if ((byKind[kind] ?? 0) >= MAX_RETRIES) return false;
+  byKind[kind] = (byKind[kind] ?? 0) + 1;
+  return true;
+};
+
+/**
+ * First valid event per seat/phase slot wins, in log order.
+ *
+ * Envelope seat is the only seat authority: a payload claiming the other seat
+ * is rejected, never reinterpreted. Only the earliest unturned round accepts
+ * events. Ranking -> ready marker -> secret pick -> publish in alternating
+ * first-revealer order -> turn page. Publish binds to the first secret pick
+ * when the full log is available (store validation); a redacted projection
+ * enforces seat/phase/order and binds its own visible pick.
+ *
+ * Picking is two sends (pickReady marker, then secret pick). If the secret
+ * fails after the marker lands, the retry re-sends BOTH: an identical marker
+ * (and an identical secret/ranking, if that landed but its ack was lost) is
+ * accepted idempotently, bounded by MAX_RETRIES. A different pick is refused.
+ *
+ * The publish is a payoff step the owing seat controls — the second revealer
+ * even knows the outcome before deciding. Withheld past
+ * PAYOFF_CLAIM_AFTER_MS, the waiting seat claims the forfeit and the round
+ * settles as agreed on the claimer's pick (see claimForfeit).
+ */
+function reduceTrade(events: RoomEvent[], viewer: Seat | null, seed = 0): { rounds: Map<number, Acc>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
   const rounds = new Map<number, Acc>();
-  let maxRound = 0;
+  const accepted = new Set<number>();
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 131;
+  const promptIdsFor = (r: number) => new Set(promptsFor(seed, r).map((p) => p.id));
+  let current = 0;
   const at = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) {
-      a = { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
-      rounds.set(r, a);
-    }
+    if (!a) { a = emptyAcc(); rounds.set(r, a); }
     return a;
   };
 
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) continue; // a hidden secret: envelope only
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    const r = typeof payload.round === 'number' ? payload.round : 0;
-    maxRound = Math.max(maxRound, r);
-    const acc = at(r);
-    if (e.type === 'secret' && Array.isArray(payload.ranking)) {
-      acc.rankings[e.seat] = payload.ranking as string[];
-    }
-    if (e.type === 'secret' && typeof payload.pick === 'string') {
-      acc.picks[e.seat] = payload.pick; // only ever our own: the store redacted theirs
-    }
-    if (e.type === 'move' && payload.pickReady === true && (e.seat === 'a' || e.seat === 'b')) {
-      acc.ready[e.seat as Seat] = true;
-    }
-      if (e.type === 'move' && payload.turned === true && (e.seat === 'a' || e.seat === 'b')) {
-        acc.turned[e.seat as Seat] = true;
+  for (const e of ordered) {
+    if (current >= ROUNDS) break;
+    if (e.seat !== 'a' && e.seat !== 'b') continue;
+    const acc = at(current);
+    const seat = e.seat;
+
+    if (e.payload === REDACTED) {
+      // Tombstones carry no round/kind. In sequence they can only be the next
+      // expected secret for that seat: ranking before ready, pick after ready.
+      if (e.type !== 'secret') continue;
+      if (!acc.rankingSeen[seat] && !acc.ready[seat]) {
+        acc.rankingSeen[seat] = true;
+        accepted.add(e.seq);
+      } else if (acc.ready[seat] && !acc.pickSeen[seat]) {
+        acc.pickSeen[seat] = true;
+        acc.pickAt[seat] = e.at;
+        accepted.add(e.seq);
       }
-    if (e.type === 'move' && payload.published === true && typeof payload.pick === 'string' && (payload.seat === 'a' || payload.seat === 'b')) {
-      acc.published[payload.seat as Seat] = payload.pick;
+      continue;
+    }
+    if (!isRecord(e.payload) || e.payload.round !== current) continue;
+    const payload = e.payload;
+
+    if (e.type === 'secret' && 'ranking' in payload) {
+      const ranking = payload.ranking;
+      if (!exactKeys(payload, ['round', 'ranking']) || !Array.isArray(ranking)) continue;
+      if (ranking.length !== PROMPT_COUNT || new Set(ranking).size !== PROMPT_COUNT) continue;
+      if (!ranking.every((id) => typeof id === 'string' && promptIdsFor(current).has(id))) continue;
+      if (acc.rankingSeen[seat]) {
+        // Frozen once the ready marker lands (fix300 #87): a ranking
+        // retry after ready is a tombstone the partner projection can
+        // only misread as the pick, desyncing claim timing. Rejecting
+        // it here keeps projection and validator in agreement.
+        if (acc.ready[seat] || acc.pickSeen[seat]) continue;
+        const prev = acc.rankings[seat];
+        if (!prev || prev.some((id, i) => id !== ranking[i]) || !retryOk(acc, seat, 'ranking')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      if (acc.ready[seat]) continue;
+      acc.rankingSeen[seat] = true;
+      if (viewer === null || viewer === seat) acc.rankings[seat] = ranking as string[];
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.pickReady === true) {
+      // Own ranking is visible locally; partner ranking is a tombstone that
+      // already marked rankingSeen. Either way ready cannot precede ranking.
+      if (!exactKeys(payload, ['round', 'pickReady']) || !acc.rankingSeen[seat]) continue;
+      if (acc.ready[seat]) {
+        if (!retryOk(acc, seat, 'ready')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      acc.ready[seat] = true;
+      acc.readyAt[seat] = e.at;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'pick' in payload) {
+      if (!exactKeys(payload, ['round', 'pick']) || !acc.ready[seat]) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (acc.pickSeen[seat]) {
+        if (acc.picks[seat] !== payload.pick || !retryOk(acc, seat, 'pick')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      acc.pickSeen[seat] = true;
+      acc.pickAt[seat] = e.at;
+      if (viewer === null || viewer === seat) acc.picks[seat] = payload.pick;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.published === true) {
+      if (!exactKeys(payload, ['round', 'pick', 'published', 'seat']) || payload.seat !== seat) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (acc.published[seat]) {
+        if (acc.published[seat] !== payload.pick || !retryOk(acc, seat, 'publish')) continue;
+        accepted.add(e.seq);
+        continue;
+      }
+      if (acc.forfeitedBy) continue;
+      if (!acc.ready.a || !acc.ready.b || !acc.pickSeen.a || !acc.pickSeen.b) continue;
+      const first = firstRevealer(current);
+      if (seat !== first && !acc.published[first]) continue;
+      if (acc.picks[seat] && acc.picks[seat] !== payload.pick) continue;
+      acc.published[seat] = payload.pick;
+      acc.publishedAt[seat] = e.at;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.forfeit === true) {
+      if (!exactKeys(payload, ['round', 'forfeit', 'pick']) || acc.forfeitedBy) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if ((acc.published.a && acc.published.b) || !acc.pickSeen[seat]) continue;
+      if (acc.picks[seat] && acc.picks[seat] !== payload.pick) continue;
+      const other: Seat = seat === 'a' ? 'b' : 'a';
+      const first = firstRevealer(current);
+      let dueAt: number | null | undefined;
+      if (acc.ready[other] && !acc.pickSeen[other]) {
+        // Marker-only partner (fix300 #82): they committed to a pick and
+        // never sent the secret. Publish needs both secrets and the old
+        // claim needed both too, so the round had NO legal move forever.
+        dueAt = Math.max(acc.readyAt[other] ?? Infinity, acc.publishedAt[seat] ?? 0);
+      } else if (acc.pickSeen.a && acc.pickSeen.b) {
+        const owing: Seat = !acc.published[first] ? first : first === 'a' ? 'b' : 'a';
+        if (seat === owing) continue;
+        dueAt = !acc.published[first]
+          ? Math.max(acc.pickAt.a ?? Infinity, acc.pickAt.b ?? Infinity)
+          : acc.publishedAt[first];
+      } else continue;
+      if (!claimDue(dueAt, e.at)) continue;
+      acc.forfeitedBy = seat;
+      acc.forfeitPick = payload.pick;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.turned === true) {
+      if (!exactKeys(payload, ['round', 'turned'])) continue;
+      if (!((acc.published.a && acc.published.b) || acc.forfeitedBy) || acc.turned[seat]) continue;
+      acc.turned[seat] = true;
+      accepted.add(e.seq);
+      // Both seats turn their own page (fix300 #93): one seat's Next used
+      // to advance both phones, destroying the partner's only payoff
+      // screen before they ever saw it.
+      if (acc.turned.a && acc.turned.b) current += 1;
     }
   }
+  return { rounds, accepted };
+}
 
-  const promptSet = promptsFor(0); // the same eight are shown to both, seeded from the room
+/** Store-side check over the full (unredacted) log. */
+export function validateTradeEvent(events: RoomEvent[], candidate: RoomEvent, seed = 0): boolean {
+  return reduceTrade([...events, candidate], null, seed).accepted.has(candidate.seq);
+}
+
+export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number = Date.now()): TradeView {
+  const { rounds } = reduceTrade(events, seat, seed);
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 131;
   const other: Seat = seat === 'a' ? 'b' : 'a';
 
   const build = (r: number): RoundView => {
-    const a: Acc = rounds.get(r) ?? { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
+    const promptSet = promptsFor(seed, r); // same eight to both seats, dealt from the room seed
+    const a: Acc = rounds.get(r) ?? emptyAcc();
     const myRanking = a.rankings[seat] ?? [];
     // your own pick is visible to you immediately (it is your secret); the partner's only once published
     let myPick: string | null = a.published[seat] ?? a.picks[seat] ?? null;
-    const theirPick = a.published[other] ?? null;
+    const theirPick = a.published[other] ?? (a.forfeitedBy === other ? (a.forfeitPick ?? null) : null);
     const pubA = a.published.a ?? null;
     const pubB = a.published.b ?? null;
     const bothPublished = Boolean(pubA && pubB);
-    const agreed = bothPublished && pubA === pubB;
+    // A forfeit settles as agreed on the claimer's pick, whoever is viewing:
+    // each phone values that prompt from its own private ranking.
+    const agreedPick = bothPublished && pubA === pubB ? pubA : null;
+    const agreed = agreedPick !== null;
     if (bothPublished) myPick = a.published[seat] ?? null; // after the reveal, show the public one
     return {
       index: r,
@@ -190,8 +390,20 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
       myRanking,
       myPick,
       theirPick,
-      outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : null,
-      myValue: agreed && myPick ? pointsFor(myRanking, myPick) : null,
+      agreedPick,
+      forfeitedBy: a.forfeitedBy ?? null,
+      outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : a.forfeitedBy ? 'forfeit' : null,
+      // Anti-convention: the dealt order (or one cosmetic swap of it) is priced
+      // down 3 against the dealt set — rankings are private, so each phone
+      // discounts its own echo locally. A forfeit settles on agreedPick.
+      myValue:
+        agreed && agreedPick
+          ? Math.max(1, pointsFor(myRanking, agreedPick) - (myRanking.length === promptSet.length && echoDistance(myRanking, promptSet) <= 1 ? 3 : 0))
+          : a.forfeitedBy
+            ? a.forfeitedBy === seat && a.forfeitPick
+              ? Math.max(1, pointsFor(myRanking, a.forfeitPick) - (myRanking.length === promptSet.length && echoDistance(myRanking, promptSet) <= 1 ? 3 : 0))
+              : 0 // the withholder scores nothing (fix300 #17)
+            : null,
       theirValue: null, // their ranking never crossed the wire, so their value is unknowable — and nobody needs it
     };
   };
@@ -208,7 +420,7 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   for (let r = 0; r < ROUNDS; r++) {
     const rv = build(r);
     const accR = rounds.get(r);
-    const turned = Boolean(accR?.turned.a || accR?.turned.b);
+    const turned = Boolean(accR?.turned.a && accR?.turned.b);
     current = r;
     if (rv.outcome === null || !turned) break;
   }
@@ -217,7 +429,7 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   const acc = rounds.get(current);
   const hasMyRanking = Boolean(acc?.rankings[seat]?.length);
   const hasMyPick = Boolean(acc?.picks[seat]);
-  const bothPicksIn = Boolean(acc?.ready.a && acc?.ready.b);
+  const bothPicksIn = Boolean(acc?.ready.a && acc?.ready.b && acc?.pickSeen.a && acc?.pickSeen.b);
   const first = firstRevealer(current);
   const myPublished = Boolean(acc?.published[seat]);
   const theirPublished = Boolean(acc?.published[other]);
@@ -231,9 +443,9 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
     phase = 'pick';
     mine = true;
   } else if (round.outcome) {
-    // turning the page belongs to whoever is looking at it: async means either could be first
+    // each seat turns their own page; until I do, the payoff is mine to read
     phase = 'resolved';
-    mine = true;
+    mine = !acc?.turned[seat];
   } else if (bothPicksIn) {
     // both have chosen; whoever may publish does so
     if (!myPublished && (seat === first || theirPublished)) {
@@ -249,18 +461,31 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   }
 
   const all = [...Array(ROUNDS).keys()].map(build);
-  const lastTurned = Boolean(rounds.get(ROUNDS - 1)?.turned.a || rounds.get(ROUNDS - 1)?.turned.b);
+  const lastTurned = Boolean(rounds.get(ROUNDS - 1)?.turned.a && rounds.get(ROUNDS - 1)?.turned.b);
   const done = all.every((rv) => rv.outcome !== null) && lastTurned;
   const mineTotal = all.reduce((n, rv) => n + (rv.myValue ?? 0), 0);
 
-  return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done };
+  const owing: Seat = acc && !acc.published[first] ? first : first === 'a' ? 'b' : 'a';
+  let claimDueAt: number | null | undefined = null;
+  if (acc && acc.pickSeen[seat] && !acc.forfeitedBy && !(acc.published.a && acc.published.b)) {
+    if (acc.ready[other] && !acc.pickSeen[other]) {
+      claimDueAt = Math.max(acc.readyAt[other] ?? Infinity, acc.publishedAt[seat] ?? 0);
+    } else if (acc.pickSeen.a && acc.pickSeen.b && seat !== owing) {
+      claimDueAt = !acc.published[first]
+        ? Math.max(acc.pickAt.a ?? Infinity, acc.pickAt.b ?? Infinity)
+        : acc.publishedAt[first];
+    }
+  }
+  const canClaimForfeit = Boolean(claimDue(claimDueAt, now));
+
+  return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done, canClaimForfeit, iTurned: Boolean(acc?.turned[seat]) };
 }
 
 /**
  * The run's shared target: bank this many points over three rounds to win.
  * Each seat scores its own agreed prompts from its own private ranking.
  */
-export const TRADE_GOAL = GOAL_POINTS;
+export const TRADE_GOAL = 16; // own scale: 8 prompts ranked, points 8..1, three rounds
 
 /** Did this seat reach the goal — its own total, because the partner's ranking (and thus their total) never crosses the wire. */
 export function tradeOutcome(view: TradeView): 'won' | 'lost' {
@@ -275,14 +500,16 @@ export function tradeGoalLine(view: TradeView): string {
 }
 
 /** How the run played out: agreed / expired / free (not yet played) rounds. */
-export function tradeTally(view: TradeView): { agreed: number; expired: number; free: number } {
+export function tradeTally(view: TradeView): { agreed: number; expired: number; forfeited: number; free: number } {
   let agreed = 0;
   let expired = 0;
+  let forfeited = 0;
   for (const rv of view.rounds) {
     if (rv.outcome === 'agreed') agreed++;
     else if (rv.outcome === 'expired') expired++;
+    else if (rv.outcome === 'forfeit') forfeited++;
   }
-  return { agreed, expired, free: ROUNDS - agreed - expired };
+  return { agreed, expired, forfeited, free: ROUNDS - agreed - expired - forfeited };
 }
 
 /** One line for the waiting states — never a countdown when the game is async. */
@@ -304,7 +531,9 @@ export function waitingLine(view: TradeView): string {
   // docs/multiplayer.md, 'Where the room version must differ from one phone'.
   return view.round.outcome === 'agreed'
     ? 'you both chose the same one'
-    : 'you chose different things — neither of you scores that one';
+    : view.round.outcome === 'forfeit'
+      ? 'that round was claimed — only the claimer scores it'
+      : 'you chose different things — neither of you scores that one';
     default:
       return 'that is the game';
   }

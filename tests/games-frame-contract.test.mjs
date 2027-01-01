@@ -64,6 +64,15 @@ check('the roster keeps every curated game, in the content file\'s order', () =>
 check("the thread's gradient is the shared token gradient, not per-surface colours", () => {
   const stops = ['var(--thread-a)', 'var(--thread-mid-a)', 'var(--thread-mid-b)', 'var(--thread-b)'];
   for (const [name, src] of Object.entries(files)) {
+    // GamesHub 2026-12-30: Fred called the wavy SVG thread cheap; the hub
+    // uses setup's jeweller's hairline instead (p1 -> ember-soft -> p2
+    // tokens + cut diamond). Other surfaces still carry the SVG thread.
+    if (name === 'GamesHub') {
+      for (const t of ['var(--p1)', 'var(--ember-soft)', 'var(--p2)', 'hub-diamond'])
+        assert.ok(src.includes(t), `GamesHub hairline missing ${t}`);
+      assert.ok(!src.includes('ethread-svg'), 'GamesHub still renders the cheap wavy SVG thread');
+      continue;
+    }
     for (const s of stops) assert.ok(src.includes(`stop-color="${s}"`), `${name} missing ${s}`);
   }
   assert.ok(appCss.includes('--thread-a: var(--p1);'), 'app.css maps thread-a to p1');
@@ -82,7 +91,11 @@ check('no raw accent colour was introduced in the slice (tokens only)', () => {
   // Allowlist = the app.css TOKEN PALETTE (each is a --custom-property
   // definition, not a stray colour in a rule). Deck swatches, the deck-spark
   // family, and --bad (room/game error text, audit 2026-12-14) are tokens too.
-  const addedHex = (appCss.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter((h) => !['#4a9eff', '#1b4d99', '#ff3d6e', '#8f1d3a', '#ff6b35', '#ffc46b', '#7ec98a', '#d4a574', '#0a0609', '#120c18', '#f3f0fa', '#a49bb8', '#fff', '#000', '#8ad7c7', '#9db8ff', '#c9a0ff', '#ffb26b', '#7b6cff', '#ff5273', '#ff7a3d', '#ff8a7a'].includes(h.toLowerCase()));
+  const addedHex = (appCss.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter((h) => !['#4a9eff', '#1b4d99', '#ff3d6e', '#8f1d3a', '#ff6b35', '#ffc46b', '#7ec98a', '#d4a574', '#0a0609', '#120c18', '#f3f0fa', '#a49bb8', '#fff', '#000', '#8ad7c7', '#9db8ff', '#c9a0ff', '#ffb26b', '#7b6cff', '#ff5273', '#ff7a3d', '#ff8a7a',
+    // --cta-bg/--cta-ink/--cta-border token definitions (cohesion unify 2026-12-30)
+    '#ffc478', '#f08a3c', '#dd6a24', '#2a1206', '#ffd9a0',
+    // --deck-mindfuck token definition (100-bug overflow: motif was missing)
+    '#e04fd8'].includes(h.toLowerCase()));
   assert.deepEqual(addedHex, [], `app.css adds ${addedHex.join(', ')}`);
 });
 

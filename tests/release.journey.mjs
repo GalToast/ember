@@ -81,6 +81,10 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await page.getByTestId('release').click();
   await waitTestId(page, 'release-pop');
   check('popover opens with gift + keep', await page.getByTestId('release-pop').count() === 1 && await page.getByTestId('release-gift').count() === 1);
+  // Modal trap (e6cc924): background is inert, so the star cannot toggle-close;
+  // the holder branch must carry its own visible Close or touch users are trapped
+  // into gifting/spending to escape.
+  check('holder popover has a visible Close (modal dismiss)', await page.getByTestId('release-close').count() === 1 && await page.getByTestId('release-close').isVisible());
   // S23 audit 2026-12-22 V2: the dialog must be an opaque panel, not glass the card reads through.
   const popStyle = await page.getByTestId('release-pop').evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -117,14 +121,14 @@ const waitRelease = (page, want, timeout = WAIT) =>
   // 3. gift it → holder flips to b, buttons hide (not Fred's turn-holder anymore)
   await page.getByTestId('release-gift').click();
   await waitRelease(page, { holder: 'a' });
-  await page.getByTestId('release').click(); // toggle popover closed (state reset)
+  await page.getByTestId('release-close').click(); // modal Close (star is inert while open)
   await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
   const night1 = await readNight(page);
   check('gift flips holder to a', night1.release?.holder === 'a' && night1.release?.state === 'held', JSON.stringify(night1.release));
   await page.getByTestId('release').click();
   await waitTestId(page, 'release-pop');
   check('popover shows non-holder note', await page.getByTestId('release-pop').count() === 1 && /holds/.test(await page.getByTestId('release-pop').textContent() || ''), (await page.getByTestId('release-pop').textContent() || ''));
-  await page.getByTestId('release').click();
+  await page.getByTestId('release-close').click();
   await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
 
   // 4. persistence: reload + resume keeps the gifted state
@@ -164,14 +168,8 @@ const waitRelease = (page, want, timeout = WAIT) =>
   check('spent state persisted', night3.release?.state === 'spent', JSON.stringify(night3.release));
   check('release star hidden after spend', await page.getByTestId('release').count() === 0);
 
-  // 6. end the night → celebration names it
-  // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
-  await page.getByTestId('dock-more').click();
-  const endBtn = page.locator('.icon-btn.end');
-  await endBtn.waitFor({ timeout: WAIT }).catch(() => {});
-  await endBtn.click();
-  await waitTestId(page, 'end-confirm-yes');
-  await page.getByTestId('end-confirm-yes').click();
+  // 6. spending the release ends the night warm (fix300 #38): the warm
+  // landing (or celebration) is already up — finish from there.
   await finishToCelebration(page, { timeout: WAIT }).catch(() => {});
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';

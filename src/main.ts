@@ -35,10 +35,11 @@ window.addEventListener('appinstalled', () => {
 
 // Apply the saved Android privacy preference at cold start, before Privacy can mount.
 try {
-  if (window.localStorage.getItem('ember.secure') === '1') {
-    window.EmberPrivacy?.setSecure(true);
-  }
-} catch { /* private mode or unavailable native bridge */ }
+  // Always apply, not only when on: native defaults FLAG_SECURE on (before
+  // WebView load), so an explicit false here is what re-enables screenshots
+  // for users who turned blocking off.
+  window.EmberPrivacy?.setSecure(window.localStorage.getItem('ember.secure') === '1');
+} catch { /* private mode or unavailable native bridge: native default stays secure */ }
 
 const app = mount(AppRoot, { target: document.getElementById('app')! });
 

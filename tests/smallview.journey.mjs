@@ -3,7 +3,7 @@
  * three critical viewports. Geometry-pin style: boundingBox assertions,
  * no screenshot-eyeballing.
  *
- * Run: node tests/smallview.journey.mjs   (needs preview on :4191)
+ * Run: node tests/smallview.journey.mjs   (needs preview on :4173)
  *
  * Viewports:
  *   (a) 320x568  — setup page: Start button reachable, vibe tiles visible
@@ -16,7 +16,7 @@ const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 import { stepThroughSplash } from './lib/splash.mjs';
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4191';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));

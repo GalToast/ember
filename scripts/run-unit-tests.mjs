@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STRIP = ['--experimental-strip-types', '--no-warnings'];
@@ -34,9 +34,13 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/lib-catches.test.mjs'],
   [...STRIP, 'tests/tower-pull.test.mjs'],
   [...STRIP, 'tests/gravity-tower.test.mjs'],
+  [...STRIP, 'tests/privacy-import.test.mjs'],
+  [...STRIP, 'tests/privacy-ops.test.mjs'],
+  [...STRIP, 'tests/sanitize-allowlist.test.mjs'],
   [...STRIP, 'tests/tower-async-core.test.mjs'],
   ['tests/session-counters.test.mjs'],
   ['tests/icon-button-names.test.mjs'],
+  [...STRIP, 'tests/overflow-ui-a11y.test.mjs'],
   [...STRIP, 'tests/net/rooms-ttl-sweep.test.mjs'],
   // room.ts (room model: code/seat/redaction) is pure - no store needed, unlike the rest of tests/net.
   [...STRIP, 'tests/net/room.test.mjs'],
@@ -48,21 +52,27 @@ export const UNIT_TESTS = [
   ['tests/b4-component-catches.test.mjs'],
   ['tests/ports-discipline.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
+  [...STRIP, 'tests/pacing-allcards.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/b4-lib-catches.test.mjs'],
   [...STRIP, 'tests/seeds-lib.test.mjs'], // task 478 coverage-floor item: seeds+themes blocks
   [...STRIP, 'tests/shoot.test.mjs'],
+  [...STRIP, 'tests/wakelock.test.mjs'],
   [...STRIP, 'tests/closer.test.mjs'],
   [...STRIP, 'tests/wheel.test.mjs'],
   ['tests/command-reducer.test.mjs'],
   ['tests/d2-award.test.mjs'],
+  [...STRIP, 'tests/fix200-lane-a.test.mjs'],
   ['tests/machine-reducer-parity.test.mjs'],
   ['tests/reducer-safeword.test.mjs'],
+  ['tests/engine-persistence-100.test.mjs'],
+  ['tests/overflow-engine.test.mjs'],
   [...STRIP, 'tests/safeword-fuzz.test.mjs'],
   ['tests/release-reducer.test.mjs'],
   ['tests/resume-reducer.test.mjs'],
   ['tests/reducer-screen.test.mjs'],
   ['tests/cascade-boost.test.mjs'],
+  ['tests/probe-keep-playing.test.mjs'],
   ['tests/plan-writes-completeness.test.mjs'],
   ['tests/ptp-current-focused.test.mjs'],
   ['tests/reducer-ptp.test.mjs'],
@@ -81,6 +91,10 @@ export const UNIT_TESTS = [
   ['tests/lint-decks-quote-sense.test.mjs'],
   ['tests/deck-text-quality.test.mjs'],
   ['tests/deck-tags.test.mjs'],
+  ['tests/content-audit-100b.test.mjs'],
+  ['tests/content-gates-200.test.mjs'],
+  ['tests/overflow-content.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-b.test.mjs'],
   ['tests/disk-floor.test.mjs'],
   ['tests/preflight-extreme-import.test.mjs'],
   ['tests/frame-stats.test.mjs'],
@@ -88,6 +102,7 @@ export const UNIT_TESTS = [
   ['tests/analyze-extreme-typing.test.mjs'],
   [...STRIP, 'tests/identity-write-queue.test.mjs'],
   [...STRIP, 'tests/cascade.test.mjs'],
+  ['tests/games-rooms-reset.test.mjs'],
   [...STRIP, 'tests/life.test.mjs'],
   [...STRIP, 'tests/blind-draw.test.mjs'],
   [...STRIP, 'tests/signal.test.mjs'],
@@ -95,6 +110,9 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/stack.test.mjs'],
   [...STRIP, 'tests/trade.test.mjs'],
   [...STRIP, 'tests/compliment-rally.test.mjs'],
+  [...STRIP, 'tests/games-degenerate-300.test.mjs'],
+  [...STRIP, 'tests/overflow-games.test.mjs'],
+  [...STRIP, 'tests/fix200-lane-e.test.mjs'],
   ['tests/near-dupe-gate.test.mjs'],
   ['tests/tower-room-replay.test.mjs'],
   [...STRIP, 'tests/tower-async.test.mjs'],
@@ -114,6 +132,7 @@ export const UNIT_TESTS = [
   ['tests/loop-cleanup.test.mjs'],
   ['tests/signing-verify.test.mjs'],
   ['tests/rooms-store-privacy.test.mjs'],
+  ['tests/rooms-mutex-tombstone.test.mjs'],
   ['tests/seen-memory.test.mjs'],
   ['tests/waiting-refresh.test.mjs'],
   ['tests/strikeout.test.mjs'],
@@ -127,6 +146,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],
+  [...STRIP, 'tests/card-juice.test.mjs'],
   ['tests/book.test.mjs'],
   ['tests/instrument.test.mjs'],
   [...STRIP, 'tests/coverage-recovery.test.mjs'],
@@ -154,11 +174,21 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/repo-root-hygiene.test.mjs'],
   ['tests/copy-lint.test.mjs'],
   ['tests/art-loading.test.mjs'],
+  ['tests/flicker.test.mjs'],
   ['tests/pwa-art-hard-gate.test.mjs'],
+  ['tests/build-gates.test.mjs'],
+  ['tests/overflow-build.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
   [...STRIP, 'tests/icon-haptics.test.mjs'],
   [...STRIP, 'tests/first-night.test.mjs'],
   [...STRIP, 'tests/fresh-night-reducer.test.mjs'],
+  ['tests/fix200-lane-f.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-a.test.mjs'],
+  ['tests/fix300-lane-f.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-g.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-h.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-i.test.mjs'],
+  [...STRIP, 'tests/overflow-storage.test.mjs'],
 ];
 
 /**
@@ -182,9 +212,7 @@ export function findOrphans(listed = UNIT_TESTS) {
   return onDisk.filter((f) => !listedFiles.has(f)).sort();
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (!isMain) {
   // imported by tests/run-unit-tests.test.mjs — export the list/helpers only
 } else {

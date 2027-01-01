@@ -9,6 +9,7 @@
   // (there is none: shoot.ts does not import this component), so the layout logic
   // that actually shipped was the copy no test ever ran.
   import { hitTest, shotsToRoundEnd, makeTargets } from '../lib/shoot';
+  import { createWakeLockController } from '../lib/app-wakelock';
 
   // ---- Props (exact names per integration contract) ----
   let {
@@ -34,7 +35,9 @@
   let targets = $state<Target[]>([]);
   let videoEl = $state<HTMLVideoElement | null>(null);
   let stream = $state<MediaStream | null>(null);
-  let wakeLock: WakeLockSentinel | null = null;
+  // Shared controller: double-requests dedupe and a hide/show cycle re-acquires
+  // instead of leaking the first sentinel (audit #29).
+  const wakeLock = createWakeLockController();
   // The ARENA is the play field. Targets' x/y live in ITS coordinate space and hit
   // testing measures from its origin. The screen root is only the backdrop (camera /
   // fallback wash, thread, HUD, exit): targeting the whole overlay let the field bleed
@@ -58,21 +61,34 @@
 
   // ---- Camera lifecycle ----
   let cameraStarting = false;
+  // fix300 #43: a getUserMedia request still pending when the round ends /
+  // the component unmounts used to resolve into a dead component — the late
+  // stream was assigned, nobody ever stopped its tracks, and the camera
+  // stayed on with no UI. A generation counter invalidates the pending
+  // request on stop/destroy; the late stream is stopped on arrival.
+  let cameraGen = 0;
+  let destroyed = false;
 
   async function startCamera() {
     if (stream || cameraStarting) return; // already running, or a request is in flight
     cameraStarting = true;
+    const gen = ++cameraGen;
     try {
       unlockAudio();
       const s = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (destroyed || gen !== cameraGen) {
+        s.getTracks().forEach((t) => t.stop());
+        return;
+      }
       stream = s;
       if (videoEl) {
         videoEl.srcObject = s;
         await videoEl.play().catch(() => {});
       }
     } catch {
+      if (destroyed || gen !== cameraGen) return; // nobody left to fall back for
       // No camera, or permission refused. The camera is the PRIMARY path, so this is
       // not a dead end: the reducer moves the round to the tap-the-shape fallback and
       // the game carries on. The previous build swallowed the error and left a black
@@ -84,6 +100,7 @@
   }
 
   function stopCamera() {
+    cameraGen++; // invalidate any pending getUserMedia (see #43 above)
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());
       stream = null;
@@ -93,21 +110,8 @@
     }
   }
 
-  async function requestWakeLock() {
-    try {
-      if ('wakeLock' in navigator) {
-        wakeLock = await (navigator as any).wakeLock.request('screen');
-        wakeLock?.addEventListener('release', () => { wakeLock = null; });
-      }
-    } catch {
-      // Wake lock not supported or denied — not critical
-    }
-  }
-
-  function releaseWakeLock() {
-    try { wakeLock?.release(); } catch { /* ignore */ }
-    wakeLock = null;
-  }
+  function requestWakeLock() { void wakeLock.lock(); }
+  function releaseWakeLock() { void wakeLock.unlock(); }
 
   // ---- Target management ----
   // Arena geometry, in arena pixels. PAD keeps a circle fully inside the field; GAP is
@@ -269,10 +273,26 @@
     if (!hitTest(px, py, target)) return;
     chime();
     haptics.next();
+    // fix300 #57: the shot unmounts the focused target button and focus fell
+    // to <body> after EVERY shot — a keyboard player had to Tab back in from
+    // the top each time. If the shot target held focus, hand it to the next
+    // remaining target (or Continue when the round ends, else Exit). Touch
+    // shots never focus the target (pointerdown preventDefault), so this
+    // never steals focus from a touch player.
+    const hadFocus = document.activeElement instanceof HTMLElement
+      && document.activeElement.dataset.targetId === target.id;
     targets = targets.filter((t) => t.id !== target.id);
     hitFlash = 0.3;
     setTimeout(() => { hitFlash = 0; }, 420);
     onhit();
+    if (hadFocus) {
+      requestAnimationFrame(() => {
+        const next = arenaEl?.querySelector<HTMLElement>('[data-testid="shoot-target"]')
+          ?? document.querySelector<HTMLElement>('[data-testid="continue-btn"]')
+          ?? document.querySelector<HTMLElement>('[data-testid="shoot-exit"]');
+        next?.focus({ preventScroll: true });
+      });
+    }
   }
 
   function handlePointerDown(e: PointerEvent, target: Target) {
@@ -330,6 +350,7 @@
   });
 
   onDestroy(() => {
+    destroyed = true;
     isMounted = false;
     stopCamera();
     releaseWakeLock();
@@ -391,7 +412,7 @@
        as a board with a middle instead of dots scattered over the whole screen. -->
   <div class="shoot-arena" bind:this={arenaEl} data-testid="shoot-arena">
   <div class="shoot-overlay" role="group" aria-label="Shoot game">
-    {#each targets as target (target.id)}
+    {#each targets as target, i (target.id)}
       <!-- a real button, not a div: the target is the one thing in this game a user
            must be able to reach by keyboard and by screen reader. The prompt is its
            accessible name — "shoot something soft" IS the instruction. -->
@@ -400,7 +421,7 @@
            the shot lands next to the thing it was aimed at. -->
       <button
         class="shoot-target {target.kind}"
-        style="left: {target.x - target.r}px; top: {target.y - target.r}px; width: {target.r * 2}px; height: {target.r * 2}px;"
+        style="left:{target.x - target.r}px;top:{target.y - target.r}px;width:{target.r * 2}px;height:{target.r * 2}px;--i:{i}"
         data-target-id={target.id}
         data-testid="shoot-target"
         aria-label={target.prompt}
@@ -414,17 +435,22 @@
         {:else}
           <Icon name="target" size={target.r * 0.7} />
         {/if}
+        <!-- The prompt is VISIBLE (overflow: it lived only in aria-label,
+             so sighted players shot generic icons with no instruction).
+             Each target carries its own prompt; you shoot the one you mean. -->
+        <span class="shoot-prompt" data-testid="shoot-prompt">{target.prompt}</span>
       </button>
     {/each}
   </div>
   </div>
 
+  <h1 class="shoot-title"><span>Shoot</span><i aria-hidden="true"></i></h1>
   {#if !roundDone}
     <div class="shoot-hud">
       <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
         <span>{shotCount}</span> / <span>{shotsToRoundEnd(mode)}</span>
       </div>
-      <p class="hud-hint">tap a target to shoot</p>
+      <p class="hud-hint">shoot the prompt you mean</p>
     </div>
   {:else if stage !== 'card'}
     <div class="shoot-round-end" data-testid="shoot-round-end">
@@ -446,216 +472,58 @@
 </div>
 
 <style>
-  .shoot-screen {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    background: color-mix(in srgb, var(--bg) 88%, var(--bg-2));
-    overflow: hidden;
+  .shoot-screen{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+  .shoot-video,.shoot-fallback{position:absolute;inset:0;z-index:0}
+  .shoot-video{width:100%;height:100%;object-fit:cover}
+  .shoot-fallback{background:repeating-radial-gradient(circle at 50% 50%,transparent 0 54px,color-mix(in srgb,var(--gold) 4%,transparent) 54px 55px),radial-gradient(ellipse at 20% 30%,color-mix(in srgb, var(--p1) 9%, transparent),transparent 60%),radial-gradient(ellipse at 80% 70%,color-mix(in srgb, var(--p2) 7%, transparent),transparent 60%),var(--bg)}
+  .shoot-title{margin:0;position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:2;pointer-events:none}
+  .shoot-title span{font-family:var(--font-display);font-weight:700;letter-spacing:.34em;text-transform:uppercase;font-size:15px;color:var(--ink)}
+  .shoot-title i{width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,var(--ink),var(--ember-soft) 55%,var(--ember));box-shadow:0 0 10px color-mix(in srgb,var(--ember) 70%,transparent)}
+  /* Square arena: gold hairline frame + inset second hairline + top diamond. */
+  .shoot-arena{position:absolute;inset-inline:0;top:50%;width:min(94vw,560px,100dvh - 224px);margin:0 auto;aspect-ratio:1;transform:translateY(-50%);z-index:1;border-radius:32px;border:1px solid color-mix(in srgb, var(--gold) 34%, transparent);background:radial-gradient(circle at 50% 45%,color-mix(in srgb, var(--p1) 6%, transparent),transparent 72%),radial-gradient(circle at 50% 45%,transparent 55%,color-mix(in srgb, var(--bg) 34%, transparent));box-shadow:inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent),0 24px 44px -24px color-mix(in srgb, var(--bg) 87%, transparent)}
+  .shoot-arena::before{content:'';position:absolute;inset:9px;border:1px solid color-mix(in srgb, var(--gold) 16%, transparent);border-radius:24px;pointer-events:none}
+  .shoot-arena::after{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px color-mix(in srgb, var(--ember) 70%, transparent)}
+  .shoot-overlay{position:absolute;inset:0;z-index:1;pointer-events:none}
+  /* Gem targets: --c token per kind drives facet, rim, hairline, glow. */
+  .shoot-target{--c:var(--ember-soft);position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;z-index:2;color:var(--c);background:radial-gradient(circle at 32% 26%,color-mix(in srgb, var(--ink) 30%, transparent),transparent 42%),radial-gradient(circle at 50% 55%,color-mix(in srgb, var(--c) 30%, transparent),color-mix(in srgb, var(--c) 07%, transparent) 72%);border:1.5px solid color-mix(in srgb, var(--c) 62%, transparent);box-shadow:0 0 22px color-mix(in srgb, var(--c) 26%, transparent),inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent),inset 0 -10px 18px color-mix(in srgb, var(--bg) 42%, transparent);transition:transform .15s,filter .15s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both,breathe 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--i,0)*70ms),calc(var(--i,0)*70ms)}
+  .shoot-prompt{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:132px;padding:3px 7px;border-radius:999px;background:color-mix(in srgb, var(--bg) 82%, transparent);border:1px solid color-mix(in srgb, var(--c) 40%, transparent);color:var(--ink);font-size:11px;line-height:1.25;text-align:center;pointer-events:none}
+  .shoot-target.heart{--c:var(--p2)}
+  .shoot-target.shape{--c:var(--p1)}
+  .shoot-target::before{content:'';position:absolute;inset:7px;border:1px solid color-mix(in srgb, var(--c) 42%, transparent);border-radius:50%;pointer-events:none}
+  .shoot-target::after{content:'';position:absolute;top:17%;left:21%;width:7px;height:7px;transform:rotate(45deg);background:color-mix(in srgb, var(--ink) 90%, transparent);box-shadow:0 0 8px color-mix(in srgb, var(--ink) 85%, transparent);pointer-events:none}
+  .shoot-target :global(svg),.shape-icon{filter:drop-shadow(0 0 6px color-mix(in srgb, var(--c) 65%, transparent))}
+  @keyframes pop{from{opacity:0;transform:scale(1.3)}}
+  @keyframes breathe{from{filter:brightness(1)}to{filter:brightness(1.14)}}
+  @media (hover:hover){.shoot-target:hover{transform:scale(1.06)}}
+  .shoot-target:active{transform:scale(.9);filter:brightness(1.3)}
+  .shape-icon{position:relative;width:var(--r);height:var(--r);border:2px solid currentColor;border-radius:4px;transform:rotate(12deg)}
+  .shape-icon::before{content:'';position:absolute;inset:15%;border:2px solid currentColor;border-radius:2px;transform:rotate(-24deg)}
+  .shoot-thread{position:absolute;top:calc(env(safe-area-inset-top,12px) + 54px);left:50%;transform:translateX(-50%);width:min(58%,360px);z-index:1}
+  .shoot-hud{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:10}
+  .shot-counter{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;background:color-mix(in srgb, var(--bg) 86%, transparent);border:1px solid color-mix(in srgb, var(--gold) 42%, transparent);border-radius:999px;backdrop-filter:blur(12px);font-family:var(--font-display);font-size:clamp(18px,3vmin,28px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:0 0 18px -6px color-mix(in srgb, var(--ember) 55%, transparent)}
+  .shot-counter::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 8px color-mix(in srgb, var(--ember) 70%, transparent)}
+  .shot-counter span:first-child{color:var(--ember-soft)}
+  .hud-hint{margin:0;font-size:clamp(12px,1.8vmin,14px);color:var(--ink-dim);letter-spacing:.14em;text-transform:uppercase}
+  .shoot-round-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:color-mix(in srgb, var(--bg) 95%, transparent);z-index:20;padding:20px}
+  .shoot-round-end p{margin:0;font-family:var(--font-display);font-size:clamp(22px,4vmin,36px);color:var(--ink);animation:rise .5s cubic-bezier(.2,1.4,.4,1) both}
+  .shoot-round-end .btn{min-height:48px}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}}
+  .shoot-exit{position:absolute;top:env(safe-area-inset-top,12px);right:env(safe-area-inset-right,12px);z-index:30;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb, var(--bg) 82%, transparent);border:1px solid color-mix(in srgb, var(--gold) 38%, transparent);backdrop-filter:blur(12px);color:var(--ink-dim);transition:background .2s,color .2s,transform .1s}
+  .shoot-exit:active{transform:scale(.92)}
+  .shoot-exit:hover,.shoot-exit:focus-visible{background:color-mix(in srgb, var(--p2) 18%, transparent);border-color:color-mix(in srgb, var(--p2) 42%, transparent);color:var(--p2)}
+  .shoot-exit:focus-visible{color:var(--ink)}
+  .shoot-exit :global(svg){width:20px;height:20px}
+  @media (prefers-reduced-motion:reduce){.shoot-target,.shoot-round-end p{animation:none}.shoot-target,.shoot-exit{transition:none}}
+  /* fix300 #57: landscape phones collapsed the arena — width was capped by
+     100dvh-224px, so 780x360 got a 136px square and MIN_R=35 targets stacked
+     on each other. Landscape has width to spare: the arena goes wide and
+     short instead of square, and the HUD/title compact so they clear it. */
+  @media (orientation:landscape) and (max-height:500px){
+    .shoot-arena{width:min(94vw,760px);height:calc(100dvh - 108px);aspect-ratio:auto}
+    .shoot-title{top:4px}
+    .shoot-thread{top:34px}
+    .shoot-hud{bottom:6px;flex-direction:row;align-items:center}
+    .hud-hint{display:none}
+    .shot-counter{min-height:36px;padding:4px 14px}
   }
-
-  .shoot-video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    z-index: 0;
-  }
-
-  .shoot-fallback {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background:
-      radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--p1) 9%, transparent), transparent 60%),
-      radial-gradient(ellipse at 80% 70%, color-mix(in srgb, var(--p2) 7%, transparent), transparent 60%),
-      color-mix(in srgb, var(--bg) 88%, var(--bg-2));
-  }
-
-  /* The play field: centred, capped at min(92vw, 560px), square (1:1) and capped by
-     the height left after the exit button above and the HUD below. SQUARE is not
-     cosmetic: 5 targets of up to 110px need the area, and a 4:3 box on a 390px phone
-     is 359x269 — too small to place them without two tap areas colliding. Every target
-     is positioned relative to THIS box, and the hit test measures from it. */
-  .shoot-arena {
-    position: absolute;
-    inset-inline: 0; /* full-width track, so `margin: 0 auto` is what centres the field */
-    top: 50%;
-    width: min(92vw, 560px, 100dvh - 220px);
-    margin: 0 auto;
-    aspect-ratio: 1 / 1;
-    transform: translateY(-50%);
-    z-index: 1;
-    border-radius: 32px;
-    border: 1px solid color-mix(in srgb, var(--ink-dim) 14%, transparent);
-    background:
-      radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--p1) 6%, transparent), transparent 72%),
-      radial-gradient(circle at 50% 45%, transparent 55%, color-mix(in srgb, var(--bg) 34%, transparent) 100%);
-    box-shadow: inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent);
-  }
-
-  .shoot-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  .shoot-target {
-    position: absolute;
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-    z-index: 2;
-  }
-
-  .shoot-target.heart {
-    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--p2) 26%, transparent), color-mix(in srgb, var(--p2) 5%, transparent) 70%);
-    border: 2px solid color-mix(in srgb, var(--p2) 42%, transparent);
-    box-shadow:
-      0 0 20px color-mix(in srgb, var(--p2) 22%, transparent),
-      inset 0 0 20px rgba(255, 255, 255, 0.05);
-  }
-  .shoot-target.heart :global(svg) { color: var(--p2); }
-
-  .shoot-target.shape {
-    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--p1) 21%, transparent), color-mix(in srgb, var(--p1) 5%, transparent) 70%);
-    border: 2px solid color-mix(in srgb, var(--p1) 42%, transparent);
-    box-shadow:
-      0 0 20px color-mix(in srgb, var(--p1) 17%, transparent),
-      inset 0 0 20px rgba(255, 255, 255, 0.05);
-  }
-
-  .shoot-target.object {
-    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--ember-soft) 21%, transparent), color-mix(in srgb, var(--ember-soft) 5%, transparent) 70%);
-    border: 2px solid color-mix(in srgb, var(--ember-soft) 42%, transparent);
-    box-shadow:
-      0 0 20px color-mix(in srgb, var(--ember-soft) 17%, transparent),
-      inset 0 0 20px rgba(255, 255, 255, 0.05);
-  }
-  .shoot-target.object :global(svg) { color: var(--ember-soft); }
-
-  .shape-icon {
-    position: relative;
-    width: var(--r);
-    height: var(--r);
-    border: 2px solid currentColor;
-    border-radius: 4px;
-    transform: rotate(12deg);
-  }
-  .shape-icon::before {
-    content: '';
-    position: absolute;
-    inset: 15%;
-    border: 2px solid currentColor;
-    border-radius: 2px;
-    transform: rotate(-24deg);
-  }
-
-  .shoot-thread {
-    position: absolute;
-    top: calc(env(safe-area-inset-top, 12px) + 54px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(58%, 360px);
-    z-index: 1;
-  }
-
-  .shoot-hud {
-    position: absolute;
-    bottom: env(safe-area-inset-bottom, 20px);
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    z-index: 10;
-    padding: 0 env(safe-area-inset-left, 16px) 0 env(safe-area-inset-right, 16px);
-  }
-
-  .shot-counter {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    border: 1px solid var(--edge);
-    border-radius: 999px;
-    backdrop-filter: blur(12px);
-    font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 55, 'WONK' 1;
-    font-size: clamp(18px, 3vmin, 28px);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .shot-counter span:first-child { color: var(--ember-soft); }
-
-  .hud-hint {
-    font-size: clamp(12px, 1.8vmin, 14px);
-    color: var(--ink-dim);
-    letter-spacing: 0.04em;
-  }
-
-  .shoot-round-end {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    background: color-mix(in srgb, var(--bg) 93%, transparent);
-    backdrop-filter: blur(20px);
-    z-index: 20;
-    padding: env(safe-area-inset-top, 20px) env(safe-area-inset-right, 20px) env(safe-area-inset-bottom, 20px) env(safe-area-inset-left, 20px);
-  }
-  .shoot-round-end p {
-    font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 60, 'WONK' 0.5;
-    font-size: clamp(22px, 4vmin, 36px);
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .shoot-exit {
-    position: absolute;
-    top: env(safe-area-inset-top, 12px);
-    right: env(safe-area-inset-right, 12px);
-    z-index: 30;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-    border: 1px solid var(--edge);
-    backdrop-filter: blur(12px);
-    color: var(--ink-dim);
-    transition: background 0.2s, color 0.2s, transform 0.1s;
-  }
-  .shoot-exit:active { transform: scale(0.95); }
-  .shoot-exit:hover {
-    background: color-mix(in srgb, var(--p2) 20%, transparent);
-    border-color: color-mix(in srgb, var(--p2) 42%, transparent);
-    color: var(--p2);
-  }
-  /* the ring is the app's own (app.css button:focus-visible) — this rule used to set
-     outline:none, which made the exit button the one control a keyboard could not see. */
-  .shoot-exit:focus-visible {
-    background: color-mix(in srgb, var(--p2) 16%, transparent);
-    border-color: color-mix(in srgb, var(--p2) 42%, transparent);
-    color: var(--ink);
-  }
-  .shoot-exit :global(svg) { width: 20px; height: 20px; }
 </style>

@@ -54,6 +54,7 @@ export type Event =
       heatCeiling?: NightState['heatCeiling'];
       adultConsent?: NightState['adultConsent'];
       safeword?: NightState['safeword'];
+      strikeOut?: NightState['strikeOut'];
       seeds?: NightState['seeds'];
       seen?: NightState['seen'];
       // Cascade carry: promoted-anchor love languages, read once at night
@@ -61,6 +62,8 @@ export type Event =
       boost?: string[];
     }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
+  // fix200 #63: saved cardId no longer resolves — deal a replacement into the same slot
+  | { type: 'RESUME_DEAL' }
   | { type: 'NEXT' }
   | { type: 'KEEP_PLAYING' }
   | { type: 'SKIP' }
@@ -123,10 +126,13 @@ export interface Tokens {
   b: number;
 }
 
-export type ReleaseState =
-  | { holder: Turn; state: 'held' }
-  | { holder: Turn; state: 'spent' }
-  | { holder: Turn; state: 'gifted' };
+export type ReleaseState = {
+  holder: Turn;
+  state: 'held' | 'spent' | 'gifted';
+  /** fix300 #38: changed hands at least once; a gifted release stays
+   *  spendable by its new holder until it is spent. */
+  gifted?: boolean;
+};
 
 // ---- Full application state ----
 
@@ -166,65 +172,4 @@ export function createInitialState(): State {
     persisted,
     stageMode: false,
   };
-}
-
-// ---- Type guards ----
-
-export function isPlayScreen(screen: Screen): screen is Extract<Screen, { type: 'play' }> {
-  return screen.type === 'play';
-}
-
-export function isSplashScreen(screen: Screen): screen is Extract<Screen, { type: 'splash' }> {
-  return screen.type === 'splash';
-}
-
-export function isPrivateScreen(screen: Screen): screen is Extract<Screen, { type: 'private' }> {
-  return screen.type === 'private';
-}
-
-export function isHandoffScreen(screen: Screen): screen is Extract<Screen, { type: 'handoff' }> {
-  return screen.type === 'handoff';
-}
-
-export function isCloserScreen(screen: Screen): screen is Extract<Screen, { type: 'closer' }> {
-  return screen.type === 'closer';
-}
-
-export function isShootScreen(screen: Screen): screen is Extract<Screen, { type: 'shoot' }> {
-  return screen.type === 'shoot';
-}
-
-// ---- Selector helpers (derived state) ----
-
-export function currentCard(state: State): Card | null {
-  if (state.screen.type === 'play') return state.screen.card;
-  if (state.screen.type === 'private') return state.screen.card;
-  return null;
-}
-
-export function isLanding(state: State): boolean {
-  return state.screen.type === 'play' && state.screen.landing;
-}
-
-export function isSoft(state: State): boolean {
-  return state.screen.type === 'play' && state.screen.soft;
-}
-
-export function canSoften(state: State): boolean {
-  const card = currentCard(state);
-  return !!(card?.soften);
-}
-
-export function canSkip(state: State): boolean {
-  return state.night.skips > 0;
-}
-
-export function canCommand(state: State): boolean {
-  const turn = state.night.turn;
-  return (state.night.tokens[turn] ?? 0) > 0;
-}
-
-export function canEnd(state: State): boolean {
-  // Can always end (warm landing or celebration)
-  return state.screen.type === 'play' || state.screen.type === 'private';
 }
