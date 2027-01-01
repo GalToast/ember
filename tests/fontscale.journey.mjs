@@ -60,7 +60,8 @@ check('start-reason exists within viewport', !!RB && RB.y >= 0 && RB.bottom <= 8
 check('teach line exists', !!TL);
 check('heat matrix exists', !!HT);
 const tileCount = await page.locator('[data-testid^="mode-"]').count();
-check('6 vibe tiles present', tileCount === 6, String(tileCount));
+// Vibe count is 7 (chill/mixup/heat/all/inferno/extreme/mindfuck) — pins updated 2027-01-01.
+check('7 vibe tiles present', tileCount === 7, String(tileCount));
 const hOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('no horizontal overflow at 390px', hOverflow <= 0, `overflow=${hOverflow}px`);
 
