@@ -106,10 +106,10 @@ const firstNightOn2020 = await page.locator('.shelf-row').nth(1).locator('.badge
 const hasFirstNight = firstNightOn2020?.trim() === 'first night';
 hasFirstNight ? console.log('ok   first night badge on 2020 row') : console.log(`FAIL first night badge (got: ${firstNightOn2020})`);
 
-// ---- assertion 9: migrated row shows 'no tower that night' ----
+// ---- assertion 9: migrated row shows 'no tower was built that night' ----
 const migratedCounts = await page.locator('.shelf-row').nth(1).locator('.counts').textContent();
-const hasNoTower = migratedCounts?.includes('no tower that night');
-hasNoTower ? console.log('ok   migrated row shows no tower that night') : console.log(`FAIL migrated counts (got: ${migratedCounts})`);
+const hasNoTower = migratedCounts?.includes('no tower was built that night');
+hasNoTower ? console.log('ok   migrated row shows no tower was built that night') : console.log(`FAIL migrated counts (got: ${migratedCounts})`);
 
 // ---- assertion 10: zero page errors + no overflow ----
 const hasZeroErrors = errors.length === 0;

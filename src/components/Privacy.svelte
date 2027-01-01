@@ -443,7 +443,18 @@
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p></section>
     <section class="sec"><h2 class="sec-h">What's stored</h2>
-    <p class="dim" data-testid="privacy-stored-words">Your names and settings (including sound/vibration and screenshot blocking), the night in progress and the ones you finished, your safeword and the tags you struck out, cards you wrote, wishes, kept notes and the record of finished nights, the things you said yes and no to, themes and counters counted from your games, what A Life carries between lives, your age confirmation, and — for two-phone rooms — the room codes and seat tokens that let this phone rejoin. It all stays in this app's private storage on this phone.</p>
+    <!-- ROUND-6 FIX (critique #3, r6-10 frame): the run-on sentence enumerating ~12 storage
+         categories became an unreadable wall exactly where scanning matters most. Chunked into
+         a 6-item scannable list; same testid, same facts, no new claims. -->
+    <ul class="stored-list install-guide dim" data-testid="privacy-stored-words">
+      <li><strong>Names and settings</strong> — including sound/vibration and screenshot blocking.</li>
+      <li><strong>Nights</strong> — the night in progress and the ones you finished.</li>
+      <li><strong>Boundaries</strong> — your safeword, the tags you struck out, and the things you said yes and no to.</li>
+      <li><strong>What you made</strong> — cards you wrote, wishes, kept notes, and the record of finished nights.</li>
+      <li><strong>Game counts</strong> — themes and counters counted from your games, and what A Life carries between lives.</li>
+      <li><strong>Age confirmation</strong> — and, for two-phone rooms, the room codes and seat tokens that let this phone rejoin.</li>
+    </ul>
+    <p class="dim">It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
 
     {#if themeRecord && themeLines(themeRecord).length}
@@ -602,5 +613,6 @@
   .install-hint { font-size: 13px; margin: 0; }
   .install-reason { font-size:12px; color:var(--ink-dim); }
   .install-guide { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; }
+  .stored-list strong { color: var(--ink); }
   .danger-btn { background: var(--p2); color: #fff; }
 </style>

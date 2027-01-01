@@ -193,7 +193,15 @@ export function poolRecipe(opts: {
   // Heat is said ONCE on setup (2026-12-30): the slider thumb directly under
   // this line carries the ceiling number, so the recipe no longer repeats
   // "heat up to N" — the count's derivation is decks here + thumb there.
-  const list = (ids: string[]) => ids.map(name).join(' or ');
+  // Serial list (round-6 critique #13): "without Slow Burn, After Dark, or Curious"
+  // — a bare 'or'-chain ("A or B or C") reads broken. One item: plain; two: 'A or B';
+  // three+: Oxford comma. Single-exclusion pin in heat-matrix.test.mjs unaffected.
+  const list = (ids: string[]) => {
+    const ns = ids.map(name);
+    if (ns.length <= 1) return ns.join('');
+    if (ns.length === 2) return `${ns[0]} or ${ns[1]}`;
+    return `${ns.slice(0, -1).join(', ')}, or ${ns[ns.length - 1]}`;
+  };
   // Nothing excluded/added and fully loaded: the recipe would only repeat
   // the vibe name already on the tab + Tonight line — say nothing instead.
   if (vibeName && vibeDecks && !excluded.length && !added.length && complete) {

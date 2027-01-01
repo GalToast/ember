@@ -55,7 +55,7 @@
     shelf.entries.some((o) => o.date < entry.date && o.date.slice(5) === entry.date.slice(5));
   const isFirstNight = (entry: ShelfEntry) => shelf.entries[0]?.date === entry.date;
   function shelfCountsLine(e: ShelfEntry): string {
-    if (!e.played) return 'no tower that night';
+    if (!e.played) return 'no tower was built that night';
     const parts = [`height ${e.heightReached}`];
     if (e.collapses) parts.push(`fell ${e.collapses}`);
     if (e.steady.a || e.steady.b) parts.push(`steady ${e.steady.a}·${e.steady.b}`);
@@ -146,7 +146,7 @@
     </div>
     <div class="stat glass" data-testid="record-last-card">
       <span class="n">{stats.lastCardReached}</span>
-      <span class="l">cards deep, furthest</span>
+      <span class="l">deepest night, cards</span>
     </div>
     <div class="stat glass" data-testid="record-entries">
       <span class="n">{bookStats.entries}</span>

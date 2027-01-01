@@ -223,13 +223,17 @@
     .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   }
 
-@media (max-height: 480px) and (min-width: 640px) {
+  @media (max-height: 480px) and (min-width: 640px) {
     /* Landscape grid cell, not the 480px phone column: size to the track so the last vibe tile
        cannot slide under the right-column Start button. */
     .picker { grid-area: strip; width: 100%; max-width: 100%; min-width: 0; }
     .deckline { font-size: 11px; }
     .modes > .mode { padding: 5px 4px; min-width: auto; min-height: 44px; }
     .modes > .mode .m-name { font-size: 11px; }
+    .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; }
+    .modes > .mode { flex: 0 0 calc((100% - 18px - 90px)/3); min-width: 0; }
+    .vibe-more { display: flex; flex: 0 0 90px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ember); flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 700 14px/1 system-ui,sans-serif; }
+    .vibe-more small { font: 700 9px/1 system-ui,sans-serif; }
   }
   /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
      max-height / max-width rules: 3 full tiles + a dedicated ember '› 4th' cue, no fade,

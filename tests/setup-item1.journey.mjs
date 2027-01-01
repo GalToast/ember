@@ -179,9 +179,13 @@ async function threadGeometry(page) {
   // Updated 2026-11-28: the extreme deck landed as its own vibe under the owner's ruling (board
   // 1794520594375), so the picker had five. Updated again 2026-12-05: the mindfuck deck landed as
   // its own vibe (board 1794520595752, Fred kick-8 item 1 / ruling 5678), so the picker has SIX.
+  // Updated 2027-01-01 (round-6 audit): Fred 2026-12-30 — "We don't even have an all cards deck"
+  // — landed 'All Cards' as a SEVENTH vibe in MODES (game.svelte.ts). The clean-base run of this
+  // suite failed the 6-count before any round-6 change (stash-verified); the recorded decision is
+  // now seven.
   // The exact count stays asserted on purpose — it is what catches a mode being added without
   // anyone deciding to. It fired correctly for mindfuck; this line is the decision being recorded.
-  check('there are exactly 6 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 6);
+  check('there are exactly 7 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 7);
   check('the edge control is on the first screen — nothing is demoted out of sight',
     await page.getByTestId('heat-matrix').isVisible());
   const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();

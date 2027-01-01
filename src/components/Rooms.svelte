@@ -684,7 +684,7 @@
       Nothing on the go. Open a room and read the four letters to them, or type theirs.
     </p>
     <p class="empty" role="status" aria-live="polite" data-testid="rooms-seat-recovery-note">
-      If a seat can’t be recovered (storage cleared, token expired), start a new room — the honest fallback. No false promise that a seat can always be reclaimed.
+      Lost a room? Storage cleared or the code expired — just start a new room. Nothing else breaks.
     </p>
   {/if}
 

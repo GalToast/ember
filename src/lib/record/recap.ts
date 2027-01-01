@@ -22,7 +22,7 @@ export function buildRecapLines(stats: CounterState, book: Book): RecapLines {
   const statLines: string[] = [];
   if (stats.nightsStarted > 0) statLines.push(`${stats.nightsStarted} nights started`);
   if (stats.returningSessions > 0) statLines.push(`${stats.returningSessions} times you came back`);
-  if (stats.lastCardReached > 0) statLines.push(`${stats.lastCardReached} cards deep, furthest`);
+  if (stats.lastCardReached > 0) statLines.push(`deepest night: ${stats.lastCardReached} cards`);
   if (book.length > 0) statLines.push(`${book.length} things kept`);
 
   // fix300 #45: the share PNG used to print the newest kept titles AND the
