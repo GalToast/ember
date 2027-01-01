@@ -356,11 +356,12 @@
        even when --ink is overridden here, which is what sank the first attempt. */
     margin: 30px 8px 10px;
     color: var(--ink);
-    --ink: #38220f; --ink-dim: #7a5a3e;
-    --edge: rgba(140, 90, 50, 0.38);
-    --ember: #8a3a22; --ember-soft: #a4552c;
-    background: linear-gradient(180deg, #f6ecdc, #ecdec6 62%, #e4d3b7);
-    box-shadow: inset 0 0 0 1px rgba(120, 80, 50, 0.28);
+    /* 2.9.25: the setup sheet goes dark/homogenous. The old "Direction C stationery"
+       printed a light cream sheet (#f6ecdc→#e4d3b7) with dark-brown ink — off-brand
+       (Fred: cream not 10/10). Dark sheet + inherited root light-ink keeps the
+       sheet-on-felt craft (inset rule, enter animation) without the cream. */
+    background: linear-gradient(180deg, #171019, #120c18 62%, #0a0609);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent);
     :global(.hero-bg) { display: none; }
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails

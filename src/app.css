@@ -40,9 +40,11 @@
      Derived from the existing palette so no new accent colour is invented (palette contract).
      Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
      light bone cardstock; a shared name would make shell fades turn white. */
-  --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
-  --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
-  --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
+  /* 2.9.24: shell tokens go pure-dark (drop the gold cream tint that read as cream);
+     the grain / foil / film-grain embellishments live in separate gradients and are kept. */
+  --shell-stock: var(--bg);
+  --stock-deep: var(--bg);
+  --stock-ink: var(--bg);
   --glass: rgba(255, 255, 255, 0.045); /* dark/homogenous glass; var(--shell-stock) tinted it cream/gold (regression) */
   --scrim: rgba(8, 6, 5, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.075); /* dark/homogenous glass-strong */
