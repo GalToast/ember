@@ -726,7 +726,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      Height matches the clearance #app already holds (app.css --safe-top, 34px: the S23
      WebView reports env(safe-area-inset-top)=0), so content below never collides and
      the strip above reads as hardware. Inert + hidden from AT. -->
-<div class="notch" aria-hidden="true"></div>
+<!-- 2.9.26: camera-notch reserved bar removed (Fred: notch room no longer needed). -->
 
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
