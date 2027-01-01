@@ -281,7 +281,11 @@ const timedCard = [{
   await page.getByTestId('next').click();
   await page.getByTestId('release').click();
   check('release copy is mutual', /Choose our last move/i.test(await page.getByTestId('release-pop').textContent() || ''));
-  await page.getByTestId('release').click();
+  // Modal trap (e6cc924, ported from pi-main f45fc6c~1): the pop is a real dialog and the
+  // background (incl. the release star) is inert while it is open, so the toggle-close is Escape now.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('release-pop').waitFor({ state: 'detached', timeout: 5000 });
+  check('release pop closes on Escape', (await page.getByTestId('release-pop').count()) === 0);
   await endNight(page);
   check('finale uses request language', /request token/i.test(await page.getByTestId('token-finale').textContent() || ''));
 
