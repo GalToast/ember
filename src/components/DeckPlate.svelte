@@ -225,8 +225,14 @@
   /* Etched bottom rule: closes the band between the pips and the lower sheet. */
   .plate-rule {
     width: 78%; height: 1px;
+    /* r13f: a clean vector stroke reads digital (jury x2) — a PRESSED rule is a groove:
+       dark recess core + lit lower lip where the light catches the displaced stock. */
     background: linear-gradient(90deg, transparent,
-      color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
+      color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 26%), transparent), transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 232, 188, 0.12);
+    height: 2px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0 50%, rgba(255,255,255,0.5) 100%);
+    mask-image: linear-gradient(180deg, #000 0 50%, rgba(255,255,255,0.5) 100%);
   }
 
   .deck-plate.compact .plate-panel { padding: 42px 10px 8px; gap: 16px; }
