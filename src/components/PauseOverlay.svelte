@@ -80,7 +80,7 @@
     </div>
     <div class="pause-actions">
       <button class="btn btn-primary" onclick={onresume} data-testid="pause-resume">Resume the night</button>
-      <button class="btn btn-ghost" onclick={onend} data-testid="pause-end">End the night</button>
+      <button class="btn btn-ghost pause-end-btn" onclick={onend} data-testid="pause-end">End the night</button>
     </div>
   </div>
 </div>
@@ -122,4 +122,10 @@
   .linklike { padding: 0 2px; color: var(--ember-soft); text-decoration: underline;
     text-underline-offset: 2px; min-height: 44px; }
   .outcomes { font-size: 13px; line-height: 1.5; }
+  /* N6b (round-7 Q1 verdict + round-10 fix): End-the-night is the one irreversible
+     row in the pause sheet — outline-danger, not a neutral ghost: 1px pink/red rim
+     + danger-tinted label, no fill (fill would shout against the quiet sheet). */
+  .pause-end-btn { border: 1px solid color-mix(in srgb, var(--pink, #ff5273) 55%, var(--edge));
+    color: color-mix(in srgb, var(--pink, #ff5273) 78%, var(--ink)); }
+  .pause-end-btn:active { transform: scale(0.98); }
 </style>

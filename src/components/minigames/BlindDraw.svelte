@@ -113,7 +113,13 @@
   // that would reopen warmth scouting with probe dashes; it just scores ~0).
   // The drawer's own shape is different: they can see it, so a too-small
   // shape does not lock and may be redrawn bigger (submitDraw rejects it).
-  const liftLocks = () => draft.length >= 2 && (round.phase === 'copy' || isValidStroke(draft));
+  // N-sweep product fix (round-10): a REPEATED shape must not lock either —
+  // liftLocks() only checked isValidStroke, so a repeat stroke locked the
+  // canvas, Done rendered disabled (repeat gate), and down() refused while
+  // locked: the round was unplayable with no path to a different shape
+  // (measured 2027-01-01, bd3 probe). A repeat now lifts unlocked so the
+  // player can draw a different shape; the repeat hint explains why.
+  const liftLocks = () => draft.length >= 2 && (round.phase === 'copy' || (isValidStroke(draft) && !isRepeatShape(round, draft)));
 
   const up = (ev?: PointerEvent) => {
     // A second finger lifting must not lock the first finger's stroke.
@@ -154,7 +160,19 @@
   };
 
   const doneDraw = () => {
-    round = submitDraw(round, draft);
+    const submitted = submitDraw(round, draft);
+    if (submitted === round) {
+      // N-sweep product fix (round-10, 2027-01-01): a REJECTED draw (repeat of a
+      // shape already shown this run — submitDraw returns the same object) used to
+      // keep `locked` true from the lift, and down() refuses while locked, so the
+      // canvas was permanently dead this round: no redraw, no different shape, no
+      // hint (locked masked the repeat message). The only escape was New shape —
+      // abandoning the whole run's progress. Reject must UNLOCK and KEEP the draft
+      // so the repeat hint renders and the player draws a different shape.
+      locked = false;
+      return;
+    }
+    round = submitted;
     draft = [];
     locked = false;
     penDown = false;

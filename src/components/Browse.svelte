@@ -2,6 +2,7 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
+  import { softenTimebox } from '../lib/card-timebox';
   import { onMount } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
@@ -53,7 +54,7 @@
   const card = $derived(cards[index] as Card | undefined);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
-  const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
+  const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: softenTimebox(card) } : card);
 
   function pickDeck(id: DeckId) {
     deck = id;

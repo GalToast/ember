@@ -316,6 +316,10 @@ for (const f of files) {
   if (r.status !== 0) {
     console.error(`JOURNEY FAILED: ${f}`);
     failed++;
+    // N-sweep (2027-01-01): JOURNEYS_KEEP_GOING=1 runs every suite and reports
+    // the full red set (a sweep needs the whole ledger, not the first red);
+    // default stays fail-fast.
+    if (process.env.JOURNEYS_KEEP_GOING === '1') continue;
     break;
   }
   console.log(`  ✓ ${f} ${wall.toFixed(1)}s`);

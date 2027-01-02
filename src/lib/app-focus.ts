@@ -54,6 +54,33 @@ function applyInert() {
   }
 }
 
+/**
+ * fix300 late siblings: the one-shot walk only sees what is mounted when the
+ * dialog action runs. Svelte mounts siblings in template order in the same
+ * flush, so a dialog created BEFORE a sibling (the safeword gate precedes the
+ * dock nav in the play screen) leaves the sibling live under an open modal
+ * forever — no later applyInert ever ran. Svelte can also clobber a node's
+ * inert attribute with its own `inert={…}` binding flush AFTER the trap set
+ * it (measured: t=3313 trap wins, t=3319 topbar/dock bindings set
+ * inert=false again). While any trap is live, observe childList + inert
+ * attribute changes and re-apply: newly added siblings get inert'd, exempt
+ * surfaces stay exempt, restore-then-rewalk keeps it idempotent. Self-made
+ * records always end with managed nodes inert, so the callback cannot loop.
+ * The observer is never disconnected; it no-ops when the stack is empty.
+ */
+let lateSiblingObserver: MutationObserver | null = null;
+function watchLateSiblings() {
+  if (lateSiblingObserver) return;
+  lateSiblingObserver = new MutationObserver((records) => {
+    if (!stack.length) return;
+    for (const r of records) {
+      const clobbered = r.type === 'attributes' && inerted.has(r.target as Element) && !(r.target as HTMLElement).inert;
+      if (r.type === 'childList' || clobbered) { applyInert(); return; }
+    }
+  });
+  lateSiblingObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert'] });
+}
+
 function onKeydown(e: KeyboardEvent) {
   const top = stack.at(-1);
   if (!top) return;
@@ -80,6 +107,7 @@ export function dialogFocus(node: HTMLElement, opts: Opts = { close: () => {} })
     document.addEventListener('focusin', onFocusin, true);
   }
   stack.push(trap);
+  watchLateSiblings();
   applyInert();
   focusFirst(trap);
   return {
