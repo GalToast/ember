@@ -279,3 +279,43 @@ device (the resumed night dealt staged-art AFTER DARK cards).
 Next for cardcraft: asset-side deck-art program (per-deck engraved plate family, real fibre scans,
 foil/emboss specular), not more CSS; shell next: close button as integrated corner tag/latch,
 pressed-groove meta divider.
+
+## r22 — deck-art program slice 1 + push/S23 reload (2027-01-02)
+
+Push + S23 reload: `9f55353..9ec2a7f` pushed to origin/master. Release APK rebuilt from the
+pushed HEAD (`/c/tmp/ember-apk-release-9ec2a7f.apk`, 34,271,850 B — same bytes as f570136,
+docs-only source diff) installed on S23 RFCW6046DDY (2.9.49, 0 FATAL/Uncaught, launched OK).
+Plate-card stage capture on S23 (Chrome fullscreen via `adb reverse` + seeded `curious-003`):
+`C:/tmp/s23-r22-plate-stage2.png` — brass latch close, 9 lit gauge ticks, italic TRUTH /
+HEAT 5 OF 10 labels, full prompt fits. (The Ember WebView's own setup controls were unreliable
+via adb this session — the `<details>` deck disclosure never opened on device — so the plate
+card was seeded through the same preview server in phone Chrome.)
+
+Deck-art slice 1 (asset-side; lab `docs/labs/deck-art-program-20270102.html`, rationale `.md`):
+- **Per-deck guilloche linework** baked into all 24 plate SVGs (`scripts/gen-plate-ornaments.py`,
+  deck-seeded ring + crown star, 6 `<path>` elements, 0 JS / 0 CSS bytes; lint:art 24/24 PASS,
+  h9 max 582 elements / 72 KB).
+- **Cotton-rag fibre** `src/textures/plate-rag.webp` (768 px seamless, 108 KB) on `.plate-panel`.
+- **Foil depth**: brighter specular + emboss on `.plate-name`; rim light/shade + motif emboss on
+  the medallion.
+- Budget repair: plate `<img>` lost 4 redundant attrs -> index JS 265,720 -> 265,685 / 265,700 B.
+
+| capture | card | cardcraft | tabletop-shell |
+|---|---|---|---|
+| r22-plate | curious-058 plate, heat 3 | 8.0 / 7.5 | 7.0 / 7.0 |
+| r22b-plate | curious-058 plate, heat 3 | 8.5 / 9.0 | 9.0 / 9.0 |
+
+**Gate 9.5 NOT MET.** `cardcraft` leaves the 7.5/7.5 pin for the first time (two-capture mean
+8.25 / 8.25). `tabletop-shell` is noisy on the same source (7.0/7.0 vs 9.0/9.0; r21 was 9.0/9.0).
+Remaining named gaps: close latch "detached / generic", heat ticks "digital gradient fills",
+HEAT badge "thin glowing border", type icon vector-clean, `.meta` divider opacity fade, stack
+shadows uniform, plate relief still "vector-rendered". Next: slice 2 baked relief (normal /
+specular or a canvas light pass) + stamped-tick asset + chrome pass. Index JS headroom is 15 B.
+
+Checks on the slice: `npm run build` PASS (public payload 3,782,092 / 4,900,000; index JS
+265,685 / 265,700; total JS 1,533,957 / 1,550,000; CSS 262,786 / 263,400); `check:svelte` 0
+errors; `lint:art --dir public/deck-faces --max-elements 600` 24/24 PASS; card battery 10/10
+PASS (r22 log `/c/tmp/r22-battery.log`; card-art-treatment ran on the APK-mode dist,
+`/c/tmp/r22-cardart.log`, PASS). Receipts: `C:/tmp/ember-scorecard-cal-r22{,-b}-plate.md`,
+captures `C:/tmp/r11-scorecard/r22{,-b}-plate.png`, device shots `C:/tmp/s23-r22-plate3.png`,
+`C:/tmp/s23-r22-plate-stage2.png`.

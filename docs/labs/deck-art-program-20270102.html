@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Deck-art program lab r22 — 2027-01-02</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin: 0; padding: 28px 32px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family: system-ui, sans-serif; font-size: 14px; max-width: 1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius: 12px; padding: 14px; margin: 0 0 20px; }
+  .panel h2 { font: 700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform: uppercase; margin: 0 0 10px; color:#ffd9a0; }
+  .panel img { display:block; max-width: 100%; border-radius: 8px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .row .panel { flex: 0 1 340px; }
+  table { border-collapse: collapse; margin: 8px 0 6px; font: 14px system-ui, sans-serif; }
+  th, td { border: 1px solid #3a2a22; padding: 6px 12px; text-align: left; }
+  th { background:#241620; color:#ffd9a0; }
+  .up { color:#8ff0b4; font-weight:700; } .same { color:#b9aca0; } .down { color:#ff9d86; }
+  ol, ul { font: 14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width: 1100px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding: 1px 5px; font: 12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .note { font: 13px/1.5 system-ui, sans-serif; color:#b9aca0; margin-top: 10px; max-width: 1100px; }
+</style></head><body>
+<h1>Deck-art program lab r22 — 2027-01-02</h1>
+<p class="sub">Slice 1 of the asset-side deck-art program for the art-less plate card: per-deck engine-turned guilloche linework baked into the 24 engraved plates, a seamless cotton-rag fibre texture on the plate panel, and a foil / medallion depth pass. Unmodified 360×780 @2x stage captures (same deck + prompt: curious ICE, heat 5 before vs heat 3 after).</p>
+
+<div class="panel">
+  <h2>Annotated A/B — changed regions (callouts match the list below)</h2>
+  <img src="deck-art-program-r22-ab.jpg" alt="Annotated before/after of the curious plate card; callouts 1-4 mark the guilloche ring, stock fibre, foil name and medallion depth.">
+</div>
+
+<div class="row">
+  <div class="panel"><h2>Before — r21 plate (curious, heat 5)</h2><img src="deck-art-r22-before.jpg" alt="r21 plate card capture"></div>
+  <div class="panel"><h2>After — r22 plate (curious, heat 3)</h2><img src="deck-art-r22-after.jpg" alt="r22 plate card capture"></div>
+</div>
+
+<div class="panel">
+  <h2>Changed-element list</h2>
+  <ol>
+    <li><b>NEW per-deck guilloche linework</b> — <code>scripts/gen-plate-ornaments.py</code> generates an interlaced engine-turned ring (deck-seeded lobe count, band count, twist, amplitude) plus a top-centre crown star, and bakes it into all 24 <code>public/deck-faces/plate-{deck}-h{2,6,9}.svg</code> between <code>&lt;!-- ornament:start --&gt;</code> / <code>&lt;!-- ornament:end --&gt;</code>. Combined into 6 <code>&lt;path&gt;</code> elements (Catmull-Rom → cubic Bézier, 32 anchors), stroke-only: it rides the plate's own invert+sepia foil filter, mask and heat opacity as part of the engraving, so it costs 0 JS and 0 CSS bytes. <code>lint:art --dir public/deck-faces --max-elements 600</code>: 24/24 PASS (largest plate h9 = 582 elements, 72 KB).</li>
+    <li><b>Cotton-rag fibre stock</b> — <code>scripts/gen-plate-rag.py</code> writes <code>src/textures/plate-rag.webp</code> (768×768 seamless, mean 126, σ 14, 108 KB: 560 dark strands + 260 pale slubs wrapped at 9 offsets, flecks, 3-scale mottle). <code>DeckPlate.svelte</code> <code>.plate-panel</code> background now stacks it at 520 px (soft-light) above the old 150 px <code>paper-fiber.webp</code>.</li>
+    <li><b>Deeper foil on the deck name</b> — <code>.deck-plate.dark .plate-name</code>: specular stop brightened to <code>#fff7de</code> at 28 % (was #fff1cc at 31 %), stop positions re-cut, upper emboss highlight lifted to <code>rgba(255,242,208,.44)</code>.</li>
+    <li><b>Medallion depth</b> — <code>.plate-seal</code>: upper-left rim light <code>inset 1px 1px 0</code> + lower-right shade <code>inset -2px -2px 5px</code>; <code>.plate-mark</code> (motif) emboss deepened + a faint heat-coloured glow.</li>
+    <li><b>Budget repair</b> — the plate <code>&lt;img&gt;</code> in <code>DeckPlate.svelte</code> dropped 4 redundant attributes (<code>aria-hidden</code> on <code>alt=""</code>, default <code>loading="eager"</code>): index JS 265,720 → 265,685 B (the pre-change tree was already 20 B over the 265,700 budget).</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Measured — calibrated scorecard (unmodified captures, both Gemini lanes)</h2>
+  <table>
+    <tr><th>capture</th><th>card</th><th>cardcraft</th><th>tabletop-shell</th></tr>
+    <tr><td>r21-plate (9f55353)</td><td>curious-059 plate, heat 5</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td></tr>
+    <tr><td>r22-plate</td><td>curious-058 plate, heat 3</td><td class="up">8.0 / 7.5</td><td class="down">7.0 / 7.0</td></tr>
+    <tr><td>r22b-plate</td><td>curious-058 plate, heat 3</td><td class="up">8.5 / 9.0</td><td>9.0 / 9.0</td></tr>
+  </table>
+  <p class="note"><b>Gate 9.5 NOT MET.</b> cardcraft leaves its r10–r21 7.5/7.5 pin for the first time (8.0/7.5 and 8.5/9.0; two-capture mean 8.25/8.25). tabletop-shell is noisy on the same source (7.0/7.0 vs 9.0/9.0; r21 was 9.0/9.0). Receipts: <code>C:/tmp/ember-scorecard-cal-r22{,-b}-plate.md</code>, captures <code>C:/tmp/r11-scorecard/r22{,-b}-plate.png</code>.</p>
+</div>
+
+<div class="panel">
+  <h2>What the jurors still name (next slices)</h2>
+  <ul>
+    <li><b>Guilloche reads as vector</b> when it is sharp: the medallion + ring need baked emboss/foil relief (normal/specular map or a real light pass), not flat strokes — <i>slice 2</i>.</li>
+    <li><b>Fibre "slightly digital and uniform"</b>: the next texture pass should be a real cotton-rag scan (or a higher-frequency multi-layer fibre with directional slubs), tiled larger — <i>slice 2</i>.</li>
+    <li><b>Heat ticks</b>: "flat repetitive fill / slightly digital gradient fills rather than stamped foil" — needs a stamped-foil tick asset (per-tick highlights), not box-shadow ticks.</li>
+    <li><b>Heat badge</b> (<code>HEAT 3 OF 10</code>): "thin glowing border line" → foil-stamped plate; <b>type icon</b> vector-clean; <b>.meta divider</b> is an opacity fade, not a pressed groove.</li>
+    <li><b>Close latch</b>: still "detached / generic" on both scopes → integrate it into the card corner (corner tag) rather than a floating plate.</li>
+    <li><b>Card stack shadows</b> "too uniform" → organic shadow variance between deal states.</li>
+  </ul>
+</div>
+
+<div class="panel">
+  <h2>Checks on the slice</h2>
+  <ul>
+    <li><code>npm run build</code> PASS — public payload 3,782,092 / 4,900,000 B; index JS 265,685 / 265,700 B; total JS 1,533,957 / 1,550,000 B; total CSS 262,786 / 263,400 B.</li>
+    <li><code>lint:art --dir public/deck-faces --max-elements 600</code> 24/24 PASS (max 582 elements, 72 KB).</li>
+    <li>Card battery: 10/10 PASS (log <code>C:/tmp/r22-battery.log</code>).</li>
+    <li>S23 device plate-stage capture (Chrome fullscreen, seeded curious-003): gauge ticks, italic TRUTH / HEAT 5 OF 10 labels and full prompt verified — <code>C:/tmp/s23-r22-plate-stage2.png</code>.</li>
+  </ul>
+</div>
+<p class="note">Companion rationale: <code>docs/labs/deck-art-program-20270102.md</code>. Scorecard: <code>docs/SCORECARD.md</code> § r22.</p>
+</body></html>
