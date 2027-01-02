@@ -112,13 +112,16 @@
        sink, gold hairline, contact shadow) instead of a uniform 1px vector border. */
     border-radius: 17px 20px 16px 19px / 19px 16px 20px 17px;
     backdrop-filter: none;
+    /* r16 card edge: a hard stock step + tight ambient shadow (was two soft digital
+       blurs), and a dark cut edge with a lit deck-tinted top lip instead of a uniform
+       bright 1px foil line (jurors: "clean digital vector line"). */
     box-shadow:
-      0 22px 44px -20px rgba(0, 0, 0, 0.80),
-      0 4px 14px -6px rgba(0, 0, 0, 0.55),
-      0 1px 0 rgba(10, 5, 6, 0.7),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 18%, rgba(212, 164, 90, 0.24)), /* r15 per-deck foil rim */
+      0 2px 0 rgba(6, 3, 4, 0.88),
+      0 3px 1px rgba(0, 0, 0, 0.45),
+      0 14px 22px -14px rgba(0, 0, 0, 0.72),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 8%, rgba(6, 3, 4, 0.82)),
+      inset 0 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 26%, rgba(255, 232, 188, 0.22)),
       inset 0 2px 3px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 232, 188, 0.20),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5);
   }
   /* Cotton-rag tooth on the sheet plate (moved out of the stage-only override so every play

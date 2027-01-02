@@ -213,3 +213,69 @@ Owner: "continue grinding to 10/10 ... creative ideas for 10/10 and 11/10".
   build:apk 0. APK /c/tmp/ember-apk-release-06a80d2.apk on S23; shot C:/tmp/s23-r14-b.png viewed:
   medallion fills the band edge-to-edge, Safe-word tab top-left, MINDFUCK caption top-right, sheet
   flush, topbar stable.
+## 2027-01-02 r15–r21 card finishing pass (r15 9f55353; r16–r21 1bb0961)
+
+Owner: "continue grinding to 10/10", "continue with best next steps please".
+
+Starting point r15 (9f55353): per-deck foil finish (frame border/outline + sheet rim lean to
+`--tint`); battery 10/10 PASS; scorecard r15-1 (curious plate card) cardcraft 7.5/7.5,
+tabletop-shell 8.5/9.0. Juror gaps: pips as glowing orange dots, flat medallion drop shadow,
+digital vignette, close as dark round button, clean vector panel border.
+
+Landed r16–r21 (1bb0961, built on 9f55353):
+- **r16** pips -> matte inlaid beads; medallion -> die-cut blind deboss (floating drop shadow
+  removed, cut edge + dark upper wall + lit lower lip); plate name -> foil gradient with
+  emboss drop-shadows; sheet -> hard stock-step shadow + dark cut edge + lit deck-tinted top lip.
+- **r17** pips -> stamped gauge ticks (debossed slots + ember-foil lit ticks; round beads read
+  as "LEDs / radio buttons"); stage close -> matte brass rivet; card `::after` rim + stage card
+  lip -> dark cut edge + lit top lip (uniform 1px gold ring removed).
+- **r18** ticks given relief shadows; rivet ring warmed (no black ring); deck plate panel's
+  1px/8px inset gold rectangle frame removed; `CURIOUS` foil gains a diagonal specular streak;
+  CardMeta type/lvl labels -> italic Fraunces small caps; gauge slots 4x13.
+- **r19** stage close -> 56x44 riveted brass latch plate (`::before`/`::after` rivets, engraved x);
+  taller gauge (4x13).
+- **r20** marquetry diamond gauge + panel fibre layer + uneven tabletop mottles / softer corner
+  falloff. Diamonds graded worse (8.0/7.0, "generic game iconography") -> reverted to ticks;
+  fibre + vignette kept.
+- **r21** final = r19 ticks + r20 fibre/vignette.
+
+### Measured (unmodified 360x780@2x live captures, both Gemini lanes)
+
+| capture | card | cardcraft | tabletop-shell |
+|---|---|---|---|
+| r15-1 (9f55353) | curious plate | 7.5 / 7.5 | 8.5 / 9.0 |
+| r16-1 | curious staged (art branch, stage mode) | 7.5 / 7.5 | 7.0 / 7.5 |
+| r16-plate | curious-093 plate | 7.5 / 7.5 | 7.5 / 7.5 |
+| r17-plate | curious-058 plate | 7.5 / 7.5 | 9.0 / 9.5 |
+| r18-plate | curious-094 plate | 7.5 / 7.5 | 7.0 / 9.0 |
+| r19-plate | curious-093 plate | 7.5 / 7.5 | 9.0 / 9.0 |
+| r20-plate | curious-094 plate | 7.5 / 7.5 | 8.0 / 7.0 |
+| r21-plate | curious-059 plate | 7.5 / 7.5 | 9.0 / 9.0 |
+
+**Gate 9.5 NOT met.** `cardcraft` is pinned at 7.5/7.5 on every capture (r10→r21) regardless of
+deck/card: jurors still name the stock/ornament texture as digital noise, the foil/engraving as
+flat, and the heat gauge/close as UI chrome. `tabletop-shell` holds 9.0/9.0 on the tick builds
+(same card as r16-plate 7.5/7.5 -> +1.5 on both lanes). Remaining shell gaps: close hardware
+("industrial / tacked-on"), gauge depth, thin hairline rules (`.meta` divider), soft inner panel
+shadow.
+
+Checks on 1bb0961: build:apk 0 (CSS 262,628 / 263,400; JS 1,841,151 / 1,862,000); check:svelte 0
+errors; check:types 0 new; card battery 10/10 PASS (r18 log 10/10 EXIT 0; r21 log rerun green).
+Receipts: C:/tmp/r16-battery.log, C:/tmp/r18-battery.log, C:/tmp/r21-battery.log,
+C:/tmp/ember-scorecard-cal-r{15-1,16-1,16-plate,17-plate,18-plate,19-plate,20-plate,21-plate}.md,
+captures C:/tmp/r11-scorecard/r{15-1,16-1,16-plate,17-plate,18-plate,19-plate,20-plate,21-plate}.png.
+
+Disk: 46 stale `ember-apk-release-*.apk` builds from this campaign removed from C:/tmp (1.4 GB);
+C: free went 3.5 -> 4.9 GiB, so the 6 MB dist builds in r16–r21 first used the documented
+`SKIP_DISK_GUARD=1` switch (guard floor 8 GiB). Other lanes then freed space: C: returned to
+44 GiB free and the guarded path verified — `npm run build:apk` OK (disk-guard OK 43.33 GiB),
+release APK `/c/tmp/ember-apk-release-f570136.apk` (34,271,850 B; signing-verify OK) installed
+on S23 RFCW6046DDY, launched 2.9.49: 0 FATAL/Uncaught, TILE_MEM_WARNINGS_8S=0, stage mode shows
+the brass latch plate (tap exits fullscreen) and the full prompt fits once the one-time hint
+fades. Device shots: C:/tmp/s23-r21-welcome.png, s23-r21-card.png, s23-r21-stage2.png.
+The plate gauge ticks are verified in the 360x780@2x browser captures (r21-plate), not on the
+device (the resumed night dealt staged-art AFTER DARK cards).
+
+Next for cardcraft: asset-side deck-art program (per-deck engraved plate family, real fibre scans,
+foil/emboss specular), not more CSS; shell next: close button as integrated corner tag/latch,
+pressed-groove meta divider.

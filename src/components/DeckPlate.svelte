@@ -104,17 +104,21 @@
     justify-content: flex-start;
     padding: clamp(30px, 7vmin, 48px) clamp(14px, 4vmin, 28px) clamp(8px, 2vmin, 16px);
     gap: clamp(12px, 3vmin, 22px);
-    /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
+    /* Deck material + heat-intensifying wash + cotton fibre. Pure (deck, level). */
     background:
+      url('../textures/paper-fiber.webp') 0 0 / 150px 150px,
       radial-gradient(84% 90% at 50% 8%,
         color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 16%), transparent), transparent 78%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 15%), transparent)),
       linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 11%, #261610), #170e0b);
+    background-blend-mode: soft-light, normal, normal, normal;
+    /* r18: the 1px + 8px inset gold rings read as a rectangular vector frame
+       (jurors across r10-r17). Panel edge is now a dark cut + lit top lip only. */
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 42%, #2e1608),
-      inset 0 0 0 7px rgba(255, 217, 160, 0.07),
-      inset 0 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 30%, transparent),
+      inset 0 0 0 1px rgba(8, 4, 3, 0.5),
+      inset 0 1px 0 rgba(255, 232, 188, 0.10),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.55),
       inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(8% + var(--heat) * 18%), transparent);
   }
   /* Signature seal: the deck motif as an engraved medallion, not a generic small icon. */
@@ -131,10 +135,11 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 22%), #3a2018),
       color-mix(in srgb, var(--tint, var(--ember)) 18%, #211410) 74%);
     box-shadow:
-      0 14px 30px -10px rgba(29, 15, 28, 0.55),
-      0 0 calc(10px + var(--heat) * 26px) color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--heat) * 42%), transparent),
-      inset 0 0 0 5px rgba(255, 233, 196, 0.16),
-      inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f);
+      0 1px 0 rgba(255, 220, 170, 0.14),
+      inset 0 0 0 5px rgba(255, 233, 196, 0.14),
+      inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f),
+      inset 0 3px 5px rgba(0, 0, 0, 0.62),
+      inset 0 -2px 4px color-mix(in srgb, var(--tint, var(--ember)) 34%, rgba(255, 217, 160, 0.14));
   }
   /* Struck tick ring between rim and dashed ring (grade 2026-12-31: the seal
      read as an empty circle, esp. Closer's small motif). 60 engraved ticks via
@@ -164,7 +169,7 @@
     width: 50%;
     height: 58%;
     color: #ffe9c4;
-    filter: drop-shadow(0 0 calc(2px + var(--heat) * 6px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(255, 232, 190, 0.26));
   }
   .plate-name {
     font-family: var(--font-display);
@@ -187,25 +192,34 @@
     width: 100%;
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
-  .plate-pips { display: flex; gap: clamp(7px, 1.8vmin, 11px); padding: 9px 6px;
-    /* r10 wax beads sit straight on the plate: no tracker strip / capsule container. */
+  .plate-pips { display: flex; align-items: center; gap: clamp(7px, 1.8vmin, 11px); padding: 9px 6px;
+    /* r17 stamped gauge: ten vertical foil ticks, no tracker strip / capsule container. */
     background: transparent;
     box-shadow: none; }
   .pip {
-    width: calc(10px + var(--heat) * 3px);
-    height: calc(10px + var(--heat) * 3px);
-    border-radius: 50%;
-    /* r10 brass eyelet (jurors: "flat UI pips"): unlit = a recessed foil hole — brass ring
-       with a dark bore, lit = an ember-filled eyelet with a foil rim (see .pip.on). */
-    /* r11 punched hole: a dark bore sunk in the stock with one warm lower lip — no brass ring. */
-    background: radial-gradient(circle at 50% 44%, #050303 0 44%, #170d09 62%, #3a271a 80%, #55402a 92%);
-    box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.92), inset 0 -1px 1px rgba(255, 220, 180, 0.14), 0 1px 0 rgba(255, 228, 186, 0.10);
+    width: calc(4px + var(--heat) * 0.6px);
+    height: calc(13px + var(--heat) * 2px);
+    border-radius: 1.5px;
+    /* r19 taller debossed slot: dark groove, inner top shadow, worn lower lip + bevel.
+       r20 marquetry diamonds graded worse ("generic game iconography"), so ticks stay. */
+    background: #070404;
+    box-shadow:
+      inset 0 1.5px 2px rgba(0, 0, 0, 0.96),
+      inset 0 -1px 0 rgba(255, 220, 180, 0.14),
+      0 1px 0 rgba(255, 222, 180, 0.26),
+      0 -1px 0 rgba(0, 0, 0, 0.6);
   }
   .pip.on {
-    /* Lit = ember-filled eyelet: foil rim, glowing core, ember halo. */
-    /* r11 lit = ember wax bead pressed into the hole (soft body, warm core, no hard foil ring). */
-    background: radial-gradient(circle at 42% 36%, #ee9f58 0%, #cf6a2c 42%, #9c401b 76%, #5e2410 100%);
-    box-shadow: inset 0 1px 1px rgba(255, 226, 186, 0.26), inset 0 -1px 2px rgba(0, 0, 0, 0.6), 0 0 5px rgba(255, 130, 60, 0.30), 0 1px 0 rgba(0, 0, 0, 0.55);
+    /* r18 embossed foil tick seated in the slot: lit top-left lip, dark bottom-right
+       wall, hard seat ring — physical relief, not a flat bar. */
+    background: #c96a33;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 218, 168, 0.58),
+      inset 1px 0 0 rgba(255, 218, 168, 0.26),
+      inset 0 -2px 1px rgba(40, 14, 4, 0.88),
+      inset -1px 0 1px rgba(40, 14, 4, 0.62),
+      0 0 0 1px rgba(12, 6, 3, 0.66),
+      0 1px 1px rgba(0, 0, 0, 0.55);
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
@@ -220,7 +234,7 @@
   .deck-plate.compact .plate-seal { width: 132px; height: 132px; }
   .deck-plate.compact .plate-name { font-size: 23px; letter-spacing: 0.24em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
-  .deck-plate.compact .pip { width: 10px; height: 10px; }
+  .deck-plate.compact .pip { width: 4px; height: 13px; }
 
 
   /* Living plate (2026-12-30): no-art cards get staged art's treatment —
@@ -269,7 +283,7 @@
   .deck-plate.band .plate-name { display: none; }
   .deck-plate.band .plate-foot { margin-top: 2px; gap: 6px; }
   .deck-plate.band .plate-pips { padding: 6px 12px; }
-  .deck-plate.band .pip { width: 8px; height: 8px; }
+  .deck-plate.band .pip { width: 3px; height: 9px; }
 
   /* Landscape: sheet moves to the right half, plate owns the full left height —
      the 54% portrait confinement would squash the composition there. */
@@ -279,5 +293,5 @@
     .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
   }
 
-.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.35) drop-shadow(0 1px 0 rgba(255,228,176,.34)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.45));mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4;text-shadow:0 2px 14px rgba(0,0,0,.6)}</style>
+.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.35) drop-shadow(0 1px 0 rgba(255,228,176,.34)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.45));mix-blend-mode:screen}.deck-plate.dark .plate-name{color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(104deg,#f8e2b0 0%,#dcae6a 18%,#fff1cc 31%,#b0722f 45%,#e7be80 60%,#9a6226 78%,#d8a65e 100%);-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.9)) drop-shadow(0 2px 1px rgba(0,0,0,.55)) drop-shadow(0 -1px 0 rgba(255,236,196,.34))}</style>
 
