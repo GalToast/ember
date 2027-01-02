@@ -63,7 +63,8 @@ const dlPath = await download.path();
 let exported = null;
 try { exported = JSON.parse(readFileSync(dlPath, 'utf8')); } catch { /* checked below */ }
 check('export is valid JSON with local data', !!exported && exported.app === 'ember' && !!exported.localStorage);
-check('export includes ember.night + sentinel', /recovery-test/.test(exported?.localStorage?.['ember.night'] || '') && exported?.localStorage?.['ember.recovery.sentinel'] === 'keep-me');
+check('export includes ember.night (importable)', /recovery-test/.test(exported?.localStorage?.['ember.night'] || ''));
+check('export excludes non-importable keys (#44 export = import allowlist)', !!exported && !('ember.recovery.sentinel' in (exported.localStorage || {})));
 check('export status is announced', /saved ember-recovery-data\.json/i.test((await page.getByTestId('recovery-status').textContent().catch(() => '')) || ''));
 
 // Reload: page reloads and the app mounts clean (recovery is in-memory only).
