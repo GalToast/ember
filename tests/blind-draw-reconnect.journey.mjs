@@ -82,10 +82,14 @@ check('phone B opens the same room', (await B.page.getByTestId('blind-draw-room'
 // ---- A plays a move while B is effectively away: draw a shape and commit it ─────────────────
 const draw = async (page, fx, fy) => {
   const box = await page.getByTestId('blind-draw-room-canvas').boundingBox();
+  // Wave amplitude scales with the canvas: the straight diagonal this helper used
+  // to draw fails the bend guard (MIN_STROKE_DEVIATION 0.045) added in fix300 #24,
+  // so "That is my shape" stays disabled.
+  const amp = box.height * 0.12;
   await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(box.x + box.width * (fx + i * 0.05), box.y + box.height * (fy + i * 0.02));
+    await page.mouse.move(box.x + box.width * (fx + i * 0.05), box.y + box.height * fy + Math.sin(i / 2) * amp);
   }
   await page.mouse.up();
   await page.waitForTimeout(150); // KEPT ON PURPOSE: pointer-gesture settle (stroke registration is not observable)
