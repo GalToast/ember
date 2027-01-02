@@ -28,8 +28,8 @@ const check = (name, ok, detail) => {
 
 const builtPct = async () =>
   page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
+    const m = (el.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+    return m ? Number(m[1]) * 100 : 0;
   });
 const turnText = async () => ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
 const btnText = async (re) => {
@@ -82,7 +82,7 @@ await page.mouse.down();
 await page.locator('.tower-pull .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
 await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is the interaction the app requires
 check('hold engages struggling state', await page.locator('.tower-pull .tower-wrap').evaluate((el) => el.classList.contains('struggling')));
-const trembleNow = await page.locator('.tower-pull [role="meter"]').getAttribute('aria-valuenow');
+const trembleNow = await page.getByRole('meter', { name: 'Tremble' }).getAttribute('aria-valuenow');
 check('tremble meter rises while holding', Number(trembleNow) > 0, trembleNow);
 await page.screenshot({ path: 'C:/tmp/tower-journey.png', fullPage: true });
 await page.mouse.up();

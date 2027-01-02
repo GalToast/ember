@@ -87,8 +87,8 @@ await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is part of
 await page.mouse.up();
 await page.waitForFunction(() => {
   const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  const built = m ? Number(m[1]) : 0;
+  const m = (el?.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+  const built = m ? Number(m[1]) * 100 : 0;
   const pile = document.querySelector('.tower-pull .fall-pile');
   const fellVisible = !!pile && pile.offsetParent !== null;
   const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
@@ -96,8 +96,8 @@ await page.waitForFunction(() => {
 }, null, { timeout: 10000 }).catch(() => {});
 const after = ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
 const builtAfter = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-  const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  return m ? Number(m[1]) : 0;
+  const m = (el.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+  return m ? Number(m[1]) * 100 : 0;
 });
 const fellVisible = await page.locator('.tower-pull .fall-pile').isVisible().catch(() => false);
 const resolved = builtAfter > 0 || fellVisible || after.includes('fell');
@@ -128,12 +128,12 @@ if (await admit.isVisible().catch(() => false)) {
   await page.mouse.up();
 await page.waitForFunction(() => {
   const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+  const m = (el?.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
   return (m ? Number(m[1]) : 0) === 0;
 }, null, { timeout: 8000 }).catch(() => {});
   const builtAfterShort = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
+    const m = (el.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+    return m ? Number(m[1]) * 100 : 0;
   });
   check('short drag aborts (no placement consumed)', builtAfterShort === 0, builtAfterShort);
   // long drag: 90% out -> commit (placement or collapse)
@@ -147,16 +147,16 @@ await page.waitForFunction(() => {
   await page.mouse.up();
 await page.waitForFunction(() => {
   const el = document.querySelector('.tower-pull .bar-fill');
-  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-  const built = m ? Number(m[1]) : 0;
+  const m = (el?.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+  const built = m ? Number(m[1]) * 100 : 0;
   const pile = document.querySelector('.tower-pull .fall-pile');
   const fellVisible = !!pile && pile.offsetParent !== null;
   const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
   return built > 0 || fellVisible || fell;
 }, null, { timeout: 10000 }).catch(() => {});
   const builtAfterLong = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
+    const m = (el.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+    return m ? Number(m[1]) * 100 : 0;
   });
   const fell = ((await page.locator('.tower-pull .turn-line').textContent()) || '').includes('fell');
   check('long drag commits (placement or collapse)', builtAfterLong > 0 || fell, { builtAfterLong, fell });
