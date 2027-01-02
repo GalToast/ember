@@ -430,3 +430,24 @@ annotated crop pairs).
 Checks: `npm run build` PASS (payload 3,794,860 / 4,900,000; index JS 265,617 / 265,700; total
 JS 1,533,790 / 1,550,000; CSS 259,969 / 263,400); `check:svelte` 0 errors. Receipts
 `C:/tmp/ember-scorecard-cal-r26-{games,setup}.md`.
+
+### r26 follow-ups (2027-01-02)
+
+- **Card battery on master `b392f0b`**: `/c/tmp/r26-battery.log` — 9 PASS (`card-fit`,
+  `card-resize-fit`, `fontscale13`, `fontscale13-small`, `consent-release`, `setup-item1`,
+  `heatmatrix`, `a11y`, `dialog-focus`, all exit 0) + `card-art-treatment` exit 3 (SKIP on PWA dist:
+  no staged art), then PASS on the APK-mode dist built for the new APK
+  (`BASE=http://127.0.0.1:4403`, `/c/tmp/r26-cardart.log`: CARD-ART TREATMENT JOURNEY PASS).
+  Full battery 10/10.
+- **Dead CSS / budget**: r26 removed glow/gradient/animation rules net -2,595 B CSS (262,564 ->
+  259,969 B; headroom 3,431 B of 263,400). Scan: no `@keyframes` left without a reference in
+  `src/`; the 7 `--deck-*` root vars are read through templated `var(--deck-{id})` (not dead);
+  `--motion-flash` / `--stock-deep` in `app.css` have no reader (kept, ~30 B).
+- **S23 on wireless adb**, unlocked with PIN 8002: installed `/c/tmp/ember-apk-release-146ee43.apk`
+  (Success); on-device **deck-chooser test PASS** - tapping "Choose decks yourself" on the setup
+  form opens the disclosure (diamond flips; legend, `All decks` chip, 1-10 heat scale and Spark /
+  Closer / Slow Burn ... rows render; captures `/c/tmp/s23-n.png`, `/c/tmp/s23-o.png`, lab copies in
+  `docs/labs/matte-reskin-r26-s23-chooser-{open,rows}.jpg`). Release APK rebuilt at master HEAD
+  `b392f0b`: `/c/tmp/ember-apk-release-b392f0b.apk` (34,529,474 B, sha256 `ae161141...`,
+  signing-verify OK); installed on the S23, launches to the welcome-back screen, `FATAL|Uncaught`
+  logcat count 0, games hub renders the matte tiles on device (`/c/tmp/s23-q.png`).

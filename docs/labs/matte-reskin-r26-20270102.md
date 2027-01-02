@@ -45,3 +45,27 @@ removed glow/gradient/animation CSS paid for the matte rules: **total CSS 262,56
 
 Checks: `npm run build` PASS (payload 3,794,860 / 4,900,000; index JS 265,617 / 265,700; total
 JS 1,533,790 / 1,550,000; CSS 259,969 / 263,400); `check:svelte` 0 errors.
+
+## S23 on-device checks (same day)
+
+- S23 back on wireless adb, unlocked with the owner PIN. `ember-apk-release-146ee43.apk` installed:
+  on-device **deck-chooser test PASS** — tapping "Choose decks yourself" on the setup form opens the
+  disclosure (diamond flips; legend, `All decks` chip, 1–10 heat scale and Spark / Closer / Slow Burn
+  … rows render). Frames: `matte-reskin-r26-s23-chooser-open.jpg`, `-rows.jpg`.
+- Release APK rebuilt at master HEAD `b392f0b`: `/c/tmp/ember-apk-release-b392f0b.apk`
+  (34,529,474 B, sha256 `ae161141…`, signing-verify OK). Installed on the S23: launches to the
+  welcome-back screen, `FATAL|Uncaught` logcat count 0, games hub shows the matte tiles on device.
+
+## Card battery (master `b392f0b`)
+
+9 PASS — `card-fit`, `card-resize-fit`, `fontscale13`, `fontscale13-small`, `consent-release`,
+`setup-item1`, `heatmatrix`, `a11y`, `dialog-focus` (exit 0, `/c/tmp/r26-battery.log`).
+`card-art-treatment` exits 3 (SKIP) on the PWA dist, then **PASS** on the APK-mode dist built for the
+new APK (`BASE=http://127.0.0.1:4403`, `/c/tmp/r26-cardart.log`) → 10/10.
+
+## Dead CSS / budget
+
+r26 removed glow/gradient/animation rules net **−2,595 B CSS** (262,564 → 259,969 B; headroom
+3,431 B of 263,400). Scan: no unreferenced `@keyframes` left in `src/`; the 7 `--deck-*` root vars
+are read via templated `var(--deck-{id})` (not dead); `--motion-flash` and `--stock-deep` in
+`app.css` have no reader (kept, ~30 B).
