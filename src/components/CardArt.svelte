@@ -406,8 +406,9 @@
      label above the art frame as an intentional gold caption instead. */
   /* Deck identity: the shared deck motif engraved beside the eyebrow, deck-tinted and
      heat-reactive — a signature mark rather than a generic three-dot caption. */
+  /* r14 stage: the deck caption is a stamped overlay on the frame's top-right corner (like the
+     safeword tab top-left), NOT a flex row above the art — the frame now fills the whole band. */
   .art-eyebrow {
-    order: -1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -424,8 +425,7 @@
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
     text-transform: uppercase;
     padding: 6px 17px;
-    margin-top: 10px;
-    align-self: center;
+    margin: 0;
     border: 0;
     border-radius: 4px 6px 4px 5px;
     /* r10 debossed deck plate: fibre-blended stock, rim + groove as inset shadows (no 1px
@@ -436,15 +436,19 @@
     background: none;
     box-shadow: none;
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.82), 0 -1px 0 rgba(255, 232, 188, 0.14);
-    position: relative;
-    z-index: 2;
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
   }
   /* Heat 7+ cards carry the safeword pill at the card's top-left (Card.svelte .safeword).
      Right-align the deck eyebrow on those cards so the pill cannot cover the deck name
      (S23 2.9.40: starter pill hid the "M" of MINDFUCK). */
   :global(.card:has(.safeword)) .art-eyebrow {
-    align-self: flex-end;
-    margin-right: 12px;
+    left: auto;
+    right: 10px;
+    transform: none;
   }
   /* 2.9.45 (S23 2.9.44 audit): on phones the safeword pill and the right-aligned eyebrow
      cartouche collided — 38.6px overlap at 360x780 @1.0, worse at font scale 1.3 where the
