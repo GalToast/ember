@@ -198,3 +198,18 @@ card-fit, fontscale13 ALL PASS, fontscale13-small, a11y PASS, build:apk 0.
 APK /c/tmp/ember-apk-release-0f37bd4.apk installed on S23 (RFCW6046DDY); shot C:/tmp/s23-r13-b.png
 viewed: whole MINDFUCK plate medallion above the sheet, sheet flush, topbar stable, 0 tile-memory
 warnings, matte Resume/Next visible.
+
+
+## 2027-01-02 r14 corner-stamp captions — frame fills the art band (commit 06a80d2)
+
+Owner: "continue grinding to 10/10 ... creative ideas for 10/10 and 11/10".
+
+- `.art-eyebrow` (deck caption) was a flex row above the art frame (order -1), taking ~24px of the
+  41% art band. It is now an absolute stamped caption on the frame's top-right corner, mirroring
+  the safeword tab top-left; `.art-flip` expands to the whole band so the frame grows ~24px taller
+  on every play card. Pins kept: eyebrow clears sheet meta, safeword pill clears eyebrow >= 4px,
+  art strip >= 40px, real aspect, frame no overlay, fontscale13 strict.
+- PASS: card-art-treatment, card-composition, card-fit, fontscale13, fontscale13-small, a11y;
+  build:apk 0. APK /c/tmp/ember-apk-release-06a80d2.apk on S23; shot C:/tmp/s23-r14-b.png viewed:
+  medallion fills the band edge-to-edge, Safe-word tab top-left, MINDFUCK caption top-right, sheet
+  flush, topbar stable.
