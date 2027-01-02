@@ -12,6 +12,7 @@
   import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
   import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, customNeedsConsent, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { prefetchGuardsAllow } from './lib/pwa/prefetch.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -182,12 +183,22 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   $effect(() => { if (screen === 'play') void loadLazy('pause'); });
   // Flicker fix: preload secondary-screen chunks on idle so a first visit
   // never swaps the current screen for "Warming up…" then pops the real one.
+  // Same guard as the deck prefetch: data-saver/slow/near-quota connections get
+  // NO speculative warming at all — the games chunk statically pulls deck JSON,
+  // so an unguarded preload broke the saveData contract (offline-prefetch
+  // journey) and landed deck chunks in Cache Storage before intent.
   $effect(() => {
-    const keys = ['browse', 'games', 'custom', 'privacy', 'record', 'seed', 'celebrate', 'private', 'shoot', 'wheel', 'closer'] as const;
-    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
-    const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
-      : window.setTimeout(() => keys.forEach((k) => void loadLazy(k)), 1200);
-    return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+    let cancelled = false;
+    let cancel: (() => void) | null = null;
+    void (async () => {
+      if (!(await prefetchGuardsAllow()) || cancelled) return;
+      const keys = ['browse', 'games', 'custom', 'privacy', 'record', 'seed', 'celebrate', 'private', 'shoot', 'wheel', 'closer'] as const;
+      const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
+      const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
+        : window.setTimeout(() => keys.forEach((k) => void loadLazy(k)), 1200);
+      cancel = () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+    })();
+    return () => { cancelled = true; cancel?.(); };
   });
   $effect(() => { if (paused) void loadLazy('pause'); });
   // ---- games layer (2026-11-20) ----
