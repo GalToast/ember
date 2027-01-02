@@ -304,3 +304,16 @@ funeral, a grandchild) remains the single highest-value writing task for this mo
 - Hub → game → back to **hub**; night → game → back to **night**.
 - Hidden information is enforceable in the DOM: the journey asserts the other player's objective is
   *absent* (count 0), not merely hidden.
+
+### The Read — r27 flagship (2027-01-03)
+
+`the-read` is a 2-heat game-show duel for two on one phone: one partner answers 4 questions
+about themselves in private behind a pass-the-phone veil; the other bets one of four chips
+(×1–×4, once each per heat) and reads the answer — right pays 10 × chip, wrong pays 0. Seats
+swap for heat 2, then the Final Read (both answer one "us" question privately; match = +50
+each). The higher total wins (tie = dead heat) and picks one of 3 prizes. Rematch draws fresh
+questions: 20 self + 6 us in the bank, no repeats until the bank is spent. Record
+`ember:the-read:record:v1`. Reducer `src/lib/minigames/the-read.ts`, bank
+`the-read-bank.ts`, UI `src/components/minigames/TheRead.svelte`. Tests:
+`tests/the-read.test.mjs` (70) + `tests/the-read.journey.mjs` (128). Blueprint:
+`docs/labs/games-redesign-r27-20270103.{md,html}`.

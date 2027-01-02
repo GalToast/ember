@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Game design from the ground up + The Read — r27 (2027-01-03)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:14px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  .up { color:#8ff0b4; font-weight:700; }
+  ol, ul { font:14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width:1100px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .note { font:13px/1.5 system-ui, sans-serif; color:#b9aca0; margin-top:10px; max-width:1100px; }
+  .cols { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  .cols .panel { flex:0 1 340px; }
+  .rule { font:13px/1.5 system-ui, sans-serif; color:#ddd3c6; margin:0 0 6px; }
+</style></head><body>
+<h1>Game design from the ground up + The Read — r27</h1>
+<p class="sub">The owner asked to revisit game design from the bones: real, fleshed-out, phone-interactive partner games centred on the app's theme — not card-deck reskins, not 5-minute toys. This slice ships the blueprint (audit, design bar, portfolio) and <b>The Read</b>: a 2-heat game-show duel for two on one phone (4 private answers each, chips ×1–×4, the Final Read, a prize, a rematch that never repeats a question).</p>
+
+<div class="panel">
+  <h2>The Read — screen flow (360×780 @2x captures, matte-deboss)</h2>
+  <img src="games-redesign-r27-flow.jpg" alt="Six screens: intro, pass-the-phone veil, the read with chip and pick, reveal, final score, prize">
+</div>
+
+<div class="panel">
+  <h2>Annotated screens — callouts 1–10 match the changed-element list</h2>
+  <img src="games-redesign-r27-annotated.jpg" alt="Annotated reader screen and result screen with numbered callout boxes">
+</div>
+
+<div class="panel">
+  <h2>Hub — before / after (The Read is the 10th game, second in roster, gold accent + new motif)</h2>
+  <img src="games-redesign-r27-hub-ab.jpg" alt="Games hub before and after adding The Read tile">
+</div>
+
+<div class="panel">
+  <h2>Changed-element list (new screens + hub)</h2>
+  <ol>
+    <li><b>Live seat</b> — the partner acting now is lit; both totals always visible.</li>
+    <li><b>Question plate</b> — question in the display serif, count in the kick line.</li>
+    <li><b>Chip rail ×1–×4</b> — one bet each per heat; played chips dim and lock; selected chip is a gold token.</li>
+    <li><b>Answer options A–D</b> — letter tag; picked option is an inset well with an ember rim.</li>
+    <li><b>Lock CTA</b> — shared <code>.mg-primary</code>; disabled until a chip AND an option are chosen.</li>
+    <li><b>Winner line</b> — names the winner or calls a dead heat.</li>
+    <li><b>Big score</b> — winner panel lit, both totals tabular.</li>
+    <li><b>Tally</b> — both heats' right-count and points plus the Final Read outcome.</li>
+    <li><b>Prize pick</b> — three vouchers; the winner chooses one (a tie picks together).</li>
+    <li><b>Done</b> — exits to the hub; rematch lives on the prize screen and deals fresh questions.</li>
+  </ol>
+  <p class="rule">Also new: pass-the-phone veil screens (subject/reader + Final Read A/B) that never mount the question behind them; aria-live announcement per phase; focus moves to the new phase's control; one-time coach line; record line on the intro (<code>played / best / bestRead</code>); hub tile with the <code>the-read</code> motif and gold band; GAME_IDS/registry/content entry.</p>
+</div>
+
+<div class="panel">
+  <h2>The rules in one box</h2>
+  <p class="rule"><b>Heat 1.</b> Player one answers 4 questions about themselves in private (veil). Player two reads them: for each question pick a chip (×1–×4, each once per heat) and an answer — right pays 10 × chip, wrong pays 0. <b>Heat 2.</b> Swap seats. <b>The Final Read.</b> Both answer the same "us" question in private; same answer = +50 each. <b>Score.</b> Higher total takes the night (tie = dead heat) and picks one of three prizes. <b>Rematch.</b> Fresh 8 + 1 from a 20-self / 6-us bank; no repeats until the bank is spent.</p>
+</div>
+
+<div class="panel">
+  <h2>Blueprint — the design bar</h2>
+  <ol>
+    <li>A real decision every turn, with state that carries (chips, budgets, information).</li>
+    <li>Roles or hidden information between the partners, enforced in the DOM (veil).</li>
+    <li>Stakes and a score: points can be won or lost; a winner or shared outcome; a prize.</li>
+    <li>A ~10-minute shape with acts and a climax, not a 60-second loop.</li>
+    <li>Rematch content depth: bigger than one session, no repeats until the bank is spent.</li>
+    <li>Played interactively on the phone — every action is a tap; no props, no reading lists aloud.</li>
+    <li>Not a card-deck reskin — no deal, hand, discard or prompt cards.</li>
+    <li>Accessible: 44px controls, live region, focus with phase, words + numbers for every state.</li>
+  </ol>
+  <h2 style="margin-top:12px">Portfolio</h2>
+  <table>
+    <tr><th>flagship</th><th>status</th><th>shape</th></tr>
+    <tr><td><b>The Read</b></td><td class="up">BUILT (r27)</td><td>closeness · 12 min · knowledge duel with chips + Final Read + prize</td></tr>
+    <tr><td><b>Tether</b></td><td>NEXT</td><td>teamwork · ~8 min · asymmetric co-op maze (Eyes see, Hands drag), 5 rooms, 3 lanterns, roles swap</td></tr>
+    <tr><td><b>The Long Way Home</b></td><td>NEXT</td><td>closeness · ~12 min · choice-driven night drive with private pockets and four endings</td></tr>
+    <tr><td><b>The Tell</b></td><td>CONCEPT</td><td>closeness · bluff/deduction with a secret tell and wagers — mechanics not locked</td></tr>
+  </table>
+  <p class="note">Old roster: keep the quick toys as quick openers (stack, hot-cold, cascade, blind-draw, signal, trade, compliment-rally); proposed next hub pass splits the rack into Table games / Quick games and demotes the arcade tiles below. A Life stays first in roster order.</p>
+</div>
+
+<div class="panel">
+  <h2>Calibrated scorecard (both Gemini lanes)</h2>
+  <table>
+    <tr><th>capture</th><th>cardcraft (info)</th><th>tabletop-shell</th><th>gate ≥9.5</th></tr>
+    <tr><td>r27-read-play — reader screen</td><td>4.0 / 4.0</td><td>7.0 / 9.0</td><td>not met</td></tr>
+    <tr><td>r27-read-result — final score</td><td>7.5 / 7.5</td><td>8.0 / 8.5</td><td>not met</td></tr>
+  </table>
+  <p class="note">The result screen (8.0 / 8.5) already sits above the r26 whole-app shell grades (7.0 / 6.5–7.0 / 7.0). Still named by the jurors: header kick + Back button are plain sans chrome; score and prize containers are flat dark rounded rectangles; Done is a plain ghost; selected chip and primary CTA read slightly gradient/glow. Receipts: <code>C:/tmp/ember-scorecard-cal-r27-read-{play,result}.md</code>.</p>
+</div>
+
+<p class="note">Checks: <code>tests/the-read.test.mjs</code> 70 ok / 0 fail · <code>tests/the-read.journey.mjs</code> 128 ok / 0 fail · closer / minigame-coach / registry-completeness / count-registry / journey-orphan-guard / journey-head-run-safe / hub-grammar PASS · <code>npm run build</code> PASS (index JS 265,945 / 268,000 · total JS 1,559,047 / 1,575,000 · CSS 268,751 / 271,000 · payload 3,794,860 / 4,900,000) · <code>check:svelte</code> 0 errors · <code>lint-games</code> PASS.</p>
+</body></html>

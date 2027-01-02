@@ -451,3 +451,52 @@ JS 1,533,790 / 1,550,000; CSS 259,969 / 263,400); `check:svelte` 0 errors. Recei
   `b392f0b`: `/c/tmp/ember-apk-release-b392f0b.apk` (34,529,474 B, sha256 `ae161141...`,
   signing-verify OK); installed on the S23, launches to the welcome-back screen, `FATAL|Uncaught`
   logcat count 0, games hub renders the matte tiles on device (`/c/tmp/s23-q.png`).
+
+## r27 — game design from the ground up + The Read flagship (2027-01-03)
+
+Owner verdict: the games were undercooked — revisit game design from the ground up for real,
+fleshed-out, phone-interactive partner games, not card-deck reskins. Blueprint lab:
+`docs/labs/games-redesign-r27-20270103.{md,html}` — audit of the 13-tile roster, 8-point
+design bar, portfolio (The Read BUILT; Tether and The Long Way Home NEXT; The Tell concept),
+hub shelf-split proposal, old-roster reshape note.
+
+**Built — The Read** (`the-read`, closeness, 12 min, one phone): game-show duel for two.
+Heat 1: A answers 4 self questions behind a pass-the-phone veil; B reads them — four chips
+×1–×4 once each per heat, right = 10 × chip, wrong = 0. Heat 2 swaps seats. The Final Read:
+both answer one "us" question privately, match = +50 each. Winner (or dead heat) picks one
+of 3 prizes; rematch draws 8 self + 1 us with no repeats until the 20-self / 6-us bank is
+spent. Record `ember:the-read:record:v1` `{played,best,bestRead}`. No card-deck content.
+
+- Files: `src/lib/minigames/the-read-bank.ts` (20 + 6 questions, 3 prizes),
+  `the-read.ts` (pure reducer), `src/components/minigames/TheRead.svelte` (matte-deboss),
+  registry + `GAME_IDS` + `content/games.json` + coach line + `GAME_TONE` + `GameArt` motif
+  `the-read`. Budgets raised (rationale in the commit): index 265,700 → 268,000 (measured
+  265,945); total JS 1,550,000 → 1,575,000 (measured 1,559,047); CSS 263,400 → 271,000
+  (measured 268,751); APK total JS 1,862,000 → 1,890,000. The +25k JS / +8.8k CSS is the new
+  lazy Closer-chunk game and its scoped styles.
+- Tests: `tests/the-read.test.mjs` 70 assertions PASS; `tests/the-read.journey.mjs` 128
+  checks PASS (`THE-READ JOURNEY PASS`). Pinned tests updated: closer (11 entries / 9
+  minigames), minigame-coach (9), registry-completeness (9), hub-grammar (10 tiles, 14
+  intros, 14 art motifs), minigame-audit (+ the-read). `docs/counts-registry.json`
+  tests.journey 75 → 78, tests.unit 156 → 157 (values from `node scripts/count-registry.mjs`;
+  the `--write` path refuses in this worktree on pre-existing art-local drift
+  `artStaged.webp=1415` vs `stagedCards=1689`).
+
+| capture | cardcraft (info) | tabletop-shell | gate >=9.5 |
+|---|---|---|---|
+| `r27-read-play` (reader screen) | 4.0 / 4.0 | 7.0 / 9.0 | not met |
+| `r27-read-result` (final score) | 7.5 / 7.5 | 8.0 / 8.5 | not met |
+
+Receipts `C:/tmp/ember-scorecard-cal-r27-read-{play,result}.md`. The result screen (8.0 /
+8.5) already sits above the r26 whole-app shell grades (7.0 / 6.5–7.0 / 7.0). Still named
+by the jurors: header kick + Back button are plain sans chrome; score and prize containers
+are flat dark rounded rectangles; Done is a plain ghost; selected chip and primary CTA read
+slightly gradient/glow.
+
+Checks: `npm run build` PASS (payload 3,794,860 / 4,900,000; index JS 265,945 / 268,000;
+total JS 1,559,047 / 1,575,000; CSS 268,751 / 271,000; `check-bundle-budget` PASS);
+`check:svelte` 0 errors; `lint-games` PASS; `hub-grammar.journey.mjs` PASS; closer /
+minigame-coach / registry-completeness / count-registry / journey-orphan-guard /
+journey-head-run-safe PASS. Pre-existing failures left untouched (verified at HEAD):
+`tests/games-frame-contract.test.mjs` (GamesHub raw hexes), `scripts/lint-color-tokens.mjs`
+(25 files; TheRead.svelte is 0/0/0), `npm run counts --write` art drift.
