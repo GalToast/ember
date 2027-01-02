@@ -63,7 +63,8 @@ const outsideInstall = await page.evaluate(() => {
   clone.querySelector('[data-testid="privacy-diagnostics"]')?.remove();
   return clone.textContent ?? '';
 });
-check('default view hides mechanism jargon', !/FLAG_SECURE|seat token|keeper art|sideloaded|loopback/i.test(outsideInstall), outsideInstall.slice(0, 200));
+// 'seat token' is deliberate, reviewed honesty copy in the stored list ('room codes and seat tokens — that's all'); the ban targets RAW mechanism tokens only.
+check('default view hides mechanism jargon', !/FLAG_SECURE|keeper art|sideloaded|loopback/i.test(outsideInstall), outsideInstall.slice(0, 200));
 check('sideloaded appears only in the install guide, explained in plain words',
   /sideloaded — installed directly by the makers, not from a store/i.test(installText), installText.slice(0, 200));
 check('diagnostics disclosure starts collapsed', await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open === false));
@@ -90,7 +91,8 @@ check('export filename is ember-private-data.json', download.suggestedFilename()
 let exported = null;
 try { exported = JSON.parse(readFileSync(await download.path(), 'utf8')); } catch { /* checked below */ }
 check('export payload has version 1 + data map', exported?.version === 1 && !!exported?.data && typeof exported.data === 'object');
-check('export includes seeded ember keys', exported?.data?.['ember.privacy.sentinel'] === 'keep-me' && !!exported?.data?.['ember.night']);
+check('export includes ember.night (importable)', !!exported?.data?.['ember.night']);
+check('export excludes unknown junk keys (#44 export = import allowlist)', !!exported?.data && !('ember.privacy.sentinel' in exported.data));
 check('export excludes unrelated localStorage keys', exported?.data && !('unrelated.sentinel' in exported.data));
 
 // Delete all data: must arm first (two-step), then clear ember.* and keep unrelated key.
@@ -100,20 +102,26 @@ check('delete-all arms before deleting', await page.evaluate(() => localStorage.
 check('keep-it cancel is focused on arm', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete-cancel'));
 await page.getByTestId('privacy-delete-confirm').click();
 await page.waitForFunction(() => localStorage.getItem('ember.privacy.sentinel') === null, null, { timeout: 5000 });
-const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
+// ember.data-epoch survives delete-all BY DESIGN (no personal data; export/inventory exclude it)
+const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.') && k !== 'ember.data-epoch'));
 check('delete-all clears every ember.* key', leftoverEmber.length === 0, leftoverEmber.join(','));
 check('delete-all preserves unrelated keys', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
 // Delete-all also clears the 18+ confirmation, so restoreData re-arms the age
-// gate over the privacy screen (delete-resurrection fix): the gate, not the
-// inventory, is what a user sees next. Re-confirming writes back exactly one
-// key (ember.age.v1) and returns to this screen.
+// gate (delete-resurrection fix): the gate, not the inventory, is what a user sees
+// next. Re-confirming writes back exactly one key (ember.age.v1); restoreData()
+// re-homes to the setup surface (N-sweep round-10 — "a deliberate delete is a start-clean action, not a screen to keep staring at").
 await page.getByTestId('age-gate').waitFor({ state: 'visible', timeout: 5000 });
 check('delete-all re-arms the age gate', (await page.getByTestId('age-gate').count()) === 1);
 await passAgeGate(page);
+// N-sweep round-10: delete-all re-homes to the setup surface ("a deliberate delete is a start-clean action, not a screen to keep staring at").
+await page.getByTestId('start').waitFor({ state: 'visible', timeout: 10000 });
+check('delete-all lands on the setup surface', (await page.getByTestId('start').count()) === 1);
+await (await dockOpen(page, 'privacy-open')).click();
 await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
 if (!(await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open))) await page.getByTestId('privacy-diagnostics').locator('summary').click();
 const afterText = (await page.getByTestId('privacy-inventory').textContent()) || '';
-const afterKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
+// ember.data-epoch survives delete-all BY DESIGN (no personal data; export/inventory exclude it)
+const afterKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.') && k !== 'ember.data-epoch'));
 check('inventory after delete-all holds only the re-confirmed age key',
   afterKeys.length === 1 && afterKeys[0] === 'ember.age.v1' && /ember\.age\.v1/.test(afterText),
   `${afterKeys.join(',')} :: ${afterText.slice(0, 180)}`);
