@@ -193,6 +193,9 @@ async function settled(page, fn, ms = 3000) {
   check('focused control shows a visible focus ring', ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 1, JSON.stringify(ring));
   // stage first-entry hint appears (top50-v2 #29): entering stage mode shows the
   // one-time hint naming how fading chrome returns.
+  // r13f: the hint now shows ONCE per session (ember.stagehint.v1) — clear the flag
+  // first so this journey's assertion sees the first-entry hint.
+  await page.evaluate(() => localStorage.removeItem('ember.stagehint.v1'));
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
   await page.locator('.stage-hint').first().waitFor({ state: 'visible', timeout: 20000 });
   const hintCount = await page.locator('.stage-hint').count();

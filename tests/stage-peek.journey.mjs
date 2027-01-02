@@ -69,6 +69,8 @@ async function tapStage(page, expects = 'shown') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  // r13f: the stage hint shows ONCE per session (ember.stagehint.v1) — clear it so the
+  // first-entry assertion below sees the hint on this fresh context.
   await page.locator('input').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page);
   await page.locator('input').nth(0).fill('Fred');
