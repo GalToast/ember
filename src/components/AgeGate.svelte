@@ -23,6 +23,8 @@
 <div class="age-gate" data-testid="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-title">
   <EmberBackdrop strength={0.64} />
   <div class="mood" aria-hidden="true"><span></span><span></span></div>
+  <!-- juice: slow ember sparks drift up through the gate — ambient life, not content. -->
+  <div class="embers" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <!-- fix300 #58: initial focus is the title, not the confirm button — a stray
      Enter/Space on arrival must not confirm age. Tab reaches confirm first. -->
   <div class="age-card" use:dialogFocus={{ close: () => {}, initial: '#age-title' }}>
@@ -99,9 +101,13 @@
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
     border-radius: var(--r-surface);
-    background:#150e09;
-    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
-    box-shadow:0 20px 50px #0009;
+    /* juice: warm depth instead of a flat slab — an ember wash from the top over a
+       warm charcoal gradient, so the card feels like lit stock, not a dark box. */
+    background:
+      radial-gradient(140% 70% at 50% -18%, color-mix(in srgb, var(--ember) 16%, #1d1108), transparent 62%),
+      linear-gradient(180deg, #1d1209, #150d08);
+    border: 1px solid color-mix(in srgb, var(--ember) 34%, var(--edge));
+    box-shadow:0 20px 50px #0009, 0 0 60px color-mix(in srgb, var(--ember) 12%, transparent);
     text-align: center;
   }
   /* Tall phones: the card owns the screen instead of floating over a void. */
@@ -125,12 +131,20 @@
     background:
       radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 60%);
   }
+  /* juice: the flame is the brand moment — a hero emblem with a warm double glow
+     and a slow flicker, so the gate opens on a living ember, not a static icon. */
   .mark {
-    width: 34px;
-    height: 41px;
-    margin: 0 auto -4px;
-    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ember) 35%, transparent));
+    width: 52px;
+    height: 62px;
+    margin: 0 auto -6px;
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--ember) 55%, transparent)) drop-shadow(0 0 42px color-mix(in srgb, var(--ember) 26%, transparent));
+    animation: ember-flicker 3.4s ease-in-out infinite;
   }
+  @keyframes ember-flicker {
+    0%, 100% { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--ember) 55%, transparent)) drop-shadow(0 0 42px color-mix(in srgb, var(--ember) 26%, transparent)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 24px color-mix(in srgb, var(--ember) 72%, transparent)) drop-shadow(0 0 56px color-mix(in srgb, var(--ember) 36%, transparent)); transform: scale(1.05); }
+  }
+  @media (prefers-reduced-motion: reduce) { .mark { animation: none; } }
   .brand {
     margin: 0;
     font: 700 12px/1 system-ui, sans-serif;
@@ -145,19 +159,21 @@
   .tagline {
     font-family: var(--font-display, Georgia, serif);
     font-style: italic;
-    font-size: clamp(22px, 5.2vmin, 30px);
+    font-size: clamp(25px, 5.8vmin, 34px);
     color: var(--ink);
-    opacity: 0.92;
+    opacity: 0.95;
+    text-shadow: 0 0 24px color-mix(in srgb, var(--ember) 22%, transparent);
   }
   .age-primary {
     min-height: 52px;
     width: 100%;
     border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
+    /* juice: a warm lit-ember CTA with a soft halo, not a flat gradient capsule. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ember) 94%, #ff9a5c), color-mix(in srgb, var(--ember) 82%, #8a2e08));
     color: var(--bg);
     font: 600 17px var(--font-display, Georgia, serif); letter-spacing: .02em;
-    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.35), inset 0 -3px 0 rgba(60, 20, 5, 0.45), 0 6px 22px rgba(0, 0, 0, 0.5), 0 0 28px color-mix(in srgb, var(--ember) 32%, transparent);
   }
   /* editorial separator: hairline rules meeting a small ember diamond */
   .rule {
@@ -180,6 +196,29 @@
     background: var(--ember);
     opacity: 0.85;
   }
+  /* juice: ember sparks rising through the backdrop. */
+  .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .embers span {
+    position: absolute; bottom: -10px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--ember) 92%, #ffd9a0), color-mix(in srgb, var(--ember) 30%, transparent));
+    filter: blur(0.5px); opacity: 0;
+    animation: ember-rise 8s linear infinite;
+  }
+  .embers span:nth-child(1) { left: 10%; width: 4px; height: 4px; animation-delay: 0s;   animation-duration: 9s; }
+  .embers span:nth-child(2) { left: 26%; width: 3px; height: 3px; animation-delay: 2.2s; animation-duration: 7.5s; }
+  .embers span:nth-child(3) { left: 44%; width: 5px; height: 5px; animation-delay: 4.1s; animation-duration: 10s; }
+  .embers span:nth-child(4) { left: 62%; width: 3px; height: 3px; animation-delay: 1.3s; animation-duration: 8s; }
+  .embers span:nth-child(5) { left: 78%; width: 4px; height: 4px; animation-delay: 5.4s; animation-duration: 9.5s; }
+  .embers span:nth-child(6) { left: 88%; width: 3px; height: 3px; animation-delay: 3.2s; animation-duration: 7s; }
+  .embers span:nth-child(7) { left: 34%; width: 4px; height: 4px; animation-delay: 6.3s; animation-duration: 10.5s; }
+  .embers span:nth-child(8) { left: 54%; width: 3px; height: 3px; animation-delay: 7.1s; animation-duration: 8.5s; }
+  @keyframes ember-rise {
+    0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+    10%  { opacity: 0.85; }
+    55%  { opacity: 0.6; }
+    100% { transform: translateY(-94vh) translateX(14px) scale(0.35); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
   /* a slow ember breath on the mood shapes - still under reduced motion */
   @media (prefers-reduced-motion: no-preference) {
     .mood span { animation: ember-breath 9s ease-in-out infinite alternate; }
