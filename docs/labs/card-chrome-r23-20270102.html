@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Card chrome lab r23 — 2027-01-02</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin: 0; padding: 28px 32px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family: system-ui, sans-serif; font-size: 14px; max-width: 1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius: 12px; padding: 14px; margin: 0 0 20px; }
+  .panel h2 { font: 700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform: uppercase; margin: 0 0 10px; color:#ffd9a0; }
+  .panel img { display:block; max-width: 100%; border-radius: 8px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .row .panel { flex: 0 1 340px; }
+  table { border-collapse: collapse; margin: 8px 0 6px; font: 14px system-ui, sans-serif; }
+  th, td { border: 1px solid #3a2a22; padding: 6px 12px; text-align: left; }
+  th { background:#241620; color:#ffd9a0; }
+  .same { color:#b9aca0; } .down { color:#ff9d86; }
+  ol, ul { font: 14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width: 1100px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding: 1px 5px; font: 12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .note { font: 13px/1.5 system-ui, sans-serif; color:#b9aca0; margin-top: 10px; max-width: 1100px; }
+</style></head><body>
+<h1>Card chrome lab r23 — 2027-01-02</h1>
+<p class="sub">CSS + one small texture for the gaps the r22/r22b jurors named on the curious plate card: foil ticks, the meta divider, the HEAT cartouche, the type glyph, the close latch. No markup change, so index JS stays flat; dead keyframes pay for the CSS.</p>
+
+<div class="panel">
+  <h2>Annotated A/B — same region crops, callouts 1–6 match the changed-element list</h2>
+  <img src="card-chrome-r23-ab.jpg" alt="Zoomed crop pairs before (r22-plate) and after (r23b-plate) for ticks, meta groove, HEAT cartouche, type glyph, close latch and sheet recess">
+</div>
+
+<div class="row">
+  <div class="panel"><h2>Before — r22-plate (curious, ICE, heat 3)</h2><img src="card-chrome-r23-before.jpg" alt="r22 plate card capture"></div>
+  <div class="panel"><h2>After — r23b-plate (curious, ICE, heat 3)</h2><img src="card-chrome-r23-after.jpg" alt="r23 plate card capture"></div>
+</div>
+
+<div class="panel">
+  <h2>Changed-element list</h2>
+  <ol>
+    <li><b>Stamped foil heat ticks</b> — NEW <code>src/textures/foil-tick.webp</code> (24×78, 956 B, <code>scripts/gen-foil-tick.py</code>, seed 2217): ember-gold vertical ramp, horizontal brushed grain, one diagonal specular sweep, lit top/left lip, burnished bottom/right wall, chipped edges. <code>.pip.on</code> (<code>DeckPlate.svelte</code>) uses it as <code>background: #8a3d18 url(…) center / 100% 100% no-repeat</code> and drops 6 inset/outer shadows for a seat ring + contact shadow. <code>vite.config.ts</code> <code>assetsInlineLimit</code> now excludes <code>foil-tick</code>: inlined it cost 1,330 B of base64 CSS and blew the CSS budget.</li>
+    <li><b>Pressed <code>.meta</code> groove</b> — <code>CardMeta.svelte</code>: the faint tint hairline became an incised rule + deck-tinted lit lip. First r23 capture used <code>rgba(6,3,4,.78)</code>; both shell jurors called it a stark black line, so r23b uses <code>rgba(8,4,3,.52)</code>.</li>
+    <li><b>Debossed HEAT cartouche</b> — <code>.lvl</code>: pale gold 1px rim (<code>inset 0 0 0 1px rgba(212,164,90,.24)</code>) removed; dark groove all round, deeper top shadow, lit lower lip.</li>
+    <li><b>Embossed type glyph</b> — <code>.type :global(svg)</code>: letterpress drop-shadow pair + opacity .92 so the Ice/Truth icon sits with the caption.</li>
+    <li><b>Aged-brass latch + cast shadow</b> — <code>App.svelte</code> <code>.icon-btn.stage-exit</code>: radial amber brass (was a steel-bright linear ramp), 3px body step <code>0 3px 0 #2a1a0c</code> and soft cast shadow <code>0 5px 8px -1px rgba(0,0,0,.72)</code>.</li>
+    <li><b>Sheet recess — tried and reverted</b> — <code>.sheet</code> top inner shadow 2px/3px/0.45 → 3px/7px/0.55 in r23; the r23b flash juror named “drop shadows around the central rounded card inset … harsh”, so the final diff keeps the old value.</li>
+    <li><b>CSS budget</b> — deleted dead <code>@keyframes art-glow</code> and <code>@keyframes art-shine</code> from <code>CardArt.svelte</code> (no rule referenced them). The <code>.art-shine</code> span stays: <code>tests/card-art-treatment.journey.mjs</code> asserts it.</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Calibrated scorecard (both Gemini lanes)</h2>
+  <table>
+    <tr><th>capture</th><th>cardcraft</th><th>tabletop-shell</th></tr>
+    <tr><td>r21-plate (baseline)</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td></tr>
+    <tr><td>r22-plate</td><td>8.0 / 7.5</td><td>7.0 / 7.0</td></tr>
+    <tr><td>r22b-plate</td><td>8.5 / 9.0</td><td>9.0 / 9.0</td></tr>
+    <tr><td>r23-plate</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td></tr>
+    <tr><td>r23b-plate</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td></tr>
+  </table>
+  <p class="note"><b>Gate 9.5 NOT MET.</b> r23 mean cardcraft 7.5 vs r22 mean 8.25 — inside the ±1.0 capture noise. No measurable gain from this slice.</p>
+</div>
+
+<div class="panel">
+  <h2>What the jurors still name (r23 + r23b)</h2>
+  <ul>
+    <li><b>cardcraft (4/4 grades):</b> paper stock “uniform and digital” / lacks cotton fibre; plate ring and filigree “clean vector lines” not blind-embossed; key/typography foil “flat metallic gradients”; heat ticks still “uniform pill shapes”.</li>
+    <li><b>tabletop-shell:</b> top-right button “digital app chrome toggle rather than a physical box clasp or corner hinge”; pips lack physical depth; medallion light “rendered”.</li>
+    <li><b>Finding:</b> at 360 px, 1–4 px chrome edits sit under the jury noise floor. Every cardcraft grade names the same two big surfaces — the stock texture and baked relief/specular in the plate art. That is slice 2 of the deck-art program. The close button needs a markup-level redesign (corner clasp), which needs a JS byte plan first (37 B headroom).</li>
+  </ul>
+</div>
+
+<p class="note">Checks: <code>npm run build</code> PASS (index JS 265,663 / 265,700; total JS 1,533,935 / 1,550,000; CSS 262,564 / 263,400; payload 3,782,092 / 4,900,000); <code>check:svelte</code> 0 errors; card battery 9 PASS + 1 SKIP (<code>card-art-treatment</code> needs an APK-mode dist) — <code>/c/tmp/r23-battery.log</code>. Receipts: <code>C:/tmp/ember-scorecard-cal-r23-plate.md</code>, <code>C:/tmp/ember-scorecard-cal-r23b-plate.md</code>; crops <code>C:/tmp/r11-scorecard/r23{,-b}-plate.png</code>.</p>
+</body></html>

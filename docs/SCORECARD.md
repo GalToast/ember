@@ -321,3 +321,35 @@ PASS (r22 log `/c/tmp/r22-battery.log`; card-art-treatment ran on the APK-mode d
 `/c/tmp/r22-cardart.log`, PASS). Receipts: `C:/tmp/ember-scorecard-cal-r22{,-b}-plate.md`,
 captures `C:/tmp/r11-scorecard/r22{,-b}-plate.png`, device shots `C:/tmp/s23-r22-plate3.png`,
 `C:/tmp/s23-r22-plate-stage2.png`.
+
+## r23 — card chrome pass: foil ticks, pressed groove, aged-brass latch (2027-01-02)
+
+CSS + one texture slice for the r22/r22b juror gaps; no markup change (index JS flat).
+- New `src/textures/foil-tick.webp` (24x78, 956 B, `scripts/gen-foil-tick.py`) -> `.pip.on`
+  stamped foil fill; `vite.config.ts` `assetsInlineLimit` excludes `foil-tick` (inlining cost
+  1,330 B of base64 CSS and broke the CSS budget).
+- `.meta` pressed groove (`rgba(8,4,3,.52)` + tinted lit lip; the `.78` first cut was named a
+  stark black line by both shell jurors, softened in r23b); `.lvl` deboss without the pale rim;
+  `.type svg` letterpress shadow; `.stage-exit` aged-brass radial + 3px body step + cast shadow.
+- Dead `@keyframes art-glow` / `@keyframes art-shine` removed (CardArt.svelte; `.art-shine`
+  span stays because a journey test asserts it).
+- `.sheet` inner shadow deepening tried, then reverted (r23b flash juror: "harsh").
+
+| capture | cardcraft | tabletop-shell |
+|---|---|---|
+| r23-plate | 7.5 / 7.5 | 9.0 / 9.0 |
+| r23b-plate | 7.5 / 7.5 | 9.0 / 9.0 |
+
+**Gate 9.5 NOT MET.** r23 mean cardcraft 7.5 vs r22 mean 8.25 -> inside the +/-1 capture noise;
+no measurable gain. Jurors still name the paper stock ("uniform/digital", no cotton fibre), the
+plate ring ("clean vector lines", not blind-embossed), foil ("flat gradients"), ticks ("uniform
+pill shapes") and the close button ("digital app chrome toggle rather than a physical box
+clasp"). Finding: 1-4px chrome edits sit under the jury noise floor at 360px. The lever is the
+big surfaces: deck-art slice 2 (baked relief/specular in the plates + organic rag stock) and a
+corner-clasp close redesign (needs a JS byte plan; 37 B headroom). Lab:
+`docs/labs/card-chrome-r23-20270102.html` (+ `.md`), annotated crop-pair A/B.
+
+Checks: `npm run build` PASS (index JS 265,663 / 265,700; total JS 1,533,935 / 1,550,000; CSS
+262,564 / 263,400; payload 3,782,092 / 4,900,000); `check:svelte` 0 errors; card battery 9 PASS
++ 1 SKIP (`card-art-treatment` needs an APK-mode dist) - `/c/tmp/r23-battery.log`. Receipts
+`C:/tmp/ember-scorecard-cal-r23{,-b}-plate.md`.
