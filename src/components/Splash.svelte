@@ -51,7 +51,7 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
-    background:#120b0d;
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg));
     position: relative; z-index: 2;
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
@@ -60,12 +60,11 @@
     align-items:center; justify-content:space-evenly;
     gap: clamp(14px, 2.6vmin, 24px);
     text-align: center; border-radius: var(--r-surface);
-    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
-    box-shadow:0 20px 50px #0009;
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--bg) 80%, transparent), inset 1px 1px 0 color-mix(in srgb, var(--gold) 20%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
   }
   @media (min-height: 700px) { .splash { min-height: min(640px, calc(100dvh - 64px)); } }
-  .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); animation: breathe 7s ease-in-out infinite; }
-  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .splash > :global(svg) { color: var(--ember); }
   p {
     font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
@@ -80,9 +79,10 @@
   .sample {
     position: relative;
     width: min(82vw, 380px); min-height: 138px; padding: 18px 22px;
-    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--deck-spark) 14%, transparent), transparent 70%), #1a110a;
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg));
     display: flex; flex-direction: column; align-items:center; justify-content:space-evenly; gap: 8px;
-    border-radius: var(--r-md); border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
+    border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 24%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
     color: var(--ink); cursor: pointer; touch-action: manipulation;
     transition:transform .18s ease;
   }
@@ -102,14 +102,12 @@
     font-size: 17px;
     min-height: 54px; width: min(100%, 380px);
     padding: 0 34px;
-    border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
-    color: var(--bg);
-    /* emboss press-mark */
-    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--cta-border);
+    border-radius: var(--cta-radius);
+    background: var(--cta-bg);
+    color: var(--cta-ink);
+    box-shadow: var(--cta-shadow);
   }
-  .ember-cta:hover { background: var(--ember); }
   .sample-meta{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--deck-spark)}
   .sample-text { font-family:var(--font-display); font-size: clamp(16px, 2.4vmin, 20px); line-height: 1.4; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
@@ -123,17 +121,10 @@
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
   .thread { position: relative; width: min(72%, 340px); height: 1px; pointer-events: none;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 18%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 82%, transparent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent); }
-  .thread::before { content: ''; position: absolute; inset: -1px 0;
-    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent) -30% 0 / 22% 100% no-repeat;
-    animation: thread-sweep 6s ease-in-out infinite; opacity: 0.85; }
-  @keyframes thread-sweep { 0% { background-position: -30% 0; } 55%, 100% { background-position: 130% 0; } }
+    background: color-mix(in srgb, var(--gold) 34%, transparent); }
   .thread-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
     transform: translate(-50%, -50%) rotate(45deg);
-    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
-    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
-  @media (prefers-reduced-motion: reduce) { .thread::before { animation: none; opacity: 0; } }
+    background: var(--gold); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 70%, transparent); }
 
   .btn-primary:active { transform: scale(0.96); }
   /**

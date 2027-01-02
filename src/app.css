@@ -69,8 +69,10 @@
      stock with a lit top lip and a hard bottom wall (same language as .btn-ghost tiles). */
   --cta-bg: #f08a3c;
   --cta-ink: #2a1206;
-  --cta-border: #ffd9a0;
-  --cta-shadow: inset 0 1px 0 rgba(255, 238, 210, 0.34), inset 0 -2px 0 rgba(96, 38, 8, 0.42), 0 2px 0 rgba(96, 38, 8, 0.55), 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+  /* r29 matte: the pale cream rim, top gloss and bloom are gone — a dark ember press rim,
+     a quiet lip and a hard 1px foot (same carved language as the ghost tiles). */
+  --cta-border: color-mix(in srgb, var(--ember) 52%, var(--bg));
+  --cta-shadow: inset 0 1px 0 rgba(255, 238, 210, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(40, 16, 6, 0.7);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -82,7 +84,7 @@
   /* Juice (2026-12-30): press squash + spring overshoot on release, ember glow bloom.
      --spring-pop overshoots past 1 so controls bounce back, not just return. */
   --spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --glow-cta: inset 0 1px 0 rgba(255, 238, 210, 0.5), inset 0 -2px 0 rgba(96, 38, 8, 0.42), 0 2px 0 rgba(96, 38, 8, 0.55), 0 4px 14px -4px rgba(221, 106, 36, 0.4);
+  --glow-cta: inset 0 1px 0 rgba(255, 238, 210, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(40, 16, 6, 0.7);
 
   /* motion tokens — minigame transitions run on these so every moving
      thing shares one speed and stops under prefers-reduced-motion */
@@ -174,6 +176,23 @@ body::after {
     #24161a;
   background-blend-mode: overlay, soft-light, normal;
 }
+/* r29 backdrop pass: the rest of the night's screens join the same tabletop. Minigames,
+   Closer, the custom deck, wishes and the record were falling through to the bare navy --bg
+   with the Mesh blue/red orbs drifting behind (probe: felt=no mesh=block on 7 screens).
+   Felt only, no tabletop vignette overlay: minigame text sits straight on the tabletop. */
+#app:has(.mg-shell), #app:has(.splash), #app:has([data-testid="life"]), #app:has([data-testid="cascade"]), #app:has([data-testid="stack"]),
+#app:has([data-testid="closer-screen"]), #app:has([data-testid="custom-deck"]),
+#app:has([data-testid="seed-setup"]), #app:has([data-testid="record"]), #app:has([data-testid="wheel-screen"]) {
+  background:
+    url('./textures/paper-fiber.webp') center / 192px 192px,
+    url('./textures/paper-tooth.webp') center / 512px 512px,
+    url('./textures/felt-espresso.webp') center / 256px 256px,
+    #24161a;
+  background-blend-mode: overlay, soft-light, normal;
+}
+#app:has(.mg-shell) .mesh, #app:has(.splash) .mesh, #app:has([data-testid="life"]) .mesh, #app:has([data-testid="cascade"]) .mesh, #app:has([data-testid="stack"]) .mesh,
+#app:has([data-testid="closer-screen"]) .mesh, #app:has([data-testid="custom-deck"]) .mesh,
+#app:has([data-testid="seed-setup"]) .mesh, #app:has([data-testid="record"]) .mesh, #app:has([data-testid="wheel-screen"]) .mesh { display: none; }
 /* The felt alone sits UNDER the Mesh orbs, so on the two screens with no hero
    art to cover it the blue orb still read navy. On Browse/Privacy the cool orb
    warms to amber ember-light — same drift, warm palette. (Shared source: this
@@ -464,8 +483,7 @@ input[type='text']:focus {
   stroke-width: calc(1.1px + 1.4px * var(--thread-energy));
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  opacity: calc(var(--thread-rest) + 0.45 * var(--thread-energy));
-  filter: drop-shadow(0 0 calc(3px + 7px * var(--thread-energy)) var(--ember));
+  opacity: calc(var(--thread-rest) + 0.4 * var(--thread-energy));
 }
 .ethread-spark {
   fill: none;
@@ -485,29 +503,29 @@ input[type='text']:focus {
 .ethread-cap {
   position: absolute;
   top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -3.5px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
   border-radius: 50%;
   opacity: 0.55;
+  /* r29 matte: brass pin, no halo */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.4);
   transition: opacity 0.4s ease, width 0.4s ease, height 0.4s ease, margin 0.4s ease;
 }
 .ethread-cap.from {
   left: 0;
   background: var(--thread-a);
-  box-shadow: 0 0 calc(4px + 8px * var(--thread-energy)) var(--thread-a);
 }
 .ethread-cap.to {
   right: 0;
   background: var(--thread-b);
-  box-shadow: 0 0 calc(4px + 8px * var(--thread-energy)) var(--thread-b);
 }
 /* whose beat it is: the lit end grows, the other end waits */
 .ethread[data-turn='a'] .ethread-cap.from,
 .ethread[data-turn='b'] .ethread-cap.to {
-  width: 9px;
-  height: 9px;
-  margin-top: -4.5px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
   opacity: 1;
 }
 .ethread[data-turn='a'] .ethread-cap.to,

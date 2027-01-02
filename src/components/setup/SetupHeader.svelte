@@ -207,13 +207,13 @@
   .resume {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     width: 100%; min-height: 50px; /* 44px floor + presence */
-    padding: 13px 22px; border-radius: var(--r-pill);
-    /* solid background-color satisfies the WCAG contrast pin on .resume while the
-       gradient adds depth; dark ink on ember-soft clears 4.5:1. */
-    background-color: var(--ember-soft);
-    background-image: linear-gradient(120deg, var(--ember-soft), var(--ember));
-    border: 1px solid var(--ember-soft);
-    color: #160b09; font-weight: 800; font-size: clamp(13px, 1.8vmin, 15px); }
+    padding: 13px 22px; border-radius: var(--cta-radius);
+    /* r29 matte: the ember CTA plate, same as every other primary. Dark ink on the
+       ember plate clears 7.0:1 (WCAG AA and AAA). */
+    background: var(--cta-bg);
+    border: 1px solid var(--cta-border);
+    color: var(--cta-ink); font-weight: 800; font-size: clamp(13px, 1.8vmin, 15px);
+    box-shadow: var(--cta-shadow); }
   .resume:active { transform: scale(0.98); }
   .fresh-confirm {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;

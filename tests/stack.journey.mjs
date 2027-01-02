@@ -106,9 +106,22 @@ await page2.waitForFunction(() => !!window.__emberStackTestClock, null, { timeou
 const winState = await page2.evaluate(async () => {
   const api = window.__emberStackTestClock;
   const STARTS = [0, 30000, 60000];
-  const INTERVALS = [750, 577, 469];
   const COUNTS = [39, 51, 63];
   const GOAL = 90000;
+  // r29: beat targets RAMP within each act since Dec 31 (stackIntervalMs 840→660, 660→494,
+  // 494→444), so the flat (beatIndex+1)*750 estimate put the taps outside the hit window and
+  // the run deadlocked on beat 2. Mirror the ramp here and tap exactly on the real target.
+  const RAMPS = [
+    { i0: 840, i1: 660 },
+    { i0: 660, i1: 494 },
+    { i0: 494, i1: 444 },
+  ];
+  const targetOf = (actIndex, beatIndex) => {
+    const r = RAMPS[actIndex];
+    let t = STARTS[actIndex];
+    for (let i = 0; i <= beatIndex; i++) t += r.i0 + ((r.i1 - r.i0) * i) / (COUNTS[actIndex] - 1);
+    return t;
+  };
   const click = (sel) => {
     const el = document.querySelector(sel);
     if (!el) throw new Error('missing ' + sel);
@@ -141,7 +154,7 @@ const winState = await page2.evaluate(async () => {
       await Promise.resolve();
       continue;
     }
-    const target = STARTS[st.actIndex] + (st.beatIndex + 1) * INTERVALS[st.actIndex];
+    const target = targetOf(st.actIndex, st.beatIndex);
     if (target > st.t) api.advance(target - st.t);
     click('[data-testid="stack-tap-a"]');
     click('[data-testid="stack-tap-b"]');

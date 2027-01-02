@@ -553,3 +553,72 @@ playthrough showed. Round doc: `docs/labs/the-read-r28-20270103.{md,html}` + ann
 - Still not 10/10 outside this game: `tests/games-frame-contract.test.mjs` (GamesHub raw
   hexes), 25 files over the raw-colour baseline, `counts --write` art drift, and the other
   minigames remain quick toys until Tether / The Long Way Home are built.
+
+## r29 — where the ugly is: whole-app audit + tabletop / matte pass (2027-01-02)
+
+Owner ask: "we need to figure out where our ugly is" + "what's slacking and lagging behind
+the 10/10 criteria." Captured 33 numbered screens at 360×780 @2x, probed the computed
+backdrop on 14 surfaces, fixed the root causes at the shared seams. Lab:
+`docs/labs/whole-app-ugly-audit-r29-20270102.{md,html}` + `whole-app-ugly-audit-r29-sheet.jpg`
++ 7 annotated A/B jpgs (`ugly-r29-*.jpg`).
+
+**Where the ugly was (root causes, not symptoms)**
+
+1. **Backdrop split-brain.** `#app:has(...)` felt list covered only `.stage`, dock-play,
+   browse and privacy; `.mesh` was hidden only under `.stage`. Probe at r28: 9 screens on
+   bare navy `--bg` rgb(10,6,9) + both 90vmax mesh orbs — age gate, splash, Signal, The
+   Read, Closer intro/run, Wishes, Custom deck, Record.
+2. **`.stage` class collision still live in 2 games.** BlindDraw (`span.stage.mg-meta`) and
+   Cascade (`div.stage.mg-panel intro/result`) tripped `#app:has(.stage)` → felt + 44%
+   vignette overlay + padding-top:0 + mesh hidden. r28 renamed only The Read's `.stage`.
+3. **Gloss where the rest is matte.** `--cta-border: #ffd9a0` cream rim, top-gloss
+   `--cta-shadow`, `--glow-cta` bloom; AgeGate/Splash hand-rolled glossy ember pills,
+   glowing flame, glow diamond/thread sweep, gradient washes, wrapping fact strip.
+4. **Old minigame chrome** (uppercase sans meta, sans rule/hint/goal/sub, plain Back pill,
+   glow EmberThread/caps, Cascade's own 135° gradient Begin) and **resume / Custom deck
+   one-offs** (999px gradient pill; glass Back, maroon gradient chips, radial-wash panel).
+
+**What changed**
+
+- `src/app.css`: felt + mesh-hidden rule extended to `.mg-shell`, `.splash`, `life`,
+  `cascade`, `stack`, `closer-screen`, `custom-deck`, `seed-setup`, `record`, `wheel-screen`
+  (felt only, no vignette). `--cta-border` dark ember rim; matte `--cta-shadow`; `--glow-cta`
+  neutralised; EmberThread drop-shadow removed, caps → 6px brass pins (active 8px).
+- `AgeGate.svelte`: `.age-gate` overlay bg → felt stack; matte cardstock card (washes
+  deleted); flame no glow; brass rule + matte diamond; CTA plate; fact strip stamped tag
+  on one line; ember-breath removed. `Splash.svelte`: panel + sample card matte stock/rim/
+  lip/foot; flame static; CTA plate; thread brass hairline + matte diamond; 0 hex/0 rgb.
+- `minigame-shared.css`: carved matte Back key with gold serif chevron; display-italic
+  meta; serif rule 16.5 / hint italic 13.5 / line / goal / sub.
+- `BlindDraw.svelte` (`stage`→`phase`), `Cascade.svelte` (`stage`→`turn`, Begin on CTA
+  tokens, beads matte), `SetupHeader.svelte` (resume → CTA plate), `CustomDeck.svelte`
+  (Back, toggles, type tiles, empty panel, seal → matte stock tiles).
+- Three stale journey fixtures fixed (all deadlocked on Dec-30/31 engine changes, not r29
+  CSS; assertions unchanged): blind-draw redrew shape 1 as shape 2 (repeat-shape rule) →
+  drawer strokes offset dy 0.12/0.24; life `realIds` frozen before The Read/Stack/Rally →
+  list updated; stack loop used flat beat targets vs ramped intervals → mirrors the ramp.
+
+**Measured**
+
+- `npm run build` PASS — index JS 265,945 / 268,000 · total JS 1,565,046 / 1,575,000 ·
+  total CSS 271,275 / 274,000 · payload 3,794,860 / 4,900,000 · largest chunk 331,516 /
+  700,000 · `check-bundle-budget` PASS. `check:svelte` 0 errors; `lint-games` PASS;
+  `registry-completeness` PASS; `count-registry` PASS (16); `the-read.test` 84 ok;
+  `minigame-coach` 11 ok; `closer.test` PASS; `hub-grammar.journey` PASS.
+- Journeys on the rebuilt dist: `the-read` 152 ok · `closer` PASS · `blind-draw` 41 ok ·
+  `life` 112 ok · `stack` 37 ok · `cascade` 17 ok.
+- Probes after: every minigame / Closer / Wishes / Custom / Record intro + run screen
+  `felt=YES mesh=none`; Splash `#app` felt=YES mesh=none; age gate overlay felt=YES; Setup,
+  hub, Browse, Privacy, stage keep the warm Mesh orbs (`mesh=block`). Zero page errors.
+- Colour lint: AgeGate 0/0 and Splash 0/0; 23 files over baseline (was 25).
+- **Calibrated scorecard NOT measured** — Gemini gateway HTTP 402 (prepayment credits
+  depleted); r27 numbers (9.5 both jurors, both scopes) stand. **No S23 device run.**
+
+**Still ugly / lagging**
+
+Deck chooser over hero art (low contrast, legend over art, dock overlap, clipped pills);
+Browse plain brown panel + gradient Next; GamesHub bottom "Two phone" section + room-store
+notice and 15 raw hexes → `tests/games-frame-contract.test.mjs` still 1 fail (pre-existing);
+Closer card top neon edge + sans body; Wishes/Record sans forms; small play-HUD icons;
+narrow desktop column; `npm run counts` art drift. Only The Read is flagship (Tether / The
+Long Way Home not built; hub shelf split not built).

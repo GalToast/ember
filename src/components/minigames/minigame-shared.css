@@ -13,17 +13,21 @@
 }
 .mg-exit, .mg-room-ghost {
   min-height: 44px; padding: 0 14px; border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
-  background: var(--shell-stock); color: var(--ink-dim);
-  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  background: color-mix(in srgb, var(--gold) 6%, var(--bg)); color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 78%, transparent), inset 0 1px 0 color-mix(in srgb, var(--gold) 26%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 82%, transparent);
   font: inherit; font-size: 13px; cursor: pointer;
   transition: transform .38s var(--spring-pop);
 }
+/* r29: the shell Back key joins The Read's carved key — serif chevron in gold. */
+.mg-exit { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; font-family: var(--font-display); font-style: italic; font-size: 14px; }
+.mg-exit::before { content: '‹'; font: 700 20px/1 var(--font-display); font-style: normal; color: var(--gold); margin-top: -2px; }
 .mg-exit:active, .mg-room-ghost:active { transform: scale(0.94, 0.9); transition-duration: 0.08s; }
-.mg-meta, .mg-meta-sm, .mg-who, .mg-score, .mg-outcome {
+.mg-meta-sm, .mg-who, .mg-score, .mg-outcome {
   letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim);
 }
-.mg-meta { font-size: 12px; }
+/* r29: the shell meta line speaks in the display voice, like The Read's meta. */
+.mg-meta { font: 500 13.5px/1.2 var(--font-display); font-style: italic; letter-spacing: 0.02em; color: var(--ink-dim); }
 .mg-meta-sm { font-size: 11px; }
 .mg-who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; }
 .mg-score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; }
@@ -72,7 +76,7 @@
   border: 1px dashed var(--edge-strong); border-radius: 16px;
 }
 .mg-hint-center { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
-.mg-hint { margin: 0 auto; max-width: 38ch; text-align: center; font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
+.mg-hint { margin: 0 auto; max-width: 38ch; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 13.5px; line-height: 1.45; color: var(--ink-dim); }
 .mg-card {
   background: var(--shell-stock); border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
@@ -83,7 +87,7 @@
   margin: 0; text-align: center; font-family: var(--font-display);
   font-size: clamp(19px, 4.2vmin, 25px); line-height: 1.3;
 }
-.mg-rule, .mg-rule-wide { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
+.mg-rule, .mg-rule-wide { margin: 0; max-width: 36ch; font-family: var(--font-display); font-size: 16.5px; line-height: 1.45; }
 .mg-rule-wide { max-width: 40ch; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -93,8 +97,8 @@
 }
 .mg-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 6vmin, 38px); }
 .mg-headline { margin: 0; text-align: center; font-family: var(--font-display); font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
-.mg-line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
-.mg-goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.mg-line { margin: 6px 0 0; font-family: var(--font-display); font-size: 16px; max-width: 34ch; }
+.mg-goal { margin: 0; text-align: center; font: 500 14px/1.3 var(--font-display); font-style: italic; letter-spacing: .02em; color: var(--gold); }
 .mg-of { margin: -4px 0 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); }
-.mg-sub { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
+.mg-sub { margin: 0; text-align: center; font-family: var(--font-display); font-size: 15px; color: var(--ink-dim); }
 .mg-primary:disabled, .mg-primary-flush:disabled, .mg-primary-ink:disabled { opacity: .4; cursor: default; }

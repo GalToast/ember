@@ -191,7 +191,7 @@
 <div class="bd mg-shell" data-testid="blind-draw" data-phase={round.phase}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
-    <span class="stage mg-meta">{round.phase === 'intro' ? 'before you start' : round.phase === 'end' ? 'the result' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `${act.label} · shape ${round.roundIndex + 1} of ${RUN_ROUNDS}`}</span>
+    <span class="phase mg-meta">{round.phase === 'intro' ? 'before you start' : round.phase === 'end' ? 'the result' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `${act.label} · shape ${round.roundIndex + 1} of ${RUN_ROUNDS}`}</span>
   </header>
 
   <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' || round.phase === 'end' ? 0.32 : 0.78} />

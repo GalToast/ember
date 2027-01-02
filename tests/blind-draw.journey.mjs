@@ -80,7 +80,9 @@ check('shape 1 line carries a number', /\d/.test((await page.getByTestId('blind-
 // ---- shape 2 ----
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 2 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+// r29: a new shape. The Dec-31 repeat rule rejects a redraw of shape 1, so the drawer
+// must offset the line (the copy strokes below still trace the default line).
+await draw('[data-testid="blind-draw-canvas"]', 0.12);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 2 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();
@@ -97,7 +99,7 @@ check('shape 2 line carries a number', /\d/.test((await page.getByTestId('blind-
 // ---- shape 3 ----
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 3 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0.24);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 3 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();

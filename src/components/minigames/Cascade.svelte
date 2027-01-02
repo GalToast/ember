@@ -175,7 +175,7 @@
   <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="cascade-announcer">{announcement}</p>
 
   {#if run.phase === 'intro'}
-    <div class="stage mg-panel intro">
+    <div class="turn mg-panel intro">
       <h1 class="mg-title">Cascade</h1>
       <CoachLine gameId="cascade" />
       <p class="mg-rule-wide">
@@ -226,7 +226,7 @@
       <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : run.lastBeat.a === null || run.lastBeat.b === null ? 'silence — two threads' : 'not the same'}</p>
     </div>
   {:else if run.phase === 'result' && finish}
-    <div class="stage mg-panel result">
+    <div class="turn mg-panel result">
       <p class="outcome mg-outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
       <p class="big" data-testid="cascade-best">{run.best}</p>
       <p class="sub">longest chain</p>
@@ -269,7 +269,7 @@
   .chain b { color: var(--ink); font-size: 16px; }
   .thread { display: inline-flex; gap: 6px; }
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
-  .bead.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+  .bead.on { background: var(--ember); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.35); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
   .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold); }
 
@@ -277,13 +277,15 @@
     min-height: 52px;
     min-width: 160px;
     margin-top: 6px;
-    border-radius: 14px;
-    border: 0;
-    background: linear-gradient(135deg, var(--ember), var(--p2));
-    color: #fff;
+    border-radius: var(--cta-radius);
+    border: 1px solid var(--cta-border);
+    background: var(--cta-bg);
+    color: var(--cta-ink);
     font: inherit;
+    font-family: var(--font-display);
     font-size: 16px;
     font-weight: 700;
+    box-shadow: var(--cta-shadow);
     cursor: pointer;
   }
 

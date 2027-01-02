@@ -46,7 +46,9 @@ check('the hub lists A Life', (await page.getByTestId('games-game-life').count()
     return { ids, headings };
   });
   check('the hub has a Games tier', order.headings.includes('Games'), order.headings);
-  const realIds = ['life', 'blind-draw', 'signal', 'cascade', 'hot-cold', 'trade'];
+  // r29: the list was frozen before The Read, Stack and Compliment Rally shipped; the roster order
+  // is still checked (every real game before the prompt games) — only the fixture grew.
+  const realIds = ['life', 'the-read', 'blind-draw', 'signal', 'cascade', 'trade', 'hot-cold', 'stack', 'compliment-rally'];
   const firstPrompt = order.ids.findIndex((id) => !realIds.includes(id));
   const lastReal = Math.max(...realIds.map((id) => order.ids.indexOf(id)));
   check('every real game is listed', realIds.every((id) => order.ids.includes(id)), order.ids);

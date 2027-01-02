@@ -60,11 +60,14 @@
     display: grid;
     place-items: safe center; overflow-y: auto;
     padding: clamp(16px, 4vmin, 32px);
+    /* r29: the gate is a fixed overlay, so it carries its own copy of the app tabletop
+       (same felt stack as the app.css #app felt rule) instead of the bare navy --bg. */
     background:
-      radial-gradient(ellipse at 50% 44%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 55%),
-      radial-gradient(ellipse at 70% 20%, color-mix(in srgb, var(--ember) 14%, transparent), transparent 60%),
-      radial-gradient(ellipse at 20% 85%, color-mix(in srgb, var(--p2) 12%, transparent), transparent 60%),
-      var(--bg);
+      url('../textures/paper-fiber.webp') center / 192px 192px,
+      url('../textures/paper-tooth.webp') center / 512px 512px,
+      url('../textures/felt-espresso.webp') center / 256px 256px,
+      color-mix(in srgb, var(--gold) 7%, var(--bg));
+    background-blend-mode: overlay, soft-light, normal;
   }
   /* 2026-12-20: mood without content - two card silhouettes, nothing explicit. */
   .mood {
@@ -78,8 +81,8 @@
     width: 220px;
     height: 308px;
     border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--ember) 7%, transparent);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ember) 3.5%, transparent), color-mix(in srgb, var(--p2) 2%, transparent));
+    border: 1px solid color-mix(in srgb, var(--gold) 12%, transparent);
+    background: color-mix(in srgb, var(--gold) 4%, var(--bg));
     box-shadow: 0 30px 80px color-mix(in srgb, var(--bg) 60%, transparent);
   }
   .mood span:first-child { left: calc(50% - 460px); top: calc(50% - 240px); transform: rotate(-10deg); }
@@ -99,37 +102,19 @@
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
     border-radius: var(--r-surface);
-    background:#150e09;
-    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
-    box-shadow:0 20px 50px #0009;
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: 0 18px 44px color-mix(in srgb, var(--bg) 80%, transparent), inset 1px 1px 0 color-mix(in srgb, var(--gold) 20%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
     text-align: center;
   }
   /* Tall phones: the card owns the screen instead of floating over a void. */
   /* Grade 2026-12-31: 600px card centred in an 844px phone left an empty
      bottom third of backdrop; 664px (near splash's 640) balances it. */
   @media (min-height: 700px) { .age-card { min-height: min(664px, calc(100dvh - 64px)); justify-content:space-evenly; } }
-  /* card identity: inset hairline, ember wash from the top, fine grain */
-  .age-card::before {
-    content: '';
-    position: absolute;
-    inset: 6px;
-    border: 1px solid color-mix(in srgb, var(--ember) 14%, transparent);
-    border-radius: calc(var(--r-surface) - 6px);
-    pointer-events: none;
-  }
-  .age-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 60%);
-  }
   .mark {
     width: 34px;
     height: 41px;
     margin: 0 auto -4px;
-    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ember) 35%, transparent));
   }
   .brand {
     margin: 0;
@@ -152,12 +137,12 @@
   .age-primary {
     min-height: 52px;
     width: 100%;
-    border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
-    color: var(--bg);
-    font: 600 17px var(--font-display, Georgia, serif); letter-spacing: .02em;
-    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--cta-border);
+    border-radius: var(--cta-radius);
+    background: var(--cta-bg);
+    color: var(--cta-ink);
+    font: 700 17px var(--font-display, Georgia, serif); letter-spacing: .02em;
+    box-shadow: var(--cta-shadow);
   }
   /* editorial separator: hairline rules meeting a small ember diamond */
   .rule {
@@ -171,23 +156,14 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ember) 35%, transparent), transparent);
+    background: color-mix(in srgb, var(--gold) 26%, transparent);
   }
   .rule span {
     width: 6px;
     height: 6px;
     transform: rotate(45deg);
-    background: var(--ember);
-    opacity: 0.85;
-  }
-  /* a slow ember breath on the mood shapes - still under reduced motion */
-  @media (prefers-reduced-motion: no-preference) {
-    .mood span { animation: ember-breath 9s ease-in-out infinite alternate; }
-    .mood span:last-child { animation-delay: -4.5s; }
-  }
-  @keyframes ember-breath {
-    from { opacity: 0.65; }
-    to   { opacity: 1; }
+    background: var(--gold);
+    opacity: 0.9;
   }
   /* the button is auto-focused by dialogFocus: make the ring deliberate, not a
      yellow double border */
@@ -210,6 +186,7 @@
     text-underline-offset: 3px;
     cursor: pointer;
   }
-  .peek { align-self: center; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--r-pill);
-font-size: 12px; color: var(--ink-dim); }
+  .peek { align-self: center; padding: 7px 12px; border: 0; border-radius: 3px 5px 3px 4px; background: var(--shell-stock);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 18%, transparent), inset 0 1px 0 color-mix(in srgb, var(--gold) 16%, transparent);
+    font-size: 11.5px; letter-spacing: 0.01em; color: var(--ink-dim); }
 </style>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Whole-app ugly audit — r29 (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  ol, ul { font:14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width:1100px; }
+  li { margin-bottom:6px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .warn { color:#ffb37a; }
+</style></head><body>
+<h1>Whole-app ugly audit — r29</h1>
+<p class="sub">Owner ask: "we need to figure out where our ugly is" / "what's slacking and lagging behind the 10/10 criteria." Every surface of the built PWA captured at 360×780 @2x (33 numbered screens), the computed backdrop probed on 14 of them, the root causes fixed at the shared seams. Before = r28 master <code>efd1201</code>; after = r29 tree (build <code>index-1GsZF0RR.js</code> / <code>index-L9bQLnYu.css</code>). Every numbered callout on the A/B images matches the list below. Full notes: <code>whole-app-ugly-audit-r29-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Before: the whole-app baseline (16 surfaces)</h2>
+  <img src="whole-app-ugly-audit-r29-sheet.jpg" alt="Contact sheet of 16 before surfaces: age gate, splash, setup, deck chooser, games hub, hub bottom, Blind Draw intro, Signal intro, The Read intro, Closer intro, Closer run, Browse, Wishes, Write a card, The Record, Tower chooser">
+</div>
+
+<div class="panel">
+  <h2>Age gate — before / after (5 callouts)</h2>
+  <img src="ugly-r29-first-ab.jpg" alt="Age gate before and after with numbered callouts: card stock, flame mark, rule, CTA, fact strip">
+</div>
+<div class="panel">
+  <h2>Splash — before / after (5 callouts)</h2>
+  <img src="ugly-r29-splash-ab.jpg" alt="Splash before and after with numbered callouts: panel, flame, sample card, thread, CTA">
+</div>
+<div class="panel">
+  <h2>Game intro shell (Signal) — before / after (6 callouts)</h2>
+  <img src="ugly-r29-game-ab.jpg" alt="Signal intro before and after with numbered callouts: backdrop, back key, meta line, ember thread, intro copy, CTA">
+</div>
+<div class="panel">
+  <h2>Cascade intro — before / after, the .stage collision (6 callouts)</h2>
+  <img src="ugly-r29-cascade-ab.jpg" alt="Cascade intro before and after with numbered callouts: vignette collision, backdrop, meta and beads, thread, copy, Begin CTA">
+</div>
+<div class="panel">
+  <h2>Closer (Hold That Thought) — before / after (3 callouts)</h2>
+  <img src="ugly-r29-closer-ab.jpg" alt="Closer intro before and after with numbered callouts: backdrop, thread, Begin CTA">
+</div>
+<div class="panel">
+  <h2>Welcome back — before / after (2 callouts)</h2>
+  <img src="ugly-r29-resume-ab.jpg" alt="Welcome back before and after with numbered callouts: resume CTA, unchanged hero and link">
+</div>
+<div class="panel">
+  <h2>Custom deck (Write a card) — before / after (3 callouts)</h2>
+  <img src="ugly-r29-custom-ab.jpg" alt="Custom deck before and after with numbered callouts: back key, card-type tiles, empty panel">
+</div>
+
+<div class="panel">
+  <h2>Where the ugly was — backdrop probe</h2>
+  <table>
+    <tr><th>screen</th><th>before (r28)</th><th>after (r29)</th></tr>
+    <tr><td>age-gate</td><td>felt=no mesh=block bg rgb(10,6,9)</td><td>.age-gate overlay carries its own felt stack</td></tr>
+    <tr><td>splash</td><td>felt=no mesh=block</td><td>felt=YES mesh=none</td></tr>
+    <tr><td>setup, hub, browse, privacy, stage</td><td>felt=YES mesh=block</td><td>unchanged (warm orbs kept)</td></tr>
+    <tr><td>intro-blind-draw</td><td>felt=YES mesh=none table=YES (.stage collision)</td><td>felt=YES mesh=none table=no</td></tr>
+    <tr><td>intro-signal, intro-the-read, intro-life, intro-cascade, intro-stack</td><td>navy + orbs</td><td>felt=YES mesh=none table=no</td></tr>
+    <tr><td>closer-intro, closer-run</td><td>felt=no mesh=block</td><td>felt=YES mesh=none</td></tr>
+    <tr><td>wishes, custom, record</td><td>felt=no mesh=block</td><td>felt=YES mesh=none</td></tr>
+  </table>
+  <p class="sub">Nine screens were still on bare navy <code>--bg</code> (#0a0609) with the Mesh blue/red 90vmax blurred orbs while cards, hub and setup sat on espresso felt.</p>
+</div>
+
+<div class="panel">
+  <h2>Root causes (fixed at the shared seam, not one screen at a time)</h2>
+  <ol>
+    <li><b>Backdrop split-brain — an allowlist.</b> <code>app.css</code> keyed the felt tabletop off <code>#app:has(.stage)</code>, <code>dock-play</code>, <code>browse</code> and <code>privacy-screen</code> only; the Mesh orbs were hidden only under <code>.stage</code>. Every surface added since fell through to navy + orbs.</li>
+    <li><b><code>.stage</code> class collision.</b> <code>#app:has(.stage)</code> applies felt <i>plus</i> a 44% dark vignette overlay, <code>padding-top:0</code> and hides the mesh. r28 renamed The Read's <code>.stage</code> → <code>.play</code>; BlindDraw (<code>span.stage.mg-meta</code>) and Cascade (<code>div.stage.mg-panel</code>) still carried it — the two games ran dimmed under the vignette. Finished all 3 sites.</li>
+    <li><b>Gloss where the rest is matte.</b> Shared CTA tokens were still a glossy gel pill: <code>--cta-border: #ffd9a0</code> cream rim, top-gloss in <code>--cta-shadow</code>, <code>--glow-cta</code> ember bloom. Age gate and Splash had their own hand-rolled glossy ember pills, glowing flame marks, glow diamond/thread sweep, gradient washes, a wrapping fact strip.</li>
+    <li><b>Old minigame chrome.</b> Uppercase sans meta, sans rule/hint/goal/sub, plain "Back" outline pill, glowing EmberThread (drop-shadow line, 7–16px halo caps). Cascade's own 135° ember→pink <code>Begin</code> with #fff.</li>
+    <li><b>Resume / Custom deck one-offs.</b> 999px gradient resume pill; glass Back pill, maroon gradient type chips, radial-wash empty panel with a glowing seal.</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Changed-element list</h2>
+  <ul>
+    <li><b>src/app.css</b> — felt + mesh-hidden rule extended to <code>.mg-shell</code>, <code>.splash</code>, and <code>life, cascade, stack, closer-screen, custom-deck, seed-setup, record, wheel-screen</code> (felt only, no vignette). <code>--cta-border</code> dark ember rim; matte <code>--cta-shadow</code>; <code>--glow-cta</code> neutralised. <code>.ethread-line</code> no drop-shadow; <code>.ethread-cap</code> 6px brass pin (no halo), active 8px.</li>
+    <li><b>AgeGate.svelte</b> — overlay bg → felt stack; matte cardstock card (washes deleted); flame mark no glow; solid brass rule + matte diamond; CTA plate; fact strip stamped tag on one line; ember-breath removed.</li>
+    <li><b>Splash.svelte</b> — panel + sample card matte stock/rim/lip/foot; flame static; CTA plate; thread brass hairline + matte diamond (no sweep); 0 hex / 0 rgb.</li>
+    <li><b>minigame-shared.css</b> — carved matte Back key with gold serif chevron; display-italic meta; serif rule/hint/line/goal/sub.</li>
+    <li><b>BlindDraw.svelte</b> — <code>stage mg-meta</code> → <code>phase mg-meta</code>.</li>
+    <li><b>Cascade.svelte</b> — <code>stage mg-panel</code> → <code>turn mg-panel</code>; own gradient Begin → shared CTA plate; bead glow → matte.</li>
+    <li><b>SetupHeader.svelte</b> — resume pill → shared CTA plate.</li>
+    <li><b>CustomDeck.svelte</b> — Back, P1/P2 toggle, type tiles, empty panel, seal → matte stock tiles, no gradient/glow.</li>
+  </ul>
+</div>
+
+<div class="panel">
+  <h2>Still ugly — deferred, ranked</h2>
+  <ol>
+    <li>Deck chooser: cards over the hero art (low contrast), legend over the illustration, dock overlap, clipped deck pills.</li>
+    <li>Browse: plain brown card panel, clipped deck pills, gradient Next.</li>
+    <li>Games hub bottom: "Two phone" section + room-store notice; GamesHub holds 15 raw hexes → <code>games-frame-contract</code> red.</li>
+    <li>Closer: card top neon gradient edge + diamond, sans body copy.</li>
+    <li>Wishes and Record: sans forms.</li>
+    <li>Play HUD: small icons. 7. Desktop: narrow column.</li>
+    <li>Colour lint: 23 files over baseline (was 25; AgeGate and Splash now 0/0).</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Lagging behind 10/10</h2>
+  <ul>
+    <li><b>Calibrated grades NOT measured</b> — Gemini gateway HTTP 402 (prepayment credits depleted). Last measured (r27: 9.5 both jurors, both scopes) stands.</li>
+    <li><b>Pre-existing red gates:</b> <code>games-frame-contract.test.mjs</code> 1 fail (GamesHub raw hexes); <code>lint-color-tokens</code> 23 files over baseline; <code>npm run counts</code> art drift.</li>
+    <li><b>Three stale journey fixtures fixed</b> (Deadlocked on Dec-30/31 engine changes, not CSS; assertions unchanged): blind-draw repeat-shape redraw → 41 ok; life realIds list → 112 ok; stack ramped beat targets → 37 ok.</li>
+    <li><b>Game breadth:</b> only The Read is flagship; Tether and The Long Way Home not built; hub shelf split not built; Pulse rooms notice remains.</li>
+    <li><b>No S23 on-device run</b> this round (browser 360×780 @2x only).</li>
+  </ul>
+</div>
+</body></html>
