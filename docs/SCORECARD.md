@@ -178,3 +178,23 @@ setup-item1 PASS; fontscale13-small PASS; vibe-strip PASS; a11y PASS; check:svel
 check:types 0 new. (flicker.test.mjs + games-frame-contract still show 3 pre-existing pins
 unrelated to this commit: `.deal` will-change, Browse backdrop-filter, GamesHub #000.)
 Annotated A/B: `C:/tmp/ember-250-AB.png`.
+
+
+## 2027-01-02 r13 card stage (commit 0f37bd4)
+
+Owner: "cards still need a lot of work in terms of card layout and presentation, we have a lot of
+beautiful things we're just not giving them all the stage they need."
+
+Measured cause: on tall phones the floating sheet starts at ~41% of the card while CardArt's
+`.art-treatment` band was 59% (staged) / 62% (plate) tall, so the sheet hid the lower third of the
+art frame — the photo/plate was cut.
+Change (CardArt only): treatment band 41% (staged) / 46% (plate) so the complete frame sits above
+the sheet, flush at the sheet seam. Art window unchanged (41% = 205px on 360x780).
+Tried and rejected: cutting the sheet cap 57% -> 50% / 55% to grow the art window; it fails the
+390x844 @1.3 strict pin (fit floor 0.54, gap 66/97px). A real art-window increase needs a prompt
+typography pass, not a cap cut; sheet rules left untouched.
+Verified: card-art-treatment, card-composition (census 360x780 card=499 sheet=284(57%) art-window=205(41%)),
+card-fit, fontscale13 ALL PASS, fontscale13-small, a11y PASS, build:apk 0.
+APK /c/tmp/ember-apk-release-0f37bd4.apk installed on S23 (RFCW6046DDY); shot C:/tmp/s23-r13-b.png
+viewed: whole MINDFUCK plate medallion above the sheet, sheet flush, topbar stable, 0 tile-memory
+warnings, matte Resume/Next visible.
