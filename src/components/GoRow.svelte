@@ -202,7 +202,11 @@
   @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
   .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sw-input { min-height: 44px; padding: 8px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 0; background: transparent; color: var(--ink); font-family: var(--font-display); font-size: 14px; text-transform: none; letter-spacing: normal; }
+  /* r13v: the safeword field gets the same debossed press-box treatment as the name
+     fields (SetupHeader r13k) — writing INTO the stock, not onto a line. */
+  .sw-input { min-height: 44px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gold) 26%, #1b0f0a); border-radius: 6px 5px 7px 5px / 5px 7px 5px 6px; background: color-mix(in srgb, var(--shell-stock) 94%, #000 6%); color: var(--ink); font-family: var(--font-display); font-size: 14px; text-transform: none; letter-spacing: normal;
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16), 0 1px 0 rgba(255, 226, 178, 0.10); }
+  .sw-input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 55%, #1b0f0a); }
   .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
   .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
   .ic-reason { margin: 4px 0 0; font-size: 11.5px; color: var(--ink-dim); }
