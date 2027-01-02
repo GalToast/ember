@@ -79,7 +79,7 @@
     shoot: 'var(--ember)', wheel: 'var(--p2)', tower: 'var(--ember)', pulse: 'var(--p2)',
     life: 'var(--p2)', 'blind-draw': 'var(--p1)', signal: 'var(--p1)', cascade: 'var(--ember)',
     trade: 'var(--p2)', 'hot-cold': 'var(--ember)', stack: 'var(--p1)',
-    'compliment-rally': 'var(--p2)', 'hold-thought': 'var(--p1)',
+    'compliment-rally': 'var(--p2)', 'hold-thought': 'var(--p1)', 'the-read': 'var(--gold)',
   };
   const toneOf = (id: string): string => GAME_TONE[id] ?? 'var(--ember)';
 

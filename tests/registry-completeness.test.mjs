@@ -6,8 +6,7 @@
  *   2. The reducer file path referenced in registry.ts exists
  *   3. At least one of tests/<id>.test.mjs / tests/<mapped>.test.mjs exists
  *   4. No registry entry exists for an id NOT in games.json minigames
- *   5. All 7 minigames (life/blind-draw/signal/cascade/trade/hot-cold/stack)
- *      have corresponding test files with actual names
+ *   5. All 9 minigames have corresponding test files with actual names
  *
  * Usage: node --experimental-strip-types --no-warnings tests/registry-completeness.test.mjs
  */
@@ -121,9 +120,9 @@ if (extraRegistryIds.length > 0) {
 }
 console.log('PASS: no registry entries for ids outside games.json minigames');
 
-// --- 7. Verify all 8 minigames with their actual test names ---
+// --- 7. Verify all 9 minigames with their actual test names ---
 
-const expectedMinigames = ['life', 'blind-draw', 'signal', 'cascade', 'trade', 'hot-cold', 'stack', 'compliment-rally'];
+const expectedMinigames = ['life', 'the-read', 'blind-draw', 'signal', 'cascade', 'trade', 'hot-cold', 'stack', 'compliment-rally'];
 const actualMinigames = Array.from(minigameIds).sort();
 
 let testNamesOk = true;
@@ -141,7 +140,7 @@ for (const id of expectedMinigames) {
   }
 }
 if (testNamesOk) {
-  console.log('PASS: all 8 minigames have .test.mjs (7 also have .journey.mjs)');
+  console.log('PASS: all 9 minigames have .test.mjs (8 also have .journey.mjs)');
 } else {
   process.exit(1);
 }

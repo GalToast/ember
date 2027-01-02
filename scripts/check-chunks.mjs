@@ -78,10 +78,15 @@ export const BUDGETS = {
   // gap211-registry onto fix300: measured 255,839B index.
   // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
   // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
-  indexBytesMax: 265_700, // Ratcheted 2027-01-01 (2.9.45 card fixes 3868194/8f2756c + r6#16 formatter): measured 265,615B on 8f2756c (was 265,570B at the 8f35a39 ratchet; 15B over old cap blocked `npm run build`)
+  // Ratcheted 2027-01-03 r27 (The Read flagship minigame: reducer+bank+component registered in the
+  // Closer chunk, hub art/tone + roster entry in GamesHub/GAMES): measured index 265,945B
+  // (+328B; GAME_IDS + content entry), total JS 1,559,038B (+25,248B lazy Closer chunk) and
+  // total CSS 268,751B (+8,782B component styles). Payload unchanged under cap.
+  indexBytesMax: 268_000, // was 265,700 (measured 265,615B on 8f2756c); r27 measured 265,945B, ~0.77% headroom
+  // r27 measured 1,559,038B total JS (was 1,533,790B at fd8c8ba); cap keeps ~1% headroom
+  totalJsBytesMax: 1_575_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
-  totalJsBytesMax: 1_550_000,
   singleChunkBytesMax: 700_000,
   // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
   // First CSS budget â€” CSS previously had no ceiling at all.
@@ -142,7 +147,7 @@ export const BUDGETS = {
   // Overflow local-games CSS measured 252,588B on its own base.
   // Ratcheted 2027-01-01 r10 card polish r2 (fibre/rag tabletop + stock mottling, wax bead
   // pips, brass bezel close, debossed stamps/tag): measured 262,673B.
-  totalCssBytesMax: 263_400, // Ratcheted 2027-01-01 r10 card polish r2: measured 262,673B (was 259,253B at round-6/8)
+  totalCssBytesMax: 271_000, // r27 measured 268,751B (was 259,969B at fd8c8ba; +8,782B The Read scoped styles); ~0.8% headroom
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
@@ -174,8 +179,9 @@ export const APK_BUDGETS = {
   // (staged-art manifest at 1,689 frames). Caps keep ~1% headroom.
   // Ratcheted 2026-12-31 grade-fix + overflow merges S23 build:
   // APK index measured 428,379B / total JS 1,843,251B at d9ca5f5.
+  // Ratcheted 2027-01-03 r27: + The Read lazy chunk (~25k); APK index carries +328B (428.7k).
   indexBytesMax: 433_000,
-  totalJsBytesMax: 1_862_000,
+  totalJsBytesMax: 1_890_000,
 };
 
 export function measureChunks(dir = ASSETS) {

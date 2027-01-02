@@ -71,6 +71,16 @@
   {:else if id === 'compliment-rally'}
     <path d="M8 14h34a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H26l-9 9v-9h-9a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6Z" />
     <path d="M25 19l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7Z" />
+  {:else if id === 'the-read'}
+    <path d="M14 38v6l6-6" />
+    <rect x="6" y="8" width="34" height="21" rx="7" />
+    <circle cx="17" cy="18.5" r="2" fill="currentColor" stroke="none" />
+    <circle cx="24" cy="18.5" r="2" fill="currentColor" stroke="none" />
+    <circle cx="31" cy="18.5" r="2" fill="currentColor" stroke="none" />
+    <path d="M56 62l-6-6" />
+    <rect x="24" y="31" width="34" height="22" rx="7" />
+    <circle cx="41" cy="42" r="7" />
+    <circle cx="41" cy="42" r="2.2" fill="currentColor" stroke="none" />
   {:else if id === 'hold-thought'}
     <path d="M6 32c8-10 17-15 26-15s18 5 26 15c-8 10-17 15-26 15S14 42 6 32Z" />
     <circle cx="32" cy="32" r="9" />

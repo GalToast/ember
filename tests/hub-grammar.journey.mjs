@@ -87,9 +87,9 @@ async function rosterState(page) {
 
 async function assertHubLayout(page, errors, tag) {
   const r = await rosterState(page);
-  check(`[${tag}] roster is 9 games-game-* tiles, no anchor`, r.count === 9 && !r.anchor,
+  check(`[${tag}] roster is 10 games-game-* tiles, no anchor`, r.count === 10 && !r.anchor,
     `count=${r.count} anchor=${r.anchor} ids=${r.ids}`);
-  check(`[${tag}] hub intros use .chip-intro (13 total: Shoot+Wheel+Tower+Pulse+9 roster)`, r.intros === 13, `intros=${r.intros}`);
+  check(`[${tag}] hub intros use .chip-intro (14 total: Shoot+Wheel+Tower+Pulse+10 roster)`, r.intros === 14, `intros=${r.intros}`);
   const bad = await introViolations(page);
   check(`[${tag}] every .chip-intro unclamped & fully visible`, bad.length === 0, bad.slice(0, 5).join('; '));
   const art = await page.evaluate(() => {
@@ -100,8 +100,8 @@ async function assertHubLayout(page, errors, tag) {
       hasBand: !!el.querySelector('.game-art .game-motif'),
     }));
   });
-  check(`[${tag}] all 13 tiles carry their own Game Boxes art band + motif`,
-    art.length === 13 && art.every((a) => a.hasBand && a.motif === a.game) && new Set(art.map((a) => a.motif)).size === 13,
+  check(`[${tag}] all 14 tiles carry their own Game Boxes art band + motif`,
+    art.length === 14 && art.every((a) => a.hasBand && a.motif === a.game) && new Set(art.map((a) => a.motif)).size === 14,
     JSON.stringify(art));
   const layout = await page.evaluate(() => {
     const scroll = document.querySelector('.hub-scroll');

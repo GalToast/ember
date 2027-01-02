@@ -102,6 +102,7 @@ export const UNIT_TESTS = [
   ['tests/analyze-extreme-typing.test.mjs'],
   [...STRIP, 'tests/identity-write-queue.test.mjs'],
   [...STRIP, 'tests/cascade.test.mjs'],
+  [...STRIP, 'tests/the-read.test.mjs'],
   ['tests/games-rooms-reset.test.mjs'],
   [...STRIP, 'tests/life.test.mjs'],
   [...STRIP, 'tests/blind-draw.test.mjs'],

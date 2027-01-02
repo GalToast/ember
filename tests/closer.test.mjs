@@ -26,17 +26,17 @@ const GAME_IDS = Object.keys(GAMES);
 
 console.log('F1: GAMES keys match GameId union');
 // 2026-12-18: one-thing retired, compliment-rally promoted to minigame.
-// 10 entries: 8 minigames (life, blind-draw, signal, cascade, trade, hot-cold, stack, compliment-rally)
+// 11 entries: 9 minigames (life, the-read, blind-draw, signal, cascade, trade, hot-cold, stack, compliment-rally)
 // + 2 prompts (hold-thought, anchor with closingRitual).
-assert.strictEqual(GAME_IDS.length, 10, 'GAMES should have 10 entries (8 games + 2 prompts)');
+assert.strictEqual(GAME_IDS.length, 11, 'GAMES should have 11 entries (9 games + 2 prompts)');
 assert.strictEqual(GAME_LIST.length, GAME_IDS.length, 'GAME_LIST should cover the full roster');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 8, 'eight real games should be registered');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 9, 'nine real games should be registered');
 assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 2, 'two prompts should remain');
 // Verify every GameId value appears as a key
 for (const id of GAME_IDS) {
   assert.ok(id in GAMES, `GameId ${id} missing from GAMES keys`);
 }
-console.log('ok   all 10 GameId values present as GAMES keys (8 games + 2 prompts)');
+console.log('ok   all 11 GameId values present as GAMES keys (9 games + 2 prompts)');
 
 console.log('F2: makeRound produces valid CloserRound for all games');
 for (const id of GAME_IDS) {
@@ -48,7 +48,7 @@ for (const id of GAME_IDS) {
   assert.strictEqual(round.rally, 0, `${id}: rally should be 0`);
   assert.ok(round.secondsLeft > 0, `${id}: secondsLeft should be > 0`);
 }
-console.log('ok   makeRound works for all 10 roster entries');
+console.log('ok   makeRound works for all 11 roster entries');
 
 console.log('F3: tick decrements and flips stage at 0');
 for (const id of GAME_IDS) {
@@ -91,7 +91,7 @@ for (const id of GAME_IDS) {
   assert.ok(wl.length > 0, `${id}: warmLine should be non-empty`);
   console.log(`ok   ${id}: warmLine = "${wl}"`);
 }
-console.log('ok   warmLine non-empty for all 10 roster entries');
+console.log('ok   warmLine non-empty for all 11 roster entries');
 
 console.log('F6: pickGames(n, false) returns only players:1 games');
 {

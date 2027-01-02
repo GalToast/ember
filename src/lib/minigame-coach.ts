@@ -9,6 +9,7 @@ export const COACH_LINES = {
   cascade: 'Tap the same choice to grow the chain — split to lose a thread',
   minddraw: 'Draw a shape, then copy it without seeing — use warmth to guide you',
   'compliment-rally': 'Write a compliment, call the rating, pass — reading them right earns a bonus',
+  'the-read': 'One answers in private, one bets and guesses — save the ×4 chip for what you are sure of',
 } as const;
 
 export type CoachLineKey = keyof typeof COACH_LINES;

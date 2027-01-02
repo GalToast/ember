@@ -30,6 +30,7 @@ mkdirSync(OUT, { recursive: true });
 const GAMES = [
   { id: 'life', name: 'A Life', begin: '[data-testid="life-pass-to-b"],[data-testid="life-begin"]' },
   { id: 'cascade', name: 'Cascade', begin: '[data-testid="cascade-begin"]' },
+  { id: 'the-read', name: 'The Read', begin: '[data-testid="the-read-begin"]' },
   { id: 'signal', name: 'Signal', begin: '[data-testid="signal-begin"]' },
   { id: 'blind-draw', name: 'Blind Draw', begin: '[data-testid="blind-draw-begin"]' },
   { id: 'hot-cold', name: 'Hot & Cold', begin: '[data-testid="hot-cold-begin"]' },

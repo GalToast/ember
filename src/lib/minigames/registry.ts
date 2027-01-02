@@ -19,6 +19,7 @@ import HotCold from '../../components/minigames/HotCold.svelte';
 import Trade from '../../components/minigames/Trade.svelte';
 import Stack from '../../components/minigames/Stack.svelte';
 import ComplimentRally from '../../components/minigames/ComplimentRally.svelte';
+import TheRead from '../../components/minigames/TheRead.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit;
@@ -41,6 +42,7 @@ export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
   trade: { component: Trade, reducer: 'src/lib/minigames/trade.ts' },
   stack: { component: Stack, reducer: 'src/lib/minigames/stack.ts' },
   'compliment-rally': { component: ComplimentRally, reducer: 'src/lib/minigames/compliment-rally.ts', oncomplete: true },
+  'the-read': { component: TheRead, reducer: 'src/lib/minigames/the-read.ts', oncomplete: true },
 };
 
 export function minigameFor(id: GameId): MinigameEntry | null {

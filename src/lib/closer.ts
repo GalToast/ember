@@ -33,6 +33,7 @@ export const GAME_IDS = [
   'compliment-rally',
   'hot-cold',
   'stack',
+  'the-read',
   'anchor',
 ] as const;
 

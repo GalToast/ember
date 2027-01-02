@@ -16,6 +16,20 @@
       "suggests": []
     },
     {
+      "id": "the-read",
+      "name": "The Read",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 720,
+      "kind": "minigame",
+      "intro": "A game show for two. One of you answers about yourself, in private. The other bets a chip and reads the answer.",
+      "warm": "The score is tonight's. The knowing is yours.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "blind-draw",
       "name": "Blind Draw",
       "group": "closeness",
