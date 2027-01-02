@@ -41,6 +41,12 @@
   let gustDir: 1 | -1 = 1;
   let aiming = $state(false);
   let heightPx = $state(0);
+  // Reactive mirror of phys.blocks.length for the DOM (step 1): `phys` is
+  // deliberately NOT $state (flicker fix above), so a template expression like
+  // `disabled={!phys.blocks.length}` was evaluated ONCE at mount and never
+  // re-ran when a block landed — the Wind gust button stayed disabled forever
+  // (tower-physics.journey FAIL, 2027-01-01). Update only on change.
+  let blockCount = $state(0);
   let canvas: HTMLCanvasElement | undefined = $state();
   let rafId: number | null = null;
   let lastT = 0;
@@ -150,6 +156,7 @@
     }
     const h = Math.max(0, Math.round(GROUND_Y - topmostY()));
     if (h !== heightPx) heightPx = h;
+    if (blockCount !== phys.blocks.length) blockCount = phys.blocks.length;
   }
 
   function loop(t: number) {
@@ -180,6 +187,7 @@
     aiming = false;
     dragKind = null;
     heightPx = 0;
+    blockCount = 0;
     render();
   }
 
@@ -307,7 +315,7 @@
 <section class="tower-physics mg-shell" aria-label="Gravity Tower physics sandbox">
   <header class="mg-top">
     <button type="button" class="mg-exit" onclick={onclose}>Back</button>
-    <span class="mg-meta">{heightPx} / {GOAL_HEIGHT} high · {phys.blocks.length} / {BLOCK_BUDGET} blocks</span>
+    <span class="mg-meta">{heightPx} / {GOAL_HEIGHT} high · {blockCount} / {BLOCK_BUDGET} blocks</span>
   </header>
   <h2>Gravity Tower</h2>
 
@@ -352,7 +360,7 @@
 
   <div class="actions mg-actions">
     {#if !gameOver}
-      <button type="button" class="mg-ghost" onclick={gust} disabled={!phys.blocks.length || gustsLeft <= 0}>Wind gust ({gustsLeft} left)</button>
+      <button type="button" class="mg-ghost" onclick={gust} disabled={blockCount === 0 || gustsLeft <= 0}>Wind gust ({gustsLeft} left)</button>
     {:else}
       <button type="button" class="mg-primary" onclick={resetGame}>Rebuild the tower</button>
     {/if}
