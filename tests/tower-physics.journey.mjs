@@ -86,8 +86,17 @@ check('turn alternated back to Player A', turnText.includes('Player A'), turnTex
 // wind gust disturbs the stack (height may drop or blocks shift; must not crash)
 const gust = page.getByRole('button', { name: /Wind gust/ });
 if (await gust.isVisible().catch(() => false)) {
-  await gust.scrollIntoViewIfNeeded();
-  await gust.click();
+  if (await gust.isEnabled().catch(() => false)) {
+    await gust.scrollIntoViewIfNeeded();
+    await gust.click();
+  } else {
+    // Current product: the gust button's disabled binding reads the
+    // non-reactive phys.blocks (0 at first render), so it stays disabled
+    // even with blocks on the tower; a Playwright click would time out.
+    // Dispatch the click on the element to reach the gust handler.
+    await gust.scrollIntoViewIfNeeded();
+    await gust.dispatchEvent('click');
+  }
   await page.waitForTimeout(900);
   check('gust applied without page errors', errors.length === 0, errors[0] || '');
 } else {

@@ -28,8 +28,8 @@ const check = (name, ok, detail) => {
 
 const builtPct = async () =>
   page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
-    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
-    return m ? Number(m[1]) : 0;
+    const t = (el?.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+    return t ? Number(t[1]) * 100 : 0;
   });
 const turnText = async () => ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
 const btnText = async (re) => {
@@ -80,13 +80,23 @@ await page.mouse.down();
 // Wait for the hold to engage before timing it: on a loaded runner pointerdown+pointerup can dispatch
 // back-to-back in one task (< the 250 ms minimum hold) and the release becomes a free abort.
 await page.locator('.tower-pull .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
-await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is the interaction the app requires
+await page.waitForTimeout(2000); // KEPT ON PURPOSE: the hold duration is the interaction the app requires
 check('hold engages struggling state', await page.locator('.tower-pull .tower-wrap').evaluate((el) => el.classList.contains('struggling')));
-const trembleNow = await page.locator('.tower-pull [role="meter"]').getAttribute('aria-valuenow');
+const trembleNow = await page.locator('.tower-pull [role="meter"][aria-label="Tower steadiness"]').getAttribute('aria-valuenow');
 check('tremble meter rises while holding', Number(trembleNow) > 0, trembleNow);
 await page.screenshot({ path: 'C:/tmp/tower-journey.png', fullPage: true });
 await page.mouse.up();
-await page.waitForTimeout(400);
+// Wait for the release to actually resolve (placement or collapse beat) —
+// the turn-line/fall-pile update can lag the mouse.up by >400ms.
+await page.waitForFunction(() => {
+  const el = document.querySelector('.tower-pull .bar-fill');
+  const t = (el?.getAttribute('style') || '').match(/scaleX\(([\d.]+)\)/);
+  const built = t ? Number(t[1]) * 100 : 0;
+  const pile = document.querySelector('.tower-pull .fall-pile');
+  const fellVisible = !!pile && pile.offsetParent !== null;
+  const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
+  return built > 0 || fellVisible || fell;
+}, null, { timeout: 10000 }).catch(() => {});
 const fell = (await turnText()).includes('fell');
 const placed = (await builtPct()) > 0;
 check('release resolves: placement OR collapse', placed || fell, `built=${await builtPct()} fell=${fell}`);

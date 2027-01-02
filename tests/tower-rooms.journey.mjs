@@ -8,14 +8,14 @@
  * seq + catchUp pulls are the wire; the UI only ever replays. Needs a
  * room-bound build (VITE_ROOMS_URL) + live store:
  *   VITE_ROOMS_URL=http://127.0.0.1:8891 node node_modules/vite/bin/vite.js build
- *   BASE=http://127.0.0.1:4173 node tests/tower-rooms.journey.mjs
+ *   BASE=http://127.0.0.1:5223 node tests/tower-rooms.journey.mjs
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
 import { assertBase } from './lib/base-guard.mjs';
-const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const BASE = process.env.BASE || 'http://127.0.0.1:5223';
 await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 
@@ -151,7 +151,6 @@ check('A: sees B move — your move again', aAgain.includes('Your move'), aAgain
 await A.page.getByRole('button', { name: /^Close$/ }).click().catch(() => {});
 await A.page.locator('[data-testid^="room-leave-"]').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await A.page.locator(`[data-testid^="room-leave-"]`).first().click().catch(() => {});
-await A.page.locator(`[data-testid^="room-leave-confirm-"]`).first().click().catch(() => {});
 
 await browser.close();
 console.log(fail ? `\nTOWER ROOMS JOURNEY FAIL (${fail})` : '\nTOWER ROOMS JOURNEY PASS');

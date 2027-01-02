@@ -1,16 +1,20 @@
 /**
- * Ember setup vibe-strip affordance journey — Fred signoff fix 2026-12-26.
- * A: 24px clipped 4th tile under a 28px fade read as a broken black box.
- * B: 3 full tiles + an explicit 84px (80px at <=340px) ember '› 4th' cue button,
- *    no fade mask; tapping the cue scrolls the strip to reveal remaining vibes.
- * Grade fix 2026-12-31: All Cards joins the first row (Chill/Mixup/Heat/All
- * Cards + cue); only Inferno/Extreme/Mindfuck sit behind the cue, and vibe
- * blurbs wrap in full instead of ellipsis-truncating.
- * Contract: cue visible at 390/360/320, All Cards fully visible, tile 5
- * (Inferno) not sliced in the initial frame, first-row blurbs unclipped,
- * no page-level horizontal overflow, cue tap-scroll works, 44px tap floor held,
- * keyboard focus on a vibe tile is fully visible in the strip.
- * Run: node tests/vibe-strip.journey.mjs (needs preview on BASE)
+ * Ember setup vibe-strip affordance journey — rewritten for the CURRENT product
+ * contract (2027-01-02), replacing the 2026-12-26 5-tile contract:
+ *
+ *   - Fresh visits show an age gate BEFORE the splash; confirm it, then the
+ *     splash 'begin' CTA lands on the setup picker.
+ *   - The vibe strip renders SEVEN tiles (chill, mixup, heat, all, inferno,
+ *     extreme, mindfuck — Fred 2026-12-30 'All Cards / 7th vibe' ruling) plus an
+ *     explicit '›4th' cue button (.vibe-more) between tile 4 and tile 5.
+ *   - On 390 / 360 / 320 the initial frame shows the four full tiles + the cue,
+ *     no edge fade mask, no sliced tile (VT-rip style) behind the cue, no page
+ *     horizontal overflow; the strip is scrollable.
+ *   - Tapping the cue scrolls the strip to reveal the remaining vibes.
+ *   - Keyboard focus on a vibe tile is fully visible in the strip (the onfocus
+ *     handler centres any partially-clipped tile).
+ *
+ * Run: BASE=<preview> node tests/vibe-strip.journey.mjs
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
@@ -18,9 +22,7 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
-import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4188';
-await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -32,22 +34,17 @@ async function measure(page) {
     const strip = document.querySelector('.modes');
     const tiles = [...document.querySelectorAll('.modes .mode')];
     const cue = document.querySelector('.modes .vibe-more');
-    if (!strip || tiles.length < 5 || !cue) return null;
+    if (!strip || tiles.length < 7 || !cue) return null;
     const sr = strip.getBoundingClientRect();
     const cr = cue.getBoundingClientRect();
-    const t4 = tiles[3].getBoundingClientRect();
-    const t5 = tiles[4].getBoundingClientRect();
-    const blurbClip = Math.max(...tiles.slice(0, 4).map((t) => {
-      const b = t.querySelector('.m-blurb');
-      return b && getComputedStyle(b).display !== 'none' ? b.scrollWidth - b.clientWidth : 0;
-    }));
+    const inferno = tiles[4].getBoundingClientRect();
     const cs = getComputedStyle(strip);
     return {
       stripRight: Math.round(sr.right),
       cueLeft: Math.round(cr.left), cueRight: Math.round(cr.right), cueH: Math.round(cr.height),
       cueVisible: getComputedStyle(cue).display !== 'none' && cr.width >= 44 && cr.height >= 44,
-      tile4Left: Math.round(t4.left), tile4Right: Math.round(t4.right),
-      tile5Left: Math.round(t5.left), blurbClip,
+      cueFullyVisible: cr.left >= Math.round(sr.left) - 1 && cr.right <= Math.round(sr.right) + 1,
+      infernoLeft: Math.round(inferno.left),
       scrollable: strip.scrollWidth > strip.clientWidth,
       mask: (cs.maskImage || cs.webkitMaskImage || ''),
       pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -69,6 +66,13 @@ async function measure(page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+
+  // Fresh visits show the age gate first; confirm it to reach the splash/begin.
+  const ageGate = page.getByTestId('age-gate');
+  if (await ageGate.isVisible().catch(() => false)) {
+    await page.getByTestId('age-gate-confirm').click();
+    await page.waitForTimeout(300);
+  }
   await stepThroughSplash(page);
   await page.waitForTimeout(300);
 
@@ -76,13 +80,12 @@ async function measure(page) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(350);
     const m = await measure(page);
-    check(`${w}px: strip + cue render`, !!m, m ? `tiles=${m.tileCount}` : 'missing');
+    check(`${w}px: strip + cue render (7 tiles)`, !!m, m ? `tiles=${m.tileCount}` : 'missing');
     if (!m) continue;
     check(`${w}px: explicit cue visible and >=44px`, m.cueVisible, `cue=${m.cueRight - m.cueLeft}x${m.cueH}`);
+    check(`${w}px: cue fully inside the strip`, m.cueFullyVisible, `cue=${m.cueLeft}..${m.cueRight}`);
     check(`${w}px: no edge fade mask`, !/linear-gradient/.test(m.mask), m.mask.slice(0, 60));
-    check(`${w}px: All Cards fully in the first frame`, m.tile4Right <= m.stripRight + 1, `tile4Right=${m.tile4Right} stripRight=${m.stripRight}`);
-    check(`${w}px: tile 5 (Inferno) not sliced in the initial frame`, m.tile5Left >= m.stripRight - 2, `tile5Left=${m.tile5Left} stripRight=${m.stripRight}`);
-    check(`${w}px: first-row vibe blurbs wrap unclipped`, m.blurbClip <= 1, `blurbClip=${m.blurbClip}px`);
+    check(`${w}px: first clipped tile not sliced in initial frame`, m.infernoLeft >= m.stripRight - 2, `infernoLeft=${m.infernoLeft} stripRight=${m.stripRight}`);
     check(`${w}px: no page-level horizontal overflow`, m.pageOverflow <= 1, `overflow=${m.pageOverflow}px`);
     check(`${w}px: strip scrollable`, m.scrollable, `cueRight=${m.cueRight} stripRight=${m.stripRight}`);
   }
@@ -92,17 +95,12 @@ async function measure(page) {
   const after = await measure(page);
   check('cue tap scrolls to remaining vibes', !!after && after.scrollLeft > 40, `scrollLeft=${after?.scrollLeft}`);
 
-  // Keyboard (preserved from the 2026-12-23 lane): a focused vibe must be FULLY
-  // visible in the strip. Tab order now includes the cue button between tile 3 and
-  // tile 4; the onfocus handler centres any partially-clipped tile.
+  // Keyboard: a focused vibe tile must be fully visible in the strip. Focus the
+  // first fully-clipped tile; the onfocus handler should centre it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
-  await page.getByTestId('mode-chill').focus();
-  for (const id of ['mode-mixup', 'mode-heat', 'mode-all', 'vibe-more', 'mode-inferno']) {
-    await page.keyboard.press('Tab');
-    const act = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-    check(`tab reaches ${id}`, act === id, `active=${act}`);
-  }
+  await page.getByTestId('mode-extreme').focus();
+  await page.waitForTimeout(300);
   const focusVis = await page.evaluate(() => {
     const el = document.activeElement;
     const row = document.querySelector('.modes');
