@@ -305,7 +305,11 @@ h1[tabindex='-1']:focus { outline: none; }
   border-radius: var(--cta-radius);
   color: var(--ink);
   /* r13c: PRESSED-IN cardstock tile, not a raised chip — dark wall at top, lit lip at the
-     bottom edge (the light comes from above, so a deboss reads inverted). */
+     bottom edge (the light comes from above, so a deboss reads inverted).
+     r13e: --shell-stock = --bg = #0a0609 still paints near-BLACK tiles that jurors call
+     "stark black-outlined pills". Ghost tiles in the dock now share the felt tray tone
+     (one step above the recess) so they read as inlaid tiles, not black chips. */
+  background-color: color-mix(in srgb, var(--bg) 55%, #241a20);
   background-image: url('./textures/paper-fiber.webp');
   background-size: 110px 110px;
   background-blend-mode: soft-light;

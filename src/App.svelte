@@ -1735,11 +1735,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
+  .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px;
+    /* r13e: the turn line is the loudest HUD text — stamp it into the felt like the card
+       meta (pressed wall + lit lip), not flat white UI text. */
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 232, 188, 0.14); }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
   .turn-ind.a::before { background: var(--p1); }
   .turn-ind.b::before { background: var(--p2); }
+  /* r13e: token counters are peg-board tallies, not notification badges — deboss + serif. */
+  .tk, .tk-who, .skips-n { text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.75), 0 -1px 0 rgba(255, 232, 188, 0.10); }
+  .skips-n { font-family: var(--font-display, Georgia, serif); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
@@ -1996,9 +2002,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .dock.glass {
     /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
        no frosted glass, no glowing pill. 48px+ controls unchanged.
-       r13c: the tray is a felt RECESS — dark wall at top (light falls in), lit far edge. */
-    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px), var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
+       r13c: the tray is a felt RECESS — dark wall at top (light falls in), lit far edge.
+       r13e: --stock-ink (#0a0609) made the tray read as a GLOSSY BLACK APP BAR against the
+       #1a1216 felt — jurors x5: "stark black-outlined pills / boxy container". The tray
+       background is now the FELT itself (lightened, grained), so the buttons sit IN the
+       table, not in a black pill. */
+    background:
+      url('../textures/paper-fiber.webp'),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px),
+      color-mix(in srgb, var(--bg) 55%, #241a20);
+    background-size: 110px 110px, auto, auto;
+    background-blend-mode: overlay, normal, normal;
+    border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
     border-radius: 6px;
     box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
   }
@@ -2085,10 +2100,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      weight + divider leaked into the sheet through `.dock .retire` and made it look
      disabled for no reason; the sheet renders it as an ordinary quiet row. */
   .more-sheet .retire { opacity: 0.9; }
-  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
+  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px;
+    /* r13e: dock labels are stamped ink, not white UI text — deboss + slight dim. */
+    color: color-mix(in srgb, var(--ink) 92%, #d8c4a4);
+    text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 232, 188, 0.12); }
   /* Next is THE action: filled ember, taller, takes the dock's spare width
      (the old row left a dead gap before the overflow button). */
-  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: var(--cta-ink); background: var(--cta-bg); border: 1px solid var(--cta-border); box-shadow: var(--cta-shadow); }
+  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: var(--cta-ink); background: var(--cta-bg); border: 1px solid var(--cta-border); box-shadow: var(--cta-shadow);
+    /* r13e: the CTA label is INK-STAMPED onto the pressed tile (darker wall above the
+       glyph edge, warm lip below) — not floating white type. */
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 -1px 0 rgba(255, 220, 176, 0.18); }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
     /* Six controls on a 360px screen. Measured before: 369px of content in a 334px pill, with
