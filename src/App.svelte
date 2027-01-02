@@ -11,7 +11,8 @@
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
-  import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, customNeedsConsent, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { connectionBlocks } from './lib/pwa/prefetch.svelte';
+import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, customNeedsConsent, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -183,6 +184,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Flicker fix: preload secondary-screen chunks on idle so a first visit
   // never swaps the current screen for "Warming up…" then pops the real one.
   $effect(() => {
+    // saveData / very slow links: no speculative fetches, not even screen chunks —
+    // they load on tap (user intent). Restores the offline-prefetch contract the
+    // flicker preload broke transitively (the games preload pulls spark.json via
+    // GamesHub's static deck import).
+    if (connectionBlocks()) return;
     const keys = ['browse', 'games', 'custom', 'privacy', 'record', 'seed', 'celebrate', 'private', 'shoot', 'wheel', 'closer'] as const;
     const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
     const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
