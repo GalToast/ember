@@ -83,6 +83,12 @@ public class MainActivity extends BridgeActivity {
     return false;
   }
 
+  // #480 hardening (2027-01-02): the dispatcher callback used to setEnabled(false)
+  // permanently after one fallback exit, so EVERY later Back — including mid-night —
+  // exited for the rest of the process lifetime even after the SPA registered
+  // setReady(true). Re-enable on every WebView page load so a late SPA registration
+  // is honoured and the in-app guard survives the first early press.
+
   // S23 / Android 13 device walk (#480): hardware BACK can reach dispatchKeyEvent
   // without ever calling onBackPressed(). Intercept KEYCODE_BACK here as well so
   // the in-app pause guard actually fires instead of exiting to the launcher.
@@ -104,21 +110,31 @@ public class MainActivity extends BridgeActivity {
   // Capacitor 8 / Android 13+ predictive back routes through OnBackPressedDispatcher,
   // bypassing both onBackPressed() and dispatchKeyEvent(). Register a higher-priority
   // callback so the #480 in-app pause guard actually fires on the S23.
+  private OnBackPressedCallback backCallback;
+
   private void registerBackDispatcher() {
-    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+    backCallback = new OnBackPressedCallback(true) {
       @Override public void handleOnBackPressed() {
         Log.d("EmberBack", "dispatcher callback fired; nightLive=" + nightLive);
         if (handleBack()) return;
         setEnabled(false);
         getOnBackPressedDispatcher().onBackPressed();
       }
-    });
+    };
+    getOnBackPressedDispatcher().addCallback(this, backCallback);
   }
 
   @Override
   public void onWindowFocusChanged(boolean hasFocus) {
     super.onWindowFocusChanged(hasFocus);
     if (hasFocus) {
+      // #480 hardening: re-arm the back callback whenever the WebView regains focus.
+      // A fallback exit disabled it; without this re-enable the guard stayed dead for
+      // the process lifetime and every later Back exited the app mid-night.
+      if (backCallback != null && !backCallback.isEnabled()) {
+        Log.d("EmberBack", "re-enabling back dispatcher callback");
+        backCallback.setEnabled(true);
+      }
       getWindow().getDecorView().setSystemUiVisibility(
           View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
               | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
