@@ -19,13 +19,27 @@ const check = (name, ok, detail) => {
 
 const phase = async () => await page.getByTestId('trade').getAttribute('data-phase');
 
-const fill = async () => {
-  for (let i = 0; i < 3; i++) {
+const fill = async (preferTopId = null) => {
+  // Each seat is shown the deal in a DIFFERENT order (fix300 #23), so identical
+  // click sequences do not produce identical rankings. To force a shared TOP
+  // pick, the second ranker must click the same prompt id first.
+  if (preferTopId) {
+    const t = page.locator(`[data-testid="trade-place-${preferTopId}"]`);
+    if ((await t.count()) === 1) { await t.click(); await page.waitForTimeout(60); }
+  }
+  for (let i = 0; i < (preferTopId ? 2 : 3); i++) {
     const chip = page.locator('[data-testid^="trade-place-"]').first();
     if ((await chip.count()) === 0) break;
     await chip.click();
     await page.waitForTimeout(60);
   }
+};
+const fillCapture = async () => {
+  // Click the first chip three times as rank one does; remember which prompt id it was.
+  const first = page.locator('[data-testid^="trade-place-"]').first();
+  const topId = (((await first.getAttribute('data-testid')) || '').replace('trade-place-', '')) || null;
+  await fill();
+  return topId;
 };
 
 const rankTurn = async (moveFirstDown) => {
@@ -80,6 +94,10 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  // fix200 #73: the tap always acts as the CURRENT proposer seat, so the other
+  // seat must take the proposer seat before agreeing (one tap = one seat's act).
+  await page.getByTestId('trade-switch').click();
+  await page.waitForTimeout(60);
   await pick.click(); // the other seat agrees
 }
 check('the round settles into play', (await phase()) === 'play', await phase());
@@ -91,7 +109,7 @@ check('the round shows what it was worth to each of you', /worth \d+ to you and 
 await page.getByTestId('trade-next').click();
 check('round 2 begins with player one ranking', (await phase()) === 'rank' && /player one/i.test((await page.getByTestId('trade-who').textContent()) || ''));
 
-await fill();
+const r2top = await fillCapture();
 check('round 2 player one ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
 check('locking round 2 hands over to the veil', (await phase()) === 'veil');
@@ -99,7 +117,7 @@ check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-
 await page.getByTestId('trade-veil').click();
 check('player two ranks next', (await phase()) === 'rank' && /player two/i.test((await page.getByTestId('trade-who').textContent()) || ''));
 
-await fill();
+await fill(r2top);
 check('round 2 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
 // Same top pick: settles free at the second lock, orders never shown.
@@ -111,6 +129,10 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  // fix200 #73: the tap always acts as the CURRENT proposer seat, so the other
+  // seat must take the proposer seat before agreeing (one tap = one seat's act).
+  await page.getByTestId('trade-switch').click();
+  await page.waitForTimeout(60);
   await pick.click(); // the other seat agrees
 }
 check('round 2 settles into play', (await phase()) === 'play', await phase());
@@ -121,7 +143,7 @@ check('the round shows what it was worth to each of you', /worth \d+ to you and 
 await page.getByTestId('trade-next').click();
 check('round 3 begins with player one ranking', (await phase()) === 'rank' && /player one/i.test((await page.getByTestId('trade-who').textContent()) || ''));
 
-await fill();
+const r3top = await fillCapture();
 check('round 3 player one ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
 check('locking round 3 hands over to the veil', (await phase()) === 'veil');
@@ -129,7 +151,7 @@ check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-
 await page.getByTestId('trade-veil').click();
 check('player two ranks next', (await phase()) === 'rank' && /player two/i.test((await page.getByTestId('trade-who').textContent()) || ''));
 
-await fill();
+await fill(r3top);
 check('round 3 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
 // Same top pick: settles free at the second lock, orders never shown.
@@ -141,6 +163,10 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  // fix200 #73: the tap always acts as the CURRENT proposer seat, so the other
+  // seat must take the proposer seat before agreeing (one tap = one seat's act).
+  await page.getByTestId('trade-switch').click();
+  await page.waitForTimeout(60);
   await pick.click(); // the other seat agrees
 }
 check('round 3 settles into play', (await phase()) === 'play', await phase());
