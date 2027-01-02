@@ -265,11 +265,16 @@ Receipts: C:/tmp/r16-battery.log, C:/tmp/r18-battery.log, C:/tmp/r21-battery.log
 C:/tmp/ember-scorecard-cal-r{15-1,16-1,16-plate,17-plate,18-plate,19-plate,20-plate,21-plate}.md,
 captures C:/tmp/r11-scorecard/r{15-1,16-1,16-plate,17-plate,18-plate,19-plate,20-plate,21-plate}.png.
 
-Disk: 46 stale `ember-apk-release-*.apk` builds from this campaign removed from C:/tmp (1.4 GB).
-C: free went 3.5 -> 4.9 GiB; guard floor is 8 GiB, so `npm run build:apk` (prebuild disk-guard)
-still refuses. The 6 MB dist builds in r16–r21 used the documented `SKIP_DISK_GUARD=1` switch.
-APK release build + S23 install are blocked until C: is back above 8 GiB (stale `C:/tmp/ember-*`
-scratch worktrees, ~200-500 MB each, are the obvious candidates; not deleted without owner OK).
+Disk: 46 stale `ember-apk-release-*.apk` builds from this campaign removed from C:/tmp (1.4 GB);
+C: free went 3.5 -> 4.9 GiB, so the 6 MB dist builds in r16–r21 first used the documented
+`SKIP_DISK_GUARD=1` switch (guard floor 8 GiB). Other lanes then freed space: C: returned to
+44 GiB free and the guarded path verified — `npm run build:apk` OK (disk-guard OK 43.33 GiB),
+release APK `/c/tmp/ember-apk-release-f570136.apk` (34,271,850 B; signing-verify OK) installed
+on S23 RFCW6046DDY, launched 2.9.49: 0 FATAL/Uncaught, TILE_MEM_WARNINGS_8S=0, stage mode shows
+the brass latch plate (tap exits fullscreen) and the full prompt fits once the one-time hint
+fades. Device shots: C:/tmp/s23-r21-welcome.png, s23-r21-card.png, s23-r21-stage2.png.
+The plate gauge ticks are verified in the 360x780@2x browser captures (r21-plate), not on the
+device (the resumed night dealt staged-art AFTER DARK cards).
 
 Next for cardcraft: asset-side deck-art program (per-deck engraved plate family, real fibre scans,
 foil/emboss specular), not more CSS; shell next: close button as integrated corner tag/latch,
