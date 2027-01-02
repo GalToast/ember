@@ -434,7 +434,7 @@
     margin-left: 2px;
     border-radius: 2px;
     pointer-events: none;
-    background: linear-gradient(180deg, #e0b070, #8a5a2a 40%, #4a2f14);
+    background: color-mix(in srgb, var(--gold) 60%, #4a2f14);
     box-shadow: 0 1px 0 rgba(255, 232, 188, 0.18), 0 0 0 1px rgba(8, 4, 3, 0.55);
   }
   .mx-handle {
@@ -450,7 +450,7 @@
     place-items: center;
     font: 700 11px/1 system-ui, sans-serif;
     color: #2a0f06;
-    background: radial-gradient(circle at 34% 30%, #e8bf82, #b07a3c 52%, #5c3818);
+    background: color-mix(in srgb, var(--gold) 55%, #4a2f14);
     box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.5), inset 0 -2px 3px rgba(20, 10, 4, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6);
   }
 
@@ -736,15 +736,16 @@
        magenta) with a travelling white sweep and a glowing orb handle — the loudest digital
        tell on the welcome screen. Now it is a stamped groove: one oxblood->ember->pale-gold
        ramp inside the palette, matte, no sweep, no neon. */
-    background: inset 0 0 0 1px rgba(0, 0, 0, 0.55),
-      linear-gradient(90deg, #3a1410, #6b2e14 40%, var(--ember) 82%, #b98a4a);
-    opacity: 0.55;
+    /* r35: flat pressed groove (was an oxblood->gold ramp). */
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 -1px 0 color-mix(in srgb, var(--gold) 18%, transparent);
+    opacity: 1;
   }
   .mx-rail-inner::after {
     height: 3px; top: 14px; opacity: 1;
     /* r33: matte oxblood -> brass fill (the ember-to-cream ramp read as a neon SaaS slider). */
-    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 28%, var(--bg)), color-mix(in srgb, var(--ember) 68%, var(--bg)) 55%, var(--gold));
-    background-size: 100% 100%;
+    /* r35: single matte burnt-oxide fill, no three-stop ramp. */
+    background: color-mix(in srgb, var(--ember) 58%, var(--cta-bg));
     animation: none;
     transition: width 0.18s ease;
   }
@@ -752,8 +753,7 @@
     width: 28px; height: 28px;
     /* r13j: a STAMPED BRASS PIP, not a glowing orb. Matte metal, debossed numeral,
        contact shadow only — the 18px ember halo was the brightest thing on the screen. */
-    background:
-      radial-gradient(circle at 34% 28%, #f0d6ae 0%, #c79a5e 38%, #8a5a26 72%, #4a2c10 100%);
+    background: color-mix(in srgb, var(--gold) 58%, #4a2c10);
     border: 1px solid #2b1a0a;
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.6),
@@ -763,7 +763,7 @@
     font-family: var(--font-display, Georgia, serif);
     font-weight: 700;
     color: #24140a;
-    text-shadow: 0 1px 0 rgba(255, 236, 200, 0.35);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 35%, transparent);
     transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
   }
   .mx-rail:active .mx-handle { scale: 1.14; }

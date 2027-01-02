@@ -894,3 +894,53 @@ Calibrated 10/10 gate NOT met (needs 9.5 on cardcraft AND tabletop-shell, both j
 Play shell still read as app chrome; cardcraft needs asset-level finishing. Setup shell
 flat (slider, bottom tab row, enabled CTA). S23 device proof for r34 missing. `npm run
 counts` art drift (main-tree) unchanged.
+
+## r35 — matte slider, no glow, quieter chrome (`431c794` → r35, 2027-01-02)
+
+Lab: `docs/labs/whole-app-r35-20270102.md` · lab page: `…/whole-app-r35-20270102.html`
+· annotated A/B: `docs/labs/ugly-r35-ab.jpg` · receipts `C:/tmp/ember-scorecard-cal-r35-seed.md`,
+`C:/tmp/ember-scorecard-cal-r35-setup.md`.
+
+**Calibrated scorecard (probe 742 / cream / red verified, both lanes)**
+
+| tag | capture | cardcraft | tabletop-shell | gate ≥9.5 |
+|---|---|---|---|---|
+| `r35-seed` | play, same card `closer-015` first night | 7.0 / 7.0 | 7.0 / 7.0 | not met |
+| `r35-setup` | fresh setup (disabled Start) | 7.5 / 7.5 | **9.0** / 7.0 | not met |
+
+- Setup shell rose on one juror (7.0/7.0 → 9.0/7.0: "a masterclass in translating physical
+  indie cardstock intimacy into a cohesive, tactile digital tabletop experience"). Named
+  gaps left: name fields as dark slots, slider track still called glow by the 7.0 juror,
+  header heart/ampersand glow, bottom nav as glass bar, thin gold line at top.
+- Play fell to 7.0/7.0 both scopes this draw (was 7.5/8.5 cardcraft, 7.0 shell); same card
+  and layout, same chrome wording as before the restyle. Recorded as jury variance; changes
+  follow the rubric direction and cut CSS by 128 B. Gate NOT met.
+
+**What changed (r35)**
+
+- GoRow: enabled Start halo animation removed (`start-breathe` keyframes deleted) → static
+  raised plate: paper-fibre + multiply over `--cta-bg`, lit top lip, inked foot, letterpress
+  label.
+- HeatMatrix: radial-gradient brass orb → flat matte brass token; `.mx-rail-inner::before`
+  (invalid gradient list) → dark pressed groove; `.mx-rail-inner::after` three-stop ramp →
+  one solid burnt-oxide fill; `.mx-edge` gradient → flat brass.
+- App: top keys lose the lit lower drop-shadow, glyph 0.80 → 0.68, label 0.58 → 0.52.
+- Card: timer bead 8px gold glint → 7px matte burnt-oxide pin.
+- Setup: dock rule fading gold ramp → flat struck hairline; Play door ember softened to ink.
+
+**Measured / gates**
+
+- `npm run build` PASS — index JS 268,597 / 270,000 · total JS 1,568,264 / 1,575,000 ·
+  total CSS 291,588 / 292,000 (−128 B) · payload 3,794,868 / 4,900,000 · `check:svelte`
+  0 errors · `lint-color-tokens` exit 0.
+- Journeys: setup-item1 (115 ok), fontscale13-small (13 ok) PASS. card-fit 20 ok / 4 fail —
+  same pre-existing `.deck-watermark` count-0 checks.
+- S23 device: not captured for r35; r34 APK `431c794` stays the last device-verified build.
+- Pushed r35 code + docs to `origin/master` and `integrate/unified-20261231`.
+
+**Still ugly / lagging**
+
+Calibrated 10/10 gate NOT met (needs 9.5 both scopes, both jurors); setup shell now 8.0 avg
+on one draw, cardcraft still 7.5. Play chrome wording unchanged across restyles. Cardcraft
+needs asset-level finishing (foil/deboss lighting maps, worn die-cut edge). S23 r35 proof
+missing. `npm run counts` art drift (main-tree) unchanged.

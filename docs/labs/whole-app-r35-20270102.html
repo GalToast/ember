@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r35 — matte slider, no glow, quieter chrome (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+</style></head><body>
+<h1>r35 — matte slider, no glow, quieter chrome</h1>
+<p class="sub">Third pass on the r33/r34 calibrated-jury gaps: setup heat slider, top keys, timer pin, dock rule, and the breathing halo on enabled Start. Before = r34 <code>431c794</code>; after = r35 worktree (build <code>index-VqxTmjwG.js</code> / <code>index-CYwwTSk4.css</code>). Full notes: <code>whole-app-r35-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Calibrated scorecard (probe 742 / cream / red verified, both lanes)</h2>
+  <table>
+    <tr><th>tag</th><th>capture</th><th>cardcraft</th><th>tabletop-shell</th><th>gate ≥ 9.5 both</th></tr>
+    <tr><td><code>r35-seed</code></td><td>play, same card <code>closer-015</code> first night</td><td>7.0 / 7.0</td><td>7.0 / 7.0</td><td>not met</td></tr>
+    <tr><td><code>r35-setup</code></td><td>fresh setup (disabled Start)</td><td>7.5 / 7.5</td><td><b>9.0 / 7.0</b></td><td>not met</td></tr>
+  </table>
+  <p class="sub" style="margin:8px 0 0">Setup shell rose on one juror: 7.0/7.0 (r34) → 9.0/7.0 ("a masterclass in translating physical indie cardstock intimacy into a cohesive, tactile digital tabletop experience"). Cardcraft flat at 7.5/7.5. Play fell to 7.0/7.0 in one draw — same screen has swung 7.0–9.0 across rounds and jurors reuse the same chrome wording regardless of the restyle; recorded as jury variance. Gate not met.</p>
+</div>
+
+<div class="panel">
+  <h2>Annotated A/B — <code>431c794</code> → r35 (numbered boxes = list beside the pairs)</h2>
+  <img src="ugly-r35-ab.jpg" alt="Annotated before/after sheet: play (top keys, timer pin) and setup (slider, dock rule)">
+</div>
+
+<div class="panel">
+  <h2>Changed (r35)</h2>
+  <p class="sub" style="margin:0">Enabled Start: breathing ember halo removed → static raised plate (fibre grain, lit top lip, inked foot, letterpress label) · Heat slider: radial-gradient orb → flat matte brass token; gradient ramps → solid burnt-oxide fill in a dark pressed groove; flat brass edge · Top keys: lit lower drop-shadow removed, glyph/label ink cut to 0.68 / 0.52 · Timer bead: 8px gold glint → 7px matte burnt-oxide pin · Dock rule: fading gold ramp → flat struck hairline; Play door ember softened toward ink · CSS down 128 B.</p>
+</div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="sub" style="margin:0"><code>npm run build</code> PASS (index 268,597 / 270,000 · total JS 1,568,264 / 1,575,000 · CSS 291,588 / 292,000 · payload 3,794,868 / 4,900,000) · <code>check:svelte</code> 0 errors · colour lint exit 0 · journeys on rebuilt dist: setup-item1 (115 ok), fontscale13-small (13 ok) PASS · card-fit 20 ok / 4 fail — pre-existing <code>.deck-watermark</code> count-0 checks · S23 device not captured for r35 (r34 APK <code>431c794</code> stays the last device-verified build).</p>
+</div>
+</body></html>

@@ -705,8 +705,8 @@
     top: -1px;
     height: 2px;
     pointer-events: none;
-    background:
-      linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 34%, transparent) 18%, color-mix(in srgb, var(--gold) 46%, transparent) 50%, color-mix(in srgb, var(--gold) 34%, transparent) 82%, transparent);
+    /* r35: flat struck hairline (the fading gold ramp read as a glow edge). */
+    background: color-mix(in srgb, var(--gold) 30%, transparent);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
     opacity: 0.85;
   }
@@ -734,8 +734,8 @@
        with Start. Tinted outline keeps it first among doors, Start stays the CTA. */
     background: none;
     border: 0;
-    color: var(--ember-soft);
-    :global(svg) { color: var(--ember-soft); }
+    color: color-mix(in srgb, var(--ember-soft) 78%, var(--ink));
+    :global(svg) { color: color-mix(in srgb, var(--ember-soft) 78%, var(--ink)); }
     font-weight: 800;
   }
 

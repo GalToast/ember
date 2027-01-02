@@ -406,14 +406,20 @@
     background: var(--cta-bg);
     border: 1px solid var(--cta-border); color: var(--cta-ink);
     box-shadow: var(--cta-shadow); }
-  .start-btn:not(:disabled):hover { filter: brightness(1.06); }
-  /* Juice: enabled Start breathes ember light so the eye lands on it; press squash
-     comes from the global .btn rules. Reduced-motion kills the animation globally. */
-  .start-btn:not(:disabled) { animation: start-breathe 2.6s ease-in-out infinite alternate; }
-  @keyframes start-breathe {
-    from { box-shadow: var(--cta-shadow); }
-    to { box-shadow: var(--glow-cta); }
+  /* r35 (jury: "glowing gradient button / standard dark container"): the breathing
+     ember halo is gone. Enabled Start is a raised stamped plate: fibre grain, lit top
+     lip, inked foot, letterpress label — no glow, no animation. */
+  .start-btn:not(:disabled) {
+    background-image: url('../textures/paper-fiber.webp');
+    background-size: 120px 120px;
+    background-blend-mode: multiply;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 34%, transparent),
+      inset 0 -2px 0 color-mix(in srgb, var(--bg) 48%, transparent),
+      0 1px 0 color-mix(in srgb, var(--bg) 75%, transparent);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 55%, transparent);
+    animation: none;
   }
+  .start-btn:not(:disabled):hover { filter: brightness(1.05); }
   .consent-chip { transition: transform 0.38s var(--spring-pop), border-color 0.2s ease, background-color 0.2s ease; }
   .consent-chip:active { transform: scale(0.94, 0.92); transition-duration: 0.08s; }
   .consent-chip.on .tick { box-shadow: 0 0 10px -1px rgba(126, 201, 138, 0.8); }

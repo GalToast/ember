@@ -1903,8 +1903,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      NO CONTAINER. The four utility marks are stamped straight into the felt like the
      turn title — brass-debossed glyphs with small-caps captions and struck dividers. */
   .topbar .icon-cluster { gap: 0; }
-  .topbar .icon-btn svg { opacity: 0.8; }
-  .topbar .icon-btn .ib-lbl { opacity: 0.58; }
+  .topbar .icon-btn svg { opacity: 0.68; }
+  .topbar .icon-btn .ib-lbl { opacity: 0.52; }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
      A 9px label sits under the glyph — TV / sound state / end — so recognition is
      instant. Width grows to hold the label; still round. */
@@ -2014,7 +2014,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      control plate. Targets stay 44px; a struck hairline separates adjacent stamps. */
   .topbar .icon-btn { margin-left: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 46px; padding: 0 8px 9px; }
   .topbar .icon-btn + .icon-btn { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--gold) 16%, transparent), inset 2px 0 0 color-mix(in srgb, var(--bg) 45%, transparent); }
-  .topbar .icon-cluster .icon-btn :global(svg) { width: 22px; height: 22px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(255, 226, 178, 0.14)); }
+  .topbar .icon-cluster .icon-btn :global(svg) { width: 22px; height: 22px; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--bg) 72%, transparent)); }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).

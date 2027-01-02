@@ -896,9 +896,10 @@
      the groove. Decorative only (AT-hidden); it moves with --p. */
   .timer-bead {
     position: absolute; bottom: -1px; left: calc(var(--p, 100%) - 4px);
-    width: 8px; height: 8px; border-radius: 50%; z-index: 1;
-    background: color-mix(in srgb, var(--ember-soft) 62%, var(--cta-bg));
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 30%, transparent), inset 0 -1px 1px color-mix(in srgb, var(--bg) 55%, transparent), 0 1px 2px color-mix(in srgb, var(--bg) 70%, transparent);
+    width: 7px; height: 7px; border-radius: 50%; z-index: 1;
+    /* r35: matte burnt-oxide pin (jurors: the gold bead read as a modern slider head). */
+    background: color-mix(in srgb, var(--ember) 62%, var(--cta-bg));
+    box-shadow: 0 1px 1px color-mix(in srgb, var(--bg) 72%, transparent);
     transition: left 0.3s linear;
   }
   .timer.done .timer-bead { display: none; }
