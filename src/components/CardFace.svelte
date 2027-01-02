@@ -121,19 +121,6 @@
       inset 0 1px 0 rgba(255, 232, 188, 0.20),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5);
   }
-  /* w2s ONE-SHEET (Venus local jury + Gemini r2-r4: "floating rounded panels betray the
-     mobile UI underneath — print it on one sheet and it's a 9"): on art-less cards the
-     prompt plate loses its floating chrome — square-ish die-cut corners, no long drop
-     shadows — so plate and text read as ONE printed sheet. Art cards keep the layered
-     plate (depth is the point there). */
-  .card:has(.plate-live) .sheet {
-    border-radius: 3px;
-    box-shadow:
-      0 1px 0 rgba(10, 5, 6, 0.7),
-      inset 0 2px 3px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 232, 188, 0.20),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.5);
-  }
   /* Cotton-rag tooth on the sheet plate (moved out of the stage-only override so every play
      card reads as printed stock, not a smooth digital panel). */
   .sheet::after {

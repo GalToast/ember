@@ -630,3 +630,17 @@ input[type='text']:focus {
 
 /* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */
 .deck-watermark { color: var(--tint, var(--ember)); }
+
+/* w2s ONE-SHEET (2027-01-02, Venus local jury + Gemini r2-r4): on art-less cards the
+   prompt plate loses its floating chrome — square-ish die-cut corners, no long drop
+   shadows — so plate and text read as ONE printed sheet. Art cards keep the layered
+   plate. Lives in app.css because .plate-live is CardArt's scoped class: Svelte
+   prunes :has() rules written inside CardFace.svelte (verified in dist). */
+.card:has(.plate-live) .sheet {
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(10, 5, 6, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 232, 188, 0.20),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
