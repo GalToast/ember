@@ -521,6 +521,7 @@
           <span class="timer-lbl">time left</span>{timerBar.mm}:{timerBar.ss}
         {/if}
       </div>
+      <span class="timer-bead" aria-hidden="true"></span>
     </div>
   {/if}
 {/snippet}
@@ -866,28 +867,52 @@
     color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
     border: 0;
     text-shadow: none;
-    padding: 0 2px 6px;
+    padding: 0 2px 9px;
     flex: none;
     min-height: 0;
   }
-  .timer::after {
+  /* r34 (calibrated jury x2: "thin orange gradient / digital thin line"): the countdown is
+     now a SCORCHED CHANNEL cut into the sheet. ::before is the pressed groove (dark well +
+     lit lower lip); ::after is a flat matte burnt-ember fill that drains left→right (--p).
+     r34b (jury: "high-contrast glowing orange track, not a pressed channel"): the well goes
+     deeper and the fill drops to a burnt oxide ember — ink in a groove, not a glowing LED. */
+  .timer::before {
     content: ''; position: absolute; left: 0; right: 0; bottom: 0;
-    height: 2px; border-radius: 2px;
-    background: linear-gradient(to right, var(--ember) var(--p, 100%), rgba(212, 164, 90, 0.22) var(--p, 100%));
+    height: 5px; border-radius: 1px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow: inset 0 2px 2px color-mix(in srgb, var(--bg) 85%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--gold) 20%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 55%, transparent);
   }
-  .timer.done::after { background: rgba(212, 164, 90, 0.22); }
-  .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
-  .timer.done { color: var(--ink-dim); }
-  .timer.urgent { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.72; } }
+  .timer::after {
+    content: ''; position: absolute; left: 1px; bottom: 1px;
+    width: calc(var(--p, 100%) - 2px); max-width: calc(100% - 2px); height: 3px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--ember) 34%, var(--cta-bg));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg) 55%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--gold) 16%, transparent);
+    transition: width 0.3s linear;
+  }
+  .timer.done::after { display: none; }
+  /* r34c (jury: "standard tech progress line, not a burned fuse"): the leading end of
+     the drained channel carries a matte ember BEAD — the lit tip of the fuse sitting in
+     the groove. Decorative only (AT-hidden); it moves with --p. */
+  .timer-bead {
+    position: absolute; bottom: -1px; left: calc(var(--p, 100%) - 4px);
+    width: 8px; height: 8px; border-radius: 50%; z-index: 1;
+    background: color-mix(in srgb, var(--ember-soft) 62%, var(--cta-bg));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 30%, transparent), inset 0 -1px 1px color-mix(in srgb, var(--bg) 55%, transparent), 0 1px 2px color-mix(in srgb, var(--bg) 70%, transparent);
+    transition: left 0.3s linear;
+  }
+  .timer.done .timer-bead { display: none; }
+  .timer-lbl { margin-right: 7px; font-family: var(--font-display, Georgia, serif); font-variant: small-caps; font-size: 11.5px; letter-spacing: 0.12em; text-transform: none; opacity: 0.85; }
   .timer-inner {
-    width: auto; height: auto; border-radius: 999px;
+    width: auto; height: auto; border-radius: 0;
     background: transparent;
-    display: flex; align-items: center;
-    font-variant-numeric: tabular-nums; font-weight: 600;
+    display: flex; align-items: baseline;
+    font-family: var(--font-display, Georgia, serif);
+    font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: 0.02em;
     font-size: clamp(11px, 1.8vmin, 13px);
     padding: 0; text-align: right;
     color: var(--ink);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 68%, transparent), 0 -1px 0 color-mix(in srgb, var(--gold) 15%, transparent);
   }
 
   /* UI audit 2026-12-10 #19: the app sets user-select:none globally (game feel), which also locked
@@ -1008,7 +1033,6 @@
     color: var(--ink-dim);
     opacity: 0.9;
     animation: none;
-    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
   }
   /* ---- bend light + throw shadow (flex vars from lib/card-juice) ---- */
   .bend-light {

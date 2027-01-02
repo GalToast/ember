@@ -366,7 +366,9 @@
   .names { width: min(92vw, 480px); padding-inline: 0; }
   .teach { font-weight: 550; color: color-mix(in srgb, var(--ink) 84%, transparent); }
   .plabel { background: none; padding-inline: 0; text-shadow: 0 0 9px var(--bg), 0 0 5px var(--bg); }
-  .nfield input[type='text'] { border-radius: var(--r-sm); }
+  /* r34: the rounded --r-sm box overrode the r13k die-cut press box and read as a
+     modern rounded input (jurors: "SaaS chrome"). Restore the uneven press-box corner. */
+  .nfield input[type='text'] { border-radius: 6px 5px 7px 5px / 5px 7px 5px 6px; }
 
   /* --- premium flourish: hairline + diamond + light sweep --- */
   .thread {

@@ -44,38 +44,40 @@
 <style>
   .badge-badge {
     /* Sheet is a flex column, which blockifies inline-flex children to full
-       width — the red slab. Pin the badge to its content, left-aligned. */
+       width — pin the stamp to its content, left-aligned. */
     display: inline-flex; align-items: center; gap: 6px;
     align-self: center; width: fit-content; margin-bottom: 6px; max-width: 100%;
-    padding: 4px 12px;
-    border-radius: var(--r-pill);
-    font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
-  }
-    /* r10 debossed ink-stamp badge: a seal pressed into the stock (same treatment in play
-       and stage mode) instead of a glossy red-orange SaaS pill. The fibre map is BLENDED over
-       the stamp colour (soft-light), never laid opaque on top of it.
-       r13: jurors read a "slight gradient/glowing pill" — the vertical sheen is replaced with
-       a matte press: dark top-pressure inset + lit lower lip, no luminance ramp. */
-  .badge-badge {
-    color: #ffd9a0;
-    background-color: #4a1418;
-    background-image:
-      url('../textures/paper-fiber.webp');
-    background-size: 110px 110px;
-    background-blend-mode: soft-light;
-    border-radius: 4px 6px 4px 5px;
-    /* Rim + groove are inset shadows (no border): reads stamped, adds no layout height
-       (the font_scale 1.3 strict pin has no spare px inside the sheet). */
+    padding: 3px 11px 3px 9px;
+    /* r34 (calibrated jury x2: "Spice Bomb pill badge"): the filled slab becomes a
+       hand-inked rubber STAMP — hollow double rule pressed into the stock, serif
+       small-caps caption, uneven corners, slight tilt. No fill, no pill radius.
+       Rim is inset so the font_scale 1.3 strict pin adds no layout height. */
+    /* r34c (jury: "flat digital glow, not a pressed metal/foil-stamped plate"): a
+       RIVETED BRASS PLAQUE — matte darkened brass with fibre grain, gold-foil serif
+       small-caps, struck rim, one rivet punched at each end, slight tilt. */
+    padding: 3px 11px 3px 16px;
+    border-radius: 2px 3px 2px 4px;
+    font-family: var(--font-display);
+    font-variant: small-caps;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    color: color-mix(in srgb, var(--gold) 74%, var(--ink));
+    background:
+      radial-gradient(circle at 6px 50%, var(--bg) 0 1.5px, color-mix(in srgb, var(--gold) 34%, transparent) 1.8px, transparent 2.6px),
+      radial-gradient(circle at calc(100% - 6px) 50%, var(--bg) 0 1.5px, color-mix(in srgb, var(--gold) 34%, transparent) 1.8px, transparent 2.6px),
+      url('../textures/paper-fiber.webp') 0 0 / 100px 100px,
+      color-mix(in srgb, var(--gold) 16%, color-mix(in srgb, var(--bg) 52%, var(--cta-bg)));
+    background-size: auto, auto, 100px 100px, auto;
+    background-blend-mode: normal, normal, soft-light, normal;
     box-shadow:
-      inset 0 0 0 1px rgba(0, 0, 0, 0.30),
-      inset 0 1px 0 rgba(255, 232, 188, 0.16),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.68),
-      0 1px 0 rgba(255, 232, 188, 0.05),
-      0 2px 4px rgba(0, 0, 0, 0.45);
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
-    transform: rotate(-0.9deg);
+      inset 0 1px 0 color-mix(in srgb, var(--ink) 24%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, var(--bg) 75%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--bg) 55%, transparent),
+      0 1px 0 color-mix(in srgb, var(--gold) 20%, transparent),
+      0 2px 3px color-mix(in srgb, var(--bg) 60%, transparent);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+    transform: rotate(-1.1deg);
   }
-  .badge-badge.landing { background-color: #2e1f3e; color: #efe6ff; }
+  .badge-badge.landing { color: color-mix(in srgb, var(--pink) 30%, var(--ink)); }
 
   /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
      The tint runs the label, the hairline under the meta row, and the card's own rim — structural,

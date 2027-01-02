@@ -394,7 +394,6 @@
     color: var(--ember-soft);
     box-shadow: none;
   }
-  .start-btn:disabled { border-color: var(--edge); color: var(--ink-dim); }
   /* Visual audit 2026-12-30: the rails' 92vw width forced the grid wider than the
      setup sheet, so Start bled off the right edge; and the transparent stamped
      outline was the lowest-contrast element on screen. Contain every track to
@@ -421,8 +420,12 @@
   .tag-chip { transition: transform 0.38s var(--spring-pop), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease; }
   .tag-chip:active { transform: scale(0.92, 0.9); transition-duration: 0.08s; }
   .tag-chip.on { box-shadow: 0 4px 16px -6px rgba(255, 122, 61, 0.7); }
-  .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
-    border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
+  /* r34 (setup jury x2: "disabled Start reads as frosted glass"): 12% white ink over
+     the felt was a translucent pale slab. The disabled CTA is now a dark EMPTY PLATE
+     pressed into the table — opaque near-black stock, hairline rim, un-inked label.
+     Still solid colour only: fontscale13-small pins bgImage=none + shadow=none. */
+  .start-btn:disabled { background: color-mix(in srgb, var(--bg) 90%, var(--gold) 5%);
+    border-color: color-mix(in srgb, var(--edge) 55%, transparent); color: var(--ink-dim); box-shadow: none; }
   /* ROUND-6 #11 (r6-02, 2027-01-01): disabled Start was the largest element on
      setup, inviting the dead tap. It steps DOWN (44px/13px/dim label) instead of
      fading — full opacity kept per the 2026-12-23 disabled-CTA decision.

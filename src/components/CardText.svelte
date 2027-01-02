@@ -217,8 +217,13 @@
   .speak.more::after { opacity: 1; }
   .speak-label {
     display: flex; align-items: center; gap: 6px;
-    font-size: clamp(10px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.16em;
-    text-transform: uppercase; color: var(--ember-soft); margin-bottom: 7px;
+    /* r34 (jury x2: "SAY THIS subhead leans modern sans"): all-caps sans reads as a
+       UI caption. Set the marginalia label in the press serif's true small-caps —
+       no text-transform, so lowercase stays lowercase-sized caps like metal type. */
+    font-family: var(--font-display);
+    font-variant: small-caps; font-variant-caps: all-small-caps;
+    font-size: clamp(11px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.11em;
+    text-transform: none; color: var(--ember-soft); margin-bottom: 7px;
   }
   .speak p {
     font-family: var(--font-display);
@@ -248,17 +253,22 @@
   .speak {
     /* r10 printed marginalia slip: debossed matte plate with one deck-ember rule on the
        left instead of a rounded outlined app box. */
-    background: linear-gradient(180deg, rgba(255, 179, 92, 0.055), rgba(0, 0, 0, 0.20)), #170e12;
+    /* r34b (jury: "thin orange border line on the nested box is digitally rendered"):
+       the slip is flat inked paper with fibre grain, and its marginal rule is a burnt
+       oxide ember pressed into the edge (no neon orange stroke, no sheen gradient). */
+    background: url('../textures/paper-fiber.webp') 0 0 / 110px 110px, #170e12;
+    background-blend-mode: soft-light, normal;
     border: 0;
-    border-left: 2px solid color-mix(in srgb, var(--ember) 82%, #000);
-    border-radius: 6px 9px 6px 8px;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.10), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.4);
+    border-left: 2px solid color-mix(in srgb, var(--ember) 46%, var(--cta-bg));
+    border-radius: 4px 7px 4px 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55), inset 1px 0 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.4);
     margin-top: 10px;
   }
   .speak-label {
-    font-size: clamp(9px, 1.2vmin, 11px);
-    letter-spacing: 0.22em;
+    font-size: clamp(10px, 1.3vmin, 12px);
+    letter-spacing: 0.12em;
     color: var(--ink-dim);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 60%, transparent);
   }
   .speak p {
     font-size: calc(clamp(18px, 3.2vmin, 30px) * var(--fit, 1));

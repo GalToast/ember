@@ -113,10 +113,14 @@
        sink, gold hairline, contact shadow) instead of a uniform 1px vector border. */
     border-radius: 17px 20px 16px 19px / 19px 16px 20px 17px;
     backdrop-filter: none;
+    /* r34b (jury x2: "drop shadows under the inset image and text box feel uniformly
+       digital"): light comes from the upper-left lamp, so the sheet casts a crisp
+       paper-edge lip down-right, a tight contact shade, then a short throw — three
+       layers off-axis instead of one uniform centred halo. */
     box-shadow:
-      0 22px 44px -20px rgba(0, 0, 0, 0.80),
-      0 4px 14px -6px rgba(0, 0, 0, 0.55),
-      0 1px 0 rgba(10, 5, 6, 0.7),
+      3px 5px 0 -1px rgba(10, 5, 6, 0.72),
+      2px 10px 16px -8px rgba(0, 0, 0, 0.62),
+      4px 22px 32px -18px rgba(0, 0, 0, 0.78),
       inset 0 2px 3px rgba(0, 0, 0, 0.45),
       inset 0 1px 0 rgba(255, 232, 188, 0.20),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5);

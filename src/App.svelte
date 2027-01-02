@@ -1668,10 +1668,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* r33: was a rounded ember-tinted pill (jurors: "Got it tooltip pill = modern SaaS geometry").
      Stamped text action in the display face with an ember underline — same language as the
      sketched table notes, no container. Hit area stays 44px via ::after. */
-  .econ-hint button { position: relative; padding: 3px 4px; border-radius: 3px; background: none; color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer;
+  /* r34b (jury: "Got It = generic yellow-bordered SaaS link"): the dismiss is a round
+     INKED SEAL stamped at the foot of the note — double ring, serif small-caps, slight
+     tilt. 34px visible chop with a 46px hit area; the row height barely changes. */
+  .econ-hint button { position: relative; width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center;
+    border-radius: 50%; background: none; color: var(--ember-soft); white-space: nowrap; flex: none;
+    font: inherit; font-weight: 700; font-size: 10px; line-height: 1; cursor: pointer;
     font-family: var(--font-display, Georgia, serif); font-variant: small-caps; letter-spacing: 0.04em;
-    border-bottom: 1px solid color-mix(in srgb, var(--ember) 55%, transparent); }
-  .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ember) 52%, var(--cta-bg)), inset 0 0 0 3px color-mix(in srgb, var(--bg) 70%, transparent);
+    transform: rotate(-7deg); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
+  .econ-hint button::after { content: ''; position: absolute; inset: -6px; }
   .stage-hint {
     /* r10 matte stock note instead of a translucent glass pill.
        r13c (jury: "flat digital gradient box"): an INKED TABLE NOTE scrawled on the felt —
@@ -1728,15 +1734,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        line becomes an INLAID BRASS NAMEPLATE on the felt rail: warm metal gradient,
        die-cut corners, dark struck walls — the text sits IN metal, not on the UI. */
     text-shadow: 0 2px 1px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 232, 188, 0.14);
-    padding: 3px 12px 4px;
-    border-radius: 3px 5px 4px 3px;
-    background:
-      linear-gradient(174deg, rgba(255, 226, 178, 0.10), rgba(255, 226, 178, 0.02) 45%, rgba(0, 0, 0, 0.30)),
-      url('../textures/paper-fiber.webp'),
-      color-mix(in srgb, var(--gold) 16%, color-mix(in srgb, var(--bg) 62%, #2a1d18));
-    background-size: auto, 110px 110px, auto;
-    background-blend-mode: normal, soft-light, normal;
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16), 0 1px 2px rgba(0, 0, 0, 0.4);
+    /* r34 (jury x2: "thin rounded-rectangle floating pills"): the turn line is not a
+       plate at all — it is the loudest title on the felt, stamped straight into the
+       cloth next to its struck diamond. No box, no radius, no fill. */
+    padding: 2px 0 3px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
@@ -1895,22 +1899,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      r13g: THE STRIP ITSELF — one engraved brass rail behind the cluster (r53 jury:
      "SAFE WORD badge ultra-thin sans... top HUD badge" — the plate must be a OBJECT,
      not four separate hairlines). */
-  .topbar .icon-cluster {
-    padding: 2px 6px;
-    border-radius: 4px 6px 5px 4px;
-    background:
-      linear-gradient(174deg, rgba(255, 226, 178, 0.07), rgba(255, 226, 178, 0.015) 45%, rgba(0, 0, 0, 0.26)),
-      url('../textures/paper-fiber.webp'),
-      color-mix(in srgb, var(--gold) 13%, color-mix(in srgb, var(--bg) 60%, #2a1d18));
-    background-size: auto, 110px 110px, auto;
-    background-blend-mode: normal, soft-light, normal;
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 226, 178, 0.14), 0 1px 2px rgba(0, 0, 0, 0.35);
-  }
-  .topbar .icon-btn {
-    background: none;
-    box-shadow: none;
-    border-bottom: 0;
-  }
+  /* r34c (jury x3: "floating icon pills / glossy container / stark rectangular frames"):
+     NO CONTAINER. The four utility marks are stamped straight into the felt like the
+     turn title — brass-debossed glyphs with small-caps captions and struck dividers. */
+  .topbar .icon-cluster { gap: 0; }
   .topbar .icon-btn svg { opacity: 0.8; }
   .topbar .icon-btn .ib-lbl { opacity: 0.58; }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -2016,13 +2008,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      screens they split the free space three ways and scattered across the top edge like a broken
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
   .icon-cluster { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-  /* r31 play HUD: the four topbar keys were bare glyphs on felt (r29 "small icons").
-     Same carved matte key as the minigame Back / .btn-ghost: stock tile, gold lip, dark
-     wall. 48px targets unchanged; glyph 20px, label opacity 0.85. */
-  .topbar .icon-btn { margin-left: 0; border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge)); border-radius: 12px;
-    background: var(--shell-stock);
-    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 32%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
-  .topbar .icon-cluster .icon-btn :global(svg) { width: 20px; height: 20px; }
+  /* r34 (calibrated jury x2 on r33: "standard glossy rounded icon buttons"): the r31
+     per-key bordered tile is gone — the four keys sit FLUSH inside the one engraved
+     brass rail (.topbar .icon-cluster plate) like glyphs punched through a rulebook
+     control plate. Targets stay 44px; a struck hairline separates adjacent stamps. */
+  .topbar .icon-btn { margin-left: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 46px; padding: 0 8px 9px; }
+  .topbar .icon-btn + .icon-btn { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--gold) 16%, transparent), inset 2px 0 0 color-mix(in srgb, var(--bg) 45%, transparent); }
+  .topbar .icon-cluster .icon-btn :global(svg) { width: 22px; height: 22px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(255, 226, 178, 0.14)); }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).
@@ -2112,7 +2104,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* 2.9.45 (S23 2.9.44 audit): the More button inherited .icon-btn's underline stamp (border 0 +
      border-bottom only) and read as a half-drawn box beside the bordered Soften/Skip tiles. Give it
      the same carved ghost-tile chrome as .btn-ghost; size + 48px target unchanged. */
-  .dock .icon-btn.more { font-size: 20px; line-height: 1; flex-direction: column; gap: 1px; min-width: 48px; min-height: 52px; padding: 4px 6px; background: var(--shell-stock); border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge)); border-radius: var(--cta-radius); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
+  .dock .icon-btn.more { font-size: 20px; line-height: 1; flex-direction: column; gap: 1px; min-width: 48px; min-height: 52px; padding: 4px 6px; background: color-mix(in srgb, var(--gold) 8%, var(--bg-2)); border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge)); border-radius: 3px 5px 3px 4px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 26%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 3px 0 -1px color-mix(in srgb, var(--bg) 92%, transparent), 0 4px 0 0 color-mix(in srgb, var(--gold) 16%, transparent); }
+  /* r34c (jury x3: "generic modern rounded buttons") — dock Soften/Skip are raised CARD
+     TILES: matte gold-dusted stock, fibre grain, lit top lip, dark foot and the same
+     3px stacked thickness as the card and the CTA. No wood-streak gradient, no pills. */
+  .dock > .btn-ghost { background-color: color-mix(in srgb, var(--gold) 8%, var(--bg-2)); background-image: url('../textures/paper-fiber.webp'); background-size: 110px 110px; background-blend-mode: soft-light;
+    border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge)); border-radius: 3px 5px 3px 4px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 26%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 3px 0 -1px color-mix(in srgb, var(--bg) 92%, transparent), 0 4px 0 0 color-mix(in srgb, var(--gold) 16%, transparent); }
   .dock .more-lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
   .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
   /* r6#7 leftover (2.9.45): while the More sheet is open the scrim dims the card and topbar, but the
@@ -2130,13 +2128,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      weight + divider leaked into the sheet through `.dock .retire` and made it look
      disabled for no reason; the sheet renders it as an ordinary quiet row. */
   .more-sheet .retire { opacity: 0.9; }
-  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px;
+  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; border-radius: 3px 5px 3px 4px;
     /* r13e: dock labels are stamped ink, not white UI text — deboss + slight dim. */
     color: color-mix(in srgb, var(--ink) 92%, #d8c4a4);
     text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 232, 188, 0.12); }
   /* Next is THE action: filled ember, taller, takes the dock's spare width
      (the old row left a dead gap before the overflow button). */
-  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: var(--cta-ink); background: var(--cta-bg); border: 1px solid var(--cta-border); box-shadow: var(--cta-shadow);
+  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700;
+    /* r34b (jury x2: "flat glossy gradient box"): the dock CTA is a STAMPED GAME TILE —
+       deeper oxide, long-grain wood/fibre, uneven die-cut corners and a printed double
+       rule inside the rim. Not a gradient box. */
+    font-variant: small-caps; letter-spacing: .07em; color: var(--cta-ink);
+    background-color: color-mix(in srgb, var(--cta-bg) 84%, var(--bg));
+    background-image: url('../textures/paper-fiber.webp');
+    background-size: 96px 96px;
+    background-blend-mode: soft-light;
+    border: 1px solid var(--cta-border); border-radius: 3px 5px 3px 4px;
+    /* Card-tile thickness: the same 3px stacked lip the card carries, so the CTA is a
+       painted tile resting on the tray, not a flat box. */
+    box-shadow: var(--cta-shadow), inset 0 0 0 2px color-mix(in srgb, var(--cta-border) 85%, transparent), inset 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 -1px color-mix(in srgb, var(--bg) 92%, transparent), 0 4px 0 0 color-mix(in srgb, var(--gold) 18%, transparent);
     /* r13e: the CTA label is INK-STAMPED onto the pressed tile (darker wall above the
        glyph edge, warm lip below) — not floating white type. */
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 -1px 0 rgba(255, 220, 176, 0.18); }
