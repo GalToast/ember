@@ -1568,22 +1568,22 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     display: grid; place-items: center; flex-direction: row;
     border-radius: 48% 52% 55% 45% / 45% 55% 45% 55%; border: 0; border-bottom: 0;
     clip-path: none;
-    /* r11b matte oxblood wax: the first wax pass read as a glossy red button; the sheen
-       is now a low warm lift, the body dead-matte sealing wax with a wax lobe. */
+    /* r11c matte PRESSED wax: r11/r11b still read as a glossy red dome — a luminous
+       center, a sheen highlight, and a glossy top inset lifted it off the surface. Real
+       sealing wax is pressed INTO the stock: deep matte oxblood, a dark top-inner shadow
+       (the press), no sheen, and a resting (not floating) contact shadow. */
     background:
-      radial-gradient(circle at 22% 86%, #5c1925 0 15%, transparent 17%),
-      radial-gradient(circle at 30% 24%, rgba(255, 196, 170, 0.07) 0%, transparent 44%),
-      radial-gradient(circle at 50% 54%, #72202d 0 40%, #5a1823 62%, #421019 84%, #2a0a10 100%);
+      radial-gradient(circle at 24% 84%, #340f18 0 16%, transparent 18%),
+      radial-gradient(circle at 50% 46%, #4a1620 0%, #35101a 58%, #240910 100%);
     color: #e9c793;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 16px; line-height: 1; font-weight: 400;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95), 0 -1px 0 rgba(255, 224, 190, 0.22);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9), 0 -1px 0 rgba(120, 60, 50, 0.18);
     box-shadow:
-      inset 0 1px 1px rgba(255, 200, 175, 0.18),
-      inset 0 -3px 6px rgba(0, 0, 0, 0.62),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.38),
-      0 3px 5px -1px rgba(0, 0, 0, 0.64),
-      0 1px 1px rgba(0, 0, 0, 0.5);
+      inset 0 2px 5px rgba(0, 0, 0, 0.6),
+      inset 0 -1px 1px rgba(130, 70, 60, 0.16),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+      0 1px 2px rgba(0, 0, 0, 0.45);
     filter: none;
     opacity: 1;
     transform: rotate(-5deg);
