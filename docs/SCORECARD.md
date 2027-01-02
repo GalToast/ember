@@ -85,3 +85,60 @@ APK `/c/tmp/ember-apk-release-28f262b.apk` signed (release cert e6fbae21), insta
 (RFCW6046DDY) as 2.9.48, launched, logcat no FATAL/Uncaught; S23 @1.3 MINDFUCK card fits
 all lines. Annotated A/B: `C:/tmp/ember-248-AB.png` (before `s23-247-2.png`, after
 `s23-248-card.png`).
+
+
+## 2027-01-01 r11 physical-artifact pass (2.9.49, commits 66fd595..d6d6723)
+
+Owner brief: "design can be improved significantly", "many bugs and layout issues",
+"sublime and transient bugs? Screen flicker? Remaining ui and ux issues? Facelift to 10/10?
+additional juice that would elevate to 10/10?"
+
+Landed on `integrate/unified-20261231` (rebased onto origin/master e4b79a0):
+- **Organic paper tooth, no grid** (`src/textures/paper-tooth.webp`, seamless FFT cloud + mid
+  tooth + grain): replaces the regular paper-soft/paper-rag lattices on tabletop, card stock,
+  plate (`CardArt .plate-live::after`) and `.glass`; diagonal 112deg hatches removed from
+  bone/ink/bomb/sheet/plate-panel. Jurors had named the grid/cross-hatch in 4 of 5 captures.
+- **Deck plate relief** (all 24 `public/deck-faces/plate-*.svg`): the 3 outer frame rects and
+  4 long horizontal rules removed (they showed as stray bright edge-to-edge lines once the
+  plate was cover-cropped in DeckPlate) and an SVG emboss filter added (dark groove shadow +
+  warm foil highlight) so the laurel/flourishes read pressed instead of flat vector strokes.
+- **Stage seal is a blind deboss** (no baked brass coin): dark stock, pressed rim, struck gold
+  keyhole; **pips** are punched holes / matte ember wax beads; **deck eyebrow** is an unboxed
+  hot-stamped caption (staged-art cards); **stage close** is a matte oxblood wax seal blob
+  (lobe, stamped inner ring, engraved x) that stamps in with a 260ms settle.
+- **Motion/flicker fixes**: removed `.art-frame` art-glow (animated multi-layer box-shadow
+  every frame), removed the 4s `.art-shine` glare sweep, seal-breathe now scales only (no
+  animated glow box-shadow). `.stage-exit` no longer pops in.
+- **Setup vibe strip bugs** (pi-main flag): the mount reveal only scrolls when the selected
+  tile is actually clipped (it used to drag Mixup to the left edge, hiding Chill and pulling
+  Inferno into the first frame — 3 FAIL at 390/360/320 -> PASS); the phone-width in-row check
+  is hidden so tiles keep their basis at font scale 1.3 and the cue stays whole ("More /
+  3 vibes >" — copy shortened; S23 1.3 had shown a clipped "Mor / vibe").
+- **Type gate**: `inert={chromeHidden || !!gateCardNow}` on topbar + dock (0c9442c bound a
+  `Card|null` into inert; check:types 2 new -> PASS).
+
+### Measured (unmodified 360x780@2x stage capture, calibrated Gemini lanes)
+
+| capture | variant | cardcraft | tabletop-shell |
+|---|---|---|---|
+| r10 polish5 / polish6 (2.9.48) | plate (2 deals) | 7.5 / 7.5 | 9.0 / 9.0 ; 9.0 / 8.5 |
+| r11-polish2 (blind seal, wax, holes) | plate | 7.0 / 7.5 | 9.0 / 9.0 |
+| r11-polish5 | plate | 7.5 / 7.5 | 9.0 / 9.0 |
+| r11-polish1 | staged art | 7.5 / 7.5 | 7.5 / 8.0 |
+| r11-polish4 | staged art | 7.5 / 7.5 | 7.0 / 9.0 |
+| r11-final1 | plate | 7.5 / 7.5 | 9.0 / 7.0 |
+| r11-final2 | staged art | 7.5 / - | 8.0 / 8.0 |
+
+`tabletop-shell` holds 9.0/9.0 on plate captures; `cardcraft` stays 7.5/7.5 — **gate 9.5 NOT
+met**. Remaining juror gaps (consistent across r10/r11): close control still read as a
+"glossy red bubble / mobile app UI", pips as "digital gradient dots" on some captures, card
+stock / sheet "digitally uniform" vs hand-made paper fibre, keyhole medallion "vector-clean /
+fantasy-game" vs a "sleek modern artisanal" deck, and letterpress ink-bleed absent from the
+type. Those need art-direction choices (deck art family, real fibre scans, new close
+affordance) rather than more CSS.
+
+Gates on 2.9.49 (d6d6723): battery 10/10 PASS (r11-battery2.log, build before the ModePicker
+cue-check hide; setup-item1 + fontscale13-small rerun PASS after it, card-art-treatment PASS
+after motion fix); vibe-strip PASS; build:apk 0; check:types PASS (0 new); check:svelte 0
+errors; CSS 262,315B / cap 263,400B (earlier build log; motion pass only deletes rules).
+Annotated A/B: `C:/tmp/ember-249-AB.png` (before r10 polish6, after r11-final1).
