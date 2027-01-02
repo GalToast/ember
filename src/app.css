@@ -183,10 +183,16 @@ body::after {
 #app:has([data-testid="browse"])::before, #app:has([data-testid="privacy-screen"])::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   /* r10 card polish: a warm lamp pool from above with the table falling into shade at the
-     edges — physical tabletop lighting instead of a flat centred digital vignette. */
+     edges — physical tabletop lighting instead of a flat centred digital vignette.
+     r13g: jurors x7 still read a 'digital vignette' — the killer is the PERFECT ellipse
+     symmetry. Real lamp falloff is off-axis and slightly rectangular: pool biased
+     upper-LEFT (where the lamp sits in the wax-seal lighting model), falloff ellipses
+     at two different aspect ratios, and the deepest shade only in the bottom corners. */
   background:
-    radial-gradient(ellipse 62% 46% at 50% 18%, rgba(255, 184, 112, 0.14), transparent 70%),
-    radial-gradient(96% 88% at 50% 42%, transparent 36%, rgba(4, 2, 3, 0.78) 100%),
+    radial-gradient(ellipse 58% 44% at 38% 16%, rgba(255, 184, 112, 0.16), transparent 68%),
+    radial-gradient(ellipse 90% 70% at 55% 30%, transparent 42%, rgba(6, 3, 4, 0.42) 84%, rgba(4, 2, 3, 0.74) 100%),
+    radial-gradient(ellipse 70% 55% at 18% 100%, rgba(4, 2, 3, 0.50), transparent 74%),
+    radial-gradient(ellipse 70% 55% at 88% 100%, rgba(4, 2, 3, 0.44), transparent 74%),
     linear-gradient(180deg, rgba(4, 2, 3, 0.08), rgba(4, 2, 3, 0.46));
 }
 #app:has(.stage)::after, #app:has(.hub)::after, #app:has([data-testid="dock-play"])::after,
