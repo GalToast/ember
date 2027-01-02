@@ -1868,6 +1868,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   .topbar .icon-btn svg { filter: url(#ink-press); }
+  /* r13d: jurors x4 call the tool rail "floating icons with opacity shifts". Engrave the
+     whole stamp: glyph INSET into the rail (dark well around a dim letterpress glyph),
+     lit only on its lower lip — the same physics as the ghost tiles below it. */
+  .topbar .icon-btn {
+    background:
+      radial-gradient(120% 100% at 50% 0%, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.12) 70%, transparent),
+      color-mix(in srgb, var(--ink) 22%, transparent);
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 226, 178, 0.14);
+  }
+  .topbar .icon-btn svg { opacity: 0.82; }
+  .topbar .icon-btn .ib-lbl { opacity: 0.6; }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
      A 9px label sits under the glyph — TV / sound state / end — so recognition is
      instant. Width grows to hold the label; still round. */

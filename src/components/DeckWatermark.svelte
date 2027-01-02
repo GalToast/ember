@@ -54,10 +54,13 @@
     /* r13c: this sheet-head seal sits ON the card's top edge, where nothing else stamps —
        jurors read it as a stray neon "loading ring / digital pulse" (x3). It is INK, not
        chrome: die into the stock like the hairline (no ink-press glow chain), heavily
-       ink-stained toward the ground. */
-    opacity: 0.55;
-    color: var(--tint-dye, var(--tint, var(--ember)));
-    filter: url(#ink-press) drop-shadow(0 1px 0 rgba(255, 228, 176, 0.16)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.7));
+       ink-stained toward the ground.
+       r13d: the magenta dye still reads as NEON against the plum plate (jury x2 "neon
+       purple wheel"). Bleach it toward the ivory ink the plate-name uses: a pale foil
+       ghost on the stock, barely there — a printer's chip mark, not a UI element. */
+    opacity: 0.38;
+    color: color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) 30%, #f3e3c2);
+    filter: url(#ink-press) drop-shadow(0 1px 0 rgba(255, 228, 176, 0.14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.65));
     pointer-events: none; flex: none;
   }
 </style>

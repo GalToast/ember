@@ -165,11 +165,14 @@
   }
   .plate-mark {
     /* Smaller + finer stroke: at 62%/1.9 the flame motif filled the medallion
-       and its inner curl read as a letterform, not a flame. */
+       and its inner curl read as a letterform, not a flame.
+       r13c: foil-STRUCK, not neon — the glow ring is a soft warm catch where the
+       raised foil meets the light; underneath, the shared ink-press wobble roughens
+       the vector so the mark reads die-struck. */
     width: 50%;
     height: 58%;
     color: #ffe9c4;
-    filter: drop-shadow(0 0 calc(2px + var(--heat) * 6px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
+    filter: url(#ink-press) drop-shadow(0 0 calc(2px + var(--heat) * 5px) color-mix(in srgb, var(--tint, var(--ember)) calc(40% + var(--heat) * 36%), transparent)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
   }
   .plate-name {
     font-family: var(--font-display);
