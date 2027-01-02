@@ -397,3 +397,5 @@ Priority: games -> setup -> browse -> splash -> play HUD -> stage card. Next sli
 deboss re-skin of games + setup (budget 37 B JS / 836 B CSS before cleanup). Lab
 `docs/labs/whole-app-baseline-r25-20270102.html` (+ `.md`, 5-screen sheet). Receipts
 `C:/tmp/ember-scorecard-cal-r25-<surface>.md`.
+
+S23 follow-up (r26): release APK built from master HEAD `146ee43` -> `/c/tmp/ember-apk-release-146ee43.apk` (34,529,746 B, signing-verify OK). The S23 was off adb when the install was due (no USB serial, no mDNS wireless-debug service), so the install and the on-device deck-chooser test could not run. Control check on the current dist in mobile Chromium (360x780 touch): `<details data-testid="decks-disclosure">` taps open (open=true, decks-all visible) - the chooser is not broken in the web build.
