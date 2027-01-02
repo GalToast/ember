@@ -43,7 +43,7 @@
   });
   onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* benign: no build provenance in dev — the line simply stays hidden */ } });
 
-  let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
+  let { onClose, onRestore }: { onClose: () => void; onRestore: (opts?: { rehome?: boolean }) => void } = $props();
 
   let themeRecord = $state<ThemeRecord | null>(null);
   onMount(() => { themeRecord = loadThemes(); });
@@ -312,7 +312,8 @@
       + (p.serverRooms || p.serverRoomsMissing
         ? ` The file's ${p.serverRooms + p.serverRoomsMissing} server-room record(s) cannot be recreated on the server; your seat tokens were restored, so rooms that still exist there can be rejoined.`
         : '');
-    onRestore();
+    // Keep this screen open: the confirmation talks about THIS screen ("Close this screen to use the restored data") — re-homing would unmount it before it can be read.
+    onRestore({ rehome: false });
   }
 
   // Focus management for the destructive arm (sig20 #11): arming re-renders the danger
