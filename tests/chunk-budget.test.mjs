@@ -19,7 +19,7 @@ function ok(name, cond, detail = '') {
 // night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
 // Synced 2026-12-27 to scripts/check-chunks.mjs (index 209,400 from v4 card material;
 // CSS 210,500 from the probe-verified v12 card-face port, measured 210,288B).
-  ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 268_000 && BUDGETS.totalJsBytesMax === 1_575_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 276_000, JSON.stringify(BUDGETS));
+  ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 270_000 && BUDGETS.totalJsBytesMax === 1_575_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 292_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {
@@ -35,7 +35,7 @@ try {
   ok('within budgets passes', checkBudgets(m).length === 0, checkBudgets(m).join('; '));
   ok('measures total CSS bytes', m.totalCssBytes === 20_000, String(m.totalCssBytes));
 
-  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(270_000)); // over the 264,000 overflow-integration cap
+  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(BUDGETS.indexBytesMax + 1)); // one byte over the index cap
   const over = measureChunks(dir);
   const ff = checkBudgets(over);
   ok('oversized index trips the first-paint budget', ff.some((f) => f.includes('index chunk')), ff.join('; '));
@@ -44,7 +44,7 @@ try {
   const over2 = measureChunks(dir);
   ok('oversized single chunk trips', checkBudgets(over2).some((f) => f.includes('largest chunk')), checkBudgets(over2).join('; '));
 
-  writeFileSync(path.join(dir, 'style-big.css'), 'd'.repeat(250_000));
+  writeFileSync(path.join(dir, 'style-big.css'), 'd'.repeat(BUDGETS.totalCssBytesMax));
   const overCss = measureChunks(dir);
   ok('oversized total CSS trips', checkBudgets(overCss).some((f) => f.includes('total CSS')), checkBudgets(overCss).join('; '));
 

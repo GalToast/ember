@@ -422,7 +422,7 @@ input[type='text']:focus {
 /* ---- motion ---- */
 .enter { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); will-change: transform, opacity; }
+.deal { animation: deal var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes deal {
   0% { opacity: 0; transform: translate3d(0,18px,0) rotate(-0.6deg) scale(0.985); }
   60% { opacity: 1; }

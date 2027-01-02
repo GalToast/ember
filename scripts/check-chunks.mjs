@@ -82,7 +82,9 @@ export const BUDGETS = {
   // Closer chunk, hub art/tone + roster entry in GamesHub/GAMES): measured index 265,945B
   // (+328B; GAME_IDS + content entry), total JS 1,559,038B (+25,248B lazy Closer chunk) and
   // total CSS 268,751B (+8,782B component styles). Payload unchanged under cap.
-  indexBytesMax: 268_000, // was 265,700 (measured 265,615B on 8f2756c); r27 measured 265,945B, ~0.77% headroom
+  // 2027-01-02 r33 unified merge (craft/close-matte-wax + lane integration): measured index
+  // 268,530B (+2,585B vs r27; wax-press filter defs, merged lane code).
+  indexBytesMax: 270_000, // was 268,000 (r27 measured 265,945B); r33 merge measured 268,530B, ~0.55% headroom
   // r27 measured 1,559,038B total JS (was 1,533,790B at fd8c8ba); cap keeps ~1% headroom
   totalJsBytesMax: 1_575_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
@@ -153,7 +155,10 @@ export const BUDGETS = {
   // r29 measured 271,275B (felt rule for the remaining screens + r29 matte pass).
   // r30 measured 274,045B (+2,770B: GamesHub raw colours → tokens/color-mix, matte Closer /
   // Browse / SeedSetup, the colour-lint token swaps in 13 files). Cap keeps ~0.7% headroom.
-  totalCssBytesMax: 276_000, // r27 measured 268,751B; r28 271,005B; r29 271,275B; r30 274,045B
+  // 2027-01-02 r33 unified merge (craft/close-matte-wax wave: wax seal exit, letterpress CTA,
+  // one-sheet card face, stamped deck plate / heat rails, AgeGate embers): measured 287,752B
+  // (+11,707B vs r30). Cap keeps ~1.5% headroom.
+  totalCssBytesMax: 292_000, // r27 268,751B; r28 271,005B; r29 271,275B; r30 274,045B; r33 merge 287,752B
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
