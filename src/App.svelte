@@ -829,7 +829,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     return () => window.removeEventListener('popstate', onBackGuardPop);
   });
 
-  function restoreData() {
+  function restoreData({ rehome = true }: { rehome?: boolean } = {}) {
     dataEpoch = getDataEpoch(localStorage);
     const restoredState = createInitialState();
     const restored = restoredState.persisted;
@@ -896,8 +896,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // with NO screen beneath (measured: #app children = mesh + age-gate only, blank
     // screen for the couple). The restore boundary must also re-home: setup is the
     // neutral surface (names cleared, fresh form). A deliberate delete is a
-    // "start clean" action, not a screen to keep staring at.
-    screen = 'setup';
+    // "start clean" action, not a screen to keep staring at. An IMPORT is not a
+    // wipe: the caller may opt out of the re-home (onRestore({rehome:false})) so the
+    // success message stays readable before the couple leaves the screen.
+    if (rehome) screen = 'setup';
     cancelEndArm();
     clearRetiredUndo();
   }
