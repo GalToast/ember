@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r34 — play HUD as tabletop objects, dark empty Start plate (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row .shot { max-width:360px; }
+  .row .shot img { width:100%; border-radius:8px; }
+  .cap { font:12.5px system-ui, sans-serif; color:#b9aca0; margin-top:6px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+</style></head><body>
+<h1>r34 — play HUD as tabletop objects, dark empty Start plate</h1>
+<p class="sub">Second pass on the r33 calibrated-jury gaps: play timer, Spice Bomb badge, topbar keys, Next CTA, "Got it", setup name fields and disabled Start. Before = <code>e0a3868</code>; after = <code>431c794</code> (build <code>index-BeNCtel6.js</code> / <code>index-DriLvT8p.css</code>). Full notes: <code>whole-app-r34-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Calibrated scorecard (probe 742 / cream / red verified, both lanes)</h2>
+  <table>
+    <tr><th>tag</th><th>capture</th><th>cardcraft</th><th>tabletop-shell</th><th>gate ≥ 9.5 both</th></tr>
+    <tr><td><code>r34-play</code></td><td>first build, random CLOSER illustration card</td><td>7.5 / 8.5</td><td>7.5 / 7.5</td><td>not met</td></tr>
+    <tr><td><code>r34b-seed</code></td><td>same card <code>closer-015</code> (returning night)</td><td>8.0 / 8.0</td><td>7.0 / 8.0</td><td>not met</td></tr>
+    <tr><td><code>r34c-seed</code></td><td>same card <code>closer-015</code> (first night, full HUD)</td><td>7.5 / 8.5</td><td>7.0 (one juror)</td><td>not met</td></tr>
+    <tr><td><code>r34-setup</code></td><td>setup after name-field + disabled Start fix</td><td>7.5 / 7.5</td><td>7.0 / 7.0</td><td>not met</td></tr>
+  </table>
+  <p class="sub" style="margin:8px 0 0">Same-card A/B was required: r33's 9.0/8.5 play draw was on closer-015 (seal medallion, no staged art); the first r34 capture drew closer-013 (full illustration) and is not comparable, so the before/after here uses a seeded closer-015 first night. Play did not rise in this draw — jurors still name the top keys, timer track, dock buttons and "Got it" as app chrome even after the restyle. Setup shell is flat-to-slightly-up (7.5/7.5 · 7.0/7.0 vs 7.5/7.5 · 5.5/7.0). Calibrated 9.5×2 gate: not met.</p>
+</div>
+
+<div class="panel">
+  <h2>Annotated A/B — <code>e0a3868</code> → <code>431c794</code> (numbered boxes = list beside the pairs)</h2>
+  <img src="ugly-r34-ab.jpg" alt="Annotated before/after sheet: play HUD (9 callouts) and setup (2 callouts)">
+</div>
+
+<div class="panel">
+  <h2>S23 on device — not verified for <code>431c794</code></h2>
+  <p class="sub" style="margin:0">The S23 was unlocked and in use by another lane / the owner during the capture window. Our APK install succeeded at 10:43, but by 10:46 another build had replaced it (installed <code>base.apk</code> sha256 <code>3dcee8b5…</code> vs ours <code>bd2ef04d…</code>). A screenshot showed Chrome open on a lyrics page and another showed Messenger open to a chat; the unlock input (<code>input text 8002</code> + Enter) went into that open conversation and sent one message (<code>H B Y O8002</code>). Device work stopped immediately. One earlier on-device play capture exists (<code>C:/tmp/r34-s23-play2.png</code>, stamped keys + cardstock dock) but the installed package was not verified as <code>431c794</code>, so no device proof is claimed. Re-capture on a quiet device.</p>
+</div>
+
+<div class="panel">
+  <h2>Changed (431c794)</h2>
+  <p class="sub" style="margin:0">Topbar keys lose their container (debossed glyphs + small-caps labels on felt, struck dividers) · turn title loses its nameplate · "Got it" round inked seal · timer = pressed 5px groove + burnt-oxide fill + ember fuse bead, serif label/countdown · CardText speak label true serif small-caps, slip rule burnt oxide on flat inked paper · Spice Bomb / landing = riveted brass plaque with gold-foil serif small-caps · dock Soften/Skip/More raised cardstock tiles + Next stamped oxide tile (double inner rule, 3px lip) · sheet shadow off-axis three-layer · setup name fields r13k die-cut corner · GoRow disabled Start opaque dark empty plate (was 12% white slab) · app.css disabled CTA matches · CSS trimmed under budget.</p>
+</div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="sub" style="margin:0"><code>npm run build</code> PASS (index 268,597 / 270,000 · total JS 1,568,264 / 1,575,000 · CSS 291,716 / 292,000 · payload 3,794,868 / 4,900,000) · <code>check:svelte</code> 0 errors · colour lint exit 0 · games-frame-contract PASS · journeys on rebuilt dist: setup-item1 (115 ok), fontscale13-small (13 ok), a11y (39 ok), first-night (29 ok) PASS · card-fit 20 ok / 4 fail — pre-existing <code>.deck-watermark</code> count 0, untouched by r34 · push <code>e0a3868..431c794</code> to origin/master and integrate/unified-20261231.</p>
+</div>
+</body></html>

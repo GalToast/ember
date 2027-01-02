@@ -830,3 +830,65 @@ Calibrated 10/10 gate NOT met (needs 9.5 on cardcraft AND tabletop-shell, both j
 Cardcraft best 9.0/8.5 on play; asset-level work needed. Setup shell flat (dock chrome,
 enabled CTA), play timer bar / Spice Bomb / topbar keys, "Got it" style now stamped.
 Narrow desktop setup column; `npm run counts` art drift (main-tree).
+
+## r34 — play HUD as tabletop objects, dark empty Start plate (`e0a3868` → `431c794`, 2027-01-02)
+
+Lab: `docs/labs/whole-app-r34-20270102.md` · lab page: `…/whole-app-r34-20270102.html`
+· annotated A/B: `docs/labs/ugly-r34-ab.jpg` · receipts `C:/tmp/ember-scorecard-cal-r34*.md`.
+
+**Calibrated scorecard (probe 742 / cream / red verified, both lanes)**
+
+| tag | capture | cardcraft | tabletop-shell | gate ≥9.5 |
+|---|---|---|---|---|
+| `r34-play` | first build, random CLOSER illustration card | 7.5 / 8.5 | 7.5 / 7.5 | not met |
+| `r34b-seed` | same card `closer-015` (returning night) | 8.0 / 8.0 | 7.0 / 8.0 | not met |
+| `r34c-seed` | same card `closer-015` (first night, full HUD) | 7.5 / 8.5 | 7.0 (one juror returned) | not met |
+| `r34-setup` | setup after name-field + disabled Start fix | 7.5 / 7.5 | 7.0 / 7.0 | not met |
+
+- Same-card A/B was required: r33's 9.0/8.5 play draw was on `closer-015` (seal medallion);
+  the first r34 capture drew `closer-013` (full illustration) and is not comparable, so a
+  seed capture (`C:/tmp/r34-seed-cap.mjs`) deals `closer-015` on a first night for before/after.
+- Play did not rise in this draw (8.0/8.0 cardcraft, 7.0/8.0 shell on the seeded capture) —
+  jurors still name the top keys, timer track, dock buttons and "Got it" as app chrome after
+  they lost their containers/pills/gradients. Shell score on the same screen swings 7.0–9.0
+  between draws. Calibrated 9.5×2 gate: NOT met (cardcraft best stays r33b 9.0/8.5).
+- Setup shell flat-to-slightly-up (7.5/7.5 · 7.0/7.0 vs r33b 7.5/7.5 · 5.5/7.0). Jurors now
+  name the slider and bottom tab row as remaining "app UI" elements.
+- Cardcraft gaps are asset-level (seal-medallion sheen, card edge/wear, lighting maps).
+
+**What changed (`431c794`)**
+
+- Topbar: utility keys lose their container — debossed glyphs + small-caps labels stamped
+  on felt, struck dividers; turn title loses its nameplate; "Got it" = round inked seal
+  stamp (34px, tilt, 46px hit).
+- Timer: pressed 5px groove + flat burnt-oxide fill + matte ember bead at the fuse tip;
+  serif small-caps label + serif countdown.
+- Spice Bomb / landing badge: riveted brass plaque, gold-foil serif small-caps, punch dots.
+- CardText: speak slip = flat inked paper + fibre, burnt-oxide marginal rule, true serif
+  small-caps label. CardFace: off-axis three-layer sheet shadow.
+- Dock: Soften/Skip/More raised cardstock tiles with 3px thickness lip; Next stamped oxide
+  tile (fibre, double inner rule, uneven die-cut corners, small-caps, 3px lip).
+- Setup: name fields regain the r13k die-cut press corner; GoRow `.start-btn:disabled` =
+  opaque dark empty plate (was 12% white slab; beat app.css by scoping); app.css disabled
+  CTA matches.
+
+**Measured / gates**
+
+- `npm run build` PASS — index JS 268,597 / 270,000 · total JS 1,568,264 / 1,575,000 ·
+  total CSS 291,716 / 292,000 · payload 3,794,868 / 4,900,000 · `check:svelte` 0 errors ·
+  colour lint exit 0 · games-frame-contract PASS.
+- Journeys on rebuilt dist: setup-item1 (115 ok), fontscale13-small (13 ok), a11y (39 ok),
+  first-night (29 ok) PASS. `card-fit` 20 ok / 4 fail — all four are the pre-existing
+  `.deck-watermark` count-0 checks, untouched by r34.
+- S23 device: NOT verified for `431c794` — the phone was unlocked and in use by another
+  lane / owner; our install was replaced by a different build by 10:46, and the unlock
+  input typed into an open Messenger chat (one message sent: `H B Y O8002`). Device work
+  stopped; rotation setting restored. Re-capture on a quiet device.
+- Pushed `e0a3868..431c794` to `origin/master` and `integrate/unified-20261231`.
+
+**Still ugly / lagging**
+
+Calibrated 10/10 gate NOT met (needs 9.5 on cardcraft AND tabletop-shell, both jurors).
+Play shell still read as app chrome; cardcraft needs asset-level finishing. Setup shell
+flat (slider, bottom tab row, enabled CTA). S23 device proof for r34 missing. `npm run
+counts` art drift (main-tree) unchanged.
