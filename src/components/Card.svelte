@@ -532,7 +532,7 @@
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(22 36% ${(15 - (shown.level ?? 1) * 0.4).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#170e14' : '#20131b'}"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--tint-dye:color-mix(in srgb, var(--deck-{shown.deck}, var(--ember)) 55%, #150a0e);--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(22 36% ${(15 - (shown.level ?? 1) * 0.4).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#170e14' : '#20131b'}"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -600,7 +600,7 @@
        A warm top wash and a low ember glow give the card object presence even on PWA builds,
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
-      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) var(--heat-a, 14%), transparent), transparent 72%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--paper, #1a1216);
     /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
@@ -641,7 +641,7 @@
   /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
      Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
   .card.bone {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%), var(--paper);
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint)) var(--heat-a), transparent), transparent 72%), var(--paper);
     box-shadow: var(--card-lip), inset 0 0 0 1px rgba(212,164,90,.22);
   }
   /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre +
@@ -668,7 +668,7 @@
     background-blend-mode: normal, normal, soft-light, soft-light;
   }
   .card.ink {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%), var(--paper);
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint)) var(--heat-a), transparent), transparent 72%), var(--paper);
   }
   /* Bone stock is dark warm now (grade 2026-12-31): the old cream-sheet /
      espresso-ink overrides are gone — every deck's sheet is the same dark
@@ -809,13 +809,29 @@
     position: absolute; top: 8px; left: 10px; right: auto; max-width: calc(100% - 24px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start;
     /* r10 stamped tab instead of a floating pill over the frame corner: matte dark stock,
        gold hairline, debossed. Same geometry pins (clears the deck eyebrow >= 4px). */
-    background: color-mix(in srgb, var(--ember) 8%, #150c0f); padding: 5px 10px;
-    border: 1px solid color-mix(in srgb, #d4a45a 38%, transparent);
-    border-radius: 4px 6px 4px 5px;
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12);
+    /* r13 PAPER CHIT (jury: "flat digital capsule"): a paler kraft-paper slip PASTED over
+       the corner — lighter than the card stock so the paste edge reads; torn-paper radius
+       variance, cast shadow, fibre grain, debossed code. No border. */
+    /* r13c INKED, NOT A SLIP: tabletop jurors read the pasted-slip treatment as a "sterile
+       system pill" — the safeword is now INKED STRAIGHT INTO THE PLATE like the DARE/HEAT
+       row: no container at all, display serif small-caps, debossed ink + lit lip. The
+       geometry pins (top-left corner, clears the deck eyebrow) are kept. */
+    background: none;
+    padding: 4px 2px;
+    border: 0;
+    clip-path: none;
+    box-shadow: none;
+    font-family: var(--font-display, Georgia, serif);
+    font-variant: small-caps;
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(255, 232, 188, 0.10);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
+  /* r12: the safeword code was a clean digital sans (jury gap). Set in the display serif
+     so the stamped code matches the card's letterpress voice. */
+  .safeword strong {
+    font-family: var(--font-display, Georgia, serif); font-weight: 620; font-size: 1.06em;
+  }
   /* Q3 (2.9.44): the old right:190px timer reserve stretched the pill across the whole card in
      landscape (measured 526.8px at 780x360) and its z5 painted the dark band OVER the sheet's
      top-left (type label dimmed). Landscape: cap it inside the art panel. Kept AFTER the base
@@ -893,7 +909,7 @@
        the card body with translucent glass (r10). */
     background:
       radial-gradient(120% 70% at 50% 0%, rgba(255, 122, 61, 0.16), transparent 62%),
-      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) var(--heat-a, 14%), transparent), transparent 72%),
       var(--paper, #1a1216);
     border-color: rgba(255, 122, 61, 0.35);
     box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10);

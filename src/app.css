@@ -64,10 +64,10 @@
      action face (Start, Next, every .btn-primary) so the screens read as one product. */
   --r-surface: 26px;
   --cta-radius: 18px;
-  --cta-bg: linear-gradient(180deg, #ffc478, #f08a3c 55%, #dd6a24);
-  --cta-ink: #2a1206;
-  --cta-border: #ffd9a0;
-  --cta-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.7), 0 4px 14px -4px rgba(221, 106, 36, 0.65);
+  --cta-bg: linear-gradient(180deg, #d97b3a, #b85a28 58%, #9a4720);
+  --cta-ink: #fff3e0;
+  --cta-border: #8a3f1c;
+  --cta-shadow: inset 0 2px 3px rgba(255, 226, 190, 0.28), inset 0 -2px 3px rgba(60, 20, 6, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -397,7 +397,15 @@ input[type='text']:focus {
 }
 #heat-aura .h-vignette {
   position: absolute; inset: 0;
-  background: radial-gradient(120% 90% at 50% 55%, transparent 40%, rgba(6, 2, 4, calc(0.25 + var(--heat, 0) * 0.55)) 100%);
+  /* r12 tabletop lighting (jury: "vignette feels uniform, digital-airbrushed"): a real lamp
+     pool is off-center and falls off unevenly — warm key upper-left (the lamp), deeper sink
+     lower-right, plus a faint cotton-fibre grain so the falloff has tooth, not airbrush. */
+  background:
+    radial-gradient(58% 44% at 24% 12%, rgba(255, 196, 138, 0.10), transparent 68%),
+    radial-gradient(120% 90% at 46% 50%, transparent 34%, rgba(6, 2, 4, calc(0.22 + var(--heat, 0) * 0.52)) 78%, rgba(3, 1, 2, calc(0.34 + var(--heat, 0) * 0.55)) 100%),
+    radial-gradient(70% 60% at 82% 92%, rgba(0, 0, 0, 0.30), transparent 72%),
+    url('./textures/paper-fiber.webp') center / 192px 192px;
+  background-blend-mode: normal, normal, normal, soft-light;
 }
 @media (prefers-reduced-motion: reduce) { #heat-aura .h-glow { animation: none; } }
 

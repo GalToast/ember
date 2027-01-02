@@ -51,23 +51,24 @@
     border-radius: var(--r-pill);
     font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
   }
-  /* r10 debossed ink-stamp badge: a seal pressed into the stock (same treatment in play
-     and stage mode) instead of a glossy red-orange SaaS pill. The fibre map is BLENDED over
-     the stamp colour (soft-light), never laid opaque on top of it. */
+    /* r10 debossed ink-stamp badge: a seal pressed into the stock (same treatment in play
+       and stage mode) instead of a glossy red-orange SaaS pill. The fibre map is BLENDED over
+       the stamp colour (soft-light), never laid opaque on top of it.
+       r13: jurors read a "slight gradient/glowing pill" — the vertical sheen is replaced with
+       a matte press: dark top-pressure inset + lit lower lip, no luminance ramp. */
   .badge-badge {
     color: #ffd9a0;
     background-color: #4a1418;
     background-image:
-      linear-gradient(180deg, rgba(255, 232, 188, 0.10), rgba(0, 0, 0, 0.28)),
       url('../textures/paper-fiber.webp');
-    background-size: auto, 110px 110px;
-    background-blend-mode: normal, soft-light;
+    background-size: 110px 110px;
+    background-blend-mode: soft-light;
     border-radius: 4px 6px 4px 5px;
     /* Rim + groove are inset shadows (no border): reads stamped, adds no layout height
        (the font_scale 1.3 strict pin has no spare px inside the sheet). */
     box-shadow:
-      inset 0 0 0 1px rgba(212, 164, 90, 0.30),
-      inset 0 1px 0 rgba(255, 232, 188, 0.18),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.30),
+      inset 0 1px 0 rgba(255, 232, 188, 0.16),
       inset 0 -1px 0 rgba(0, 0, 0, 0.68),
       0 1px 0 rgba(255, 232, 188, 0.05),
       0 2px 4px rgba(0, 0, 0, 0.45);
@@ -86,33 +87,30 @@
      not a second headline competing with the card type. */
   /* Heat as an engraved cartouche opposite the type: the two facts of the card
      balance the row instead of huddling at the left edge. */
-  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
-    font-weight: 700; letter-spacing: 0.04em; color: #f3dfba;
-    /* r10 debossed cartouche (was a glossy pill): fibre-blended stock, rim + groove as
-       inset shadows instead of a 1px vector border; padding keeps the exact old box size. */
-    padding: 4px 11px 5px 17px; border-radius: 0; transform: rotate(-1.4deg);
-    /* r10 punched paper tag: chamfered corners + punched hole + cast shadow (clip-path +
-       drop-shadow), still tilted like a hand-stamped ticket rather than a UI pill. */
-    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
-    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
-    background-color: color-mix(in srgb, var(--tint, var(--ember)) 8%, #1d1115);
+  /* r13 HEAT AS TYPE, NOT A BOX (jury x4 rounds: "pill containers / dashboard chrome"):
+     the cartouche is gone — 'Heat 8 of 10' sits directly on the stock as letterpress text,
+     kept company by the punched hole as a tiny struck diamond. Nothing box-shaped remains. */
+  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(13px, 1.65vmin, 15px);
+    font-weight: 750; letter-spacing: 0.05em; color: #f3dfba;
+    padding: 4px 2px; border-radius: 0; transform: rotate(-1.2deg);
+    background: none;
     background-image:
-      radial-gradient(circle at 8px 50%, #0c0708 0 1.7px, rgba(255, 232, 188, 0.20) 2.2px, transparent 2.6px),
-      linear-gradient(180deg, rgba(255, 232, 188, 0.06), rgba(0, 0, 0, 0.24)),
-      url('../textures/paper-fiber.webp');
-    background-size: auto, auto, 110px 110px;
-    background-blend-mode: normal, normal, soft-light;
-    box-shadow:
-      inset 0 0 0 1px rgba(212, 164, 90, 0.24),
-      inset 0 1px 1px rgba(0, 0, 0, 0.72),
-      inset 0 -1px 0 rgba(255, 232, 188, 0.13),
-      0 1px 0 rgba(0, 0, 0, 0.45);
-    text-shadow: 0 1px 0 rgba(0,0,0,.55); white-space: nowrap; }
+      radial-gradient(circle at 4px 50%, #0c0708 0 1.4px, rgba(255, 232, 188, 0.22) 1.9px, transparent 2.3px);
+    padding-left: 12px;
+    filter: none;
+    /* r13c: jurors want an INDENTED plate, not thin text — a 2-stop text-shadow stack:
+      deep dark wall below-right (the press wall) + warm lit lip above-left (catching light). */
+    text-shadow:
+      0 2px 1px rgba(0, 0, 0, 0.75),
+      0 -1px 0 rgba(255, 236, 200, 0.30),
+      0 1px 0 rgba(0, 0, 0, 0.5);
+    white-space: nowrap; }
   .meta {
     display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; color: var(--ink-dim); flex-wrap: wrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
-    /* Pressed divider: dark groove with a faint lit lip under it. */
-    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    /* r13: the divider was tint-colored (jury: "standard-UI divider"). A real sheet divider
+       is a PRESSING: dark groove + lit lower lip, in the paper's own tones, not ink. */
+    border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.09), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
     padding-bottom: 8px;
   }
   .type {
@@ -131,11 +129,12 @@
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
   .together {
-    font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-    color: #ffd9a0; border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
-    border-radius: 3px 5px 3px 4px; padding: 2px 8px;
-    background: color-mix(in srgb, var(--ember) 8%, #140b0f);
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12);
+    /* r13: box removed entirely (jury: "sharp digital pill containers") — TOGETHER is now
+       pure letterpress type with a struck diamond, like a printer's ornament. */
+    font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #ffd9a0; border: 0; border-radius: 0; padding: 2px 2px;
+    background: none;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65), 0 -1px 0 rgba(255, 232, 188, 0.10);
   }
   .award-line {
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;

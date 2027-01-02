@@ -63,6 +63,7 @@
    * prefers-reduced-motion the stroke is drawn instantly (no animation), never hidden.
    */
   import type { DeckId } from '../lib/schema';
+  import '../lib/ink-press';
   import DeckPlate from './DeckPlate.svelte';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
@@ -214,8 +215,9 @@
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6);
     /* r10 pressed-foil groove: a lit under-lip + dark upper wall turn flat line art into
-       engraved foil in the stock. */
-    filter: invert(1) sepia(.85) saturate(1.3)
+       engraved foil in the stock. r13: + url(#ink-press) ink-spread wobble (jury: linework
+       "too clean and vector-sharp" across 3 rounds) — microscopic letterpress physics. */
+    filter: url(#ink-press) invert(1) sepia(.85) saturate(1.3)
       drop-shadow(0 1px 0 rgba(255, 228, 176, 0.32))
       drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.72));
     mix-blend-mode: screen; pointer-events: none; }
@@ -271,9 +273,9 @@
   .hero-engraving { z-index: 0; opacity: calc(.22 + var(--level, .3) * .26);
     /* r10: the hero plate fills the treatment and runs down behind the sheet (kills the
        dead band between the artwork and the prompt plate in stage mode); debossed groove
-       filter so the engraving reads pressed into the stock. */
+       filter so the engraving reads pressed into the stock. r13: + ink-press wobble. */
     inset: 0 0 0 0; height: 100%; object-fit: cover; object-position: 50% 0%;
-    filter: invert(1) sepia(.85) saturate(1.4)
+    filter: url(#ink-press) invert(1) sepia(.85) saturate(1.4)
       drop-shadow(0 1px 0 rgba(255, 228, 176, 0.30))
       drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.70));
     translate: calc(var(--px, 0) * -7px) calc(var(--py, 0) * -5px);
@@ -471,10 +473,14 @@
     width: 16px;
     height: 16px;
     flex: none;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+    /* r13: dye the motif too — raw tint read neon on mindfuck (jury: "SaaS ripple icon").
+       Ink-press wobble makes it stamp like the card art. */
+    color: color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) 45%, #ffe1a4);
+    filter: url(#ink-press) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
   }
-  /* Etched material band closing the space between the art frame and the floating sheet. */
+  /* Etched material band closing the space between the art frame and the floating sheet.
+     r12: was tinted with raw --tint — on neon decks (mindfuck #e04fd8) it read as a glowing
+     magenta LED line (jury gap twice). Etched brass now, matching the eyebrow's gold. */
   .art-treatment::after {
     content: "";
     display: block;
@@ -482,7 +488,7 @@
     width: 78%;
     margin: 2px auto 0;
     background: linear-gradient(90deg, transparent,
-      color-mix(in srgb, var(--tint, var(--ember)) 55%, transparent), transparent);
+      rgba(181, 132, 68, 0.48), transparent);
   }
   /* fullscreen/TV stage: a native dialog rides the top layer, so it escapes the
      card's overflow/backdrop-filter containing block instead of clipping to the card */

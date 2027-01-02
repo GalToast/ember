@@ -1153,6 +1153,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            exit cannot live inside the inert topbar — the old whisper button
            sat at opacity 0.22 inside an opacity-0 parent and rendered at 0.
            This one lives outside the chrome and actually shows. -->
+      <!-- r12 wax-press filter: turbulence displacement turns the circle into poured,
+           flowed sealing wax — irregular silhouette, rough bead edge, debossed mark.
+           Hidden SVG defs; referenced by .icon-btn.stage-exit { filter: url(#wax-press) }.
+           r13b satellites + felt depression live in .stage-exit-wrap (the wax ground). -->
+      <div class="wax-ground" aria-hidden="true"></div>
+      <svg class="wax-defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <defs>
+          <filter id="wax-press" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="turbulence" baseFrequency="0.05 0.058" numOctaves="2" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="6.5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       <button class="icon-btn stage-exit" onclick={goFullscreen} aria-label="Fullscreen">×</button>
     {/if}
     <div class="topbar" inert={chromeHidden || !!gateCardNow} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
@@ -1517,15 +1530,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
   .stage.stage-mode .topbar { padding-top: var(--safe-top); }
   .stage.stage-mode :global(.card) {
-    /* r10 die-cut tabletop card: slight organic corner variance, pressed foil rim lip and a
-       stacked-deck under-lip on the felt (same material system as play, sharper corners). */
-    border-radius: 11px 8px 10px 9px / 9px 11px 8px 10px;
+    /* r10 die-cut tabletop card ... sharper corners. r13: jurors want a PHOTOGRAPHIC paper
+       shadow — real thick cardstock casts an offset, directional shadow (lamp upper-left,
+       so it slips down-right), not a uniform halo. Two offset layers + one soft field. */
+    border-radius: 14px 9px 13px 10px / 10px 14px 9px 13px;
+    /* r13 die-cut punch: jurors called the rounding "standard" — a scallop nick on the
+       top-left edge (punched-tag corner) breaks the uniform arc like a die-cut ticket. */
+    clip-path: polygon(0 0, 0 6px, 4px 9px, 0 12px, 0 100%, 100% 100%, 100% 0);
     box-shadow:
       0 3px 0 -1px #0a0607,
       0 4px 0 0 rgba(212, 164, 90, 0.30),
       0 6px 0 -1px rgba(6, 3, 4, 0.72),
-      0 18px 30px -12px rgba(0, 0, 0, 0.62),
-      0 2px 4px rgba(0, 0, 0, 0.5);
+      4px 12px 16px -8px rgba(0, 0, 0, 0.55),
+      9px 26px 38px -14px rgba(0, 0, 0, 0.42),
+      0 2px 4px rgba(0, 0, 0, 0.42);
   }
   /* r11 blind-deboss medallion: jurors read the baked brass coin as a "fantasy game
      UI / digital bevel"; the seal is now pressed into the same dark stock (a blind
@@ -1557,46 +1575,89 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
   /* Tier-1 no roach motel: exit-stage button stays clickable AND visible even
      with chrome hidden — it lives outside the inert topbar (fix300 #52). */
+  /* r13b THE WAX GROUND: real poured wax interacts with the surface it lands on — the felt
+     is compressed darker around the pour (ambient occlusion) and sloppy drips sit beside
+     the main pour. Without this the seal floats as a pasted sticker (jury, every round). */
+  .wax-ground {
+    position: fixed; top: calc(var(--safe-top, 0px) + 6px); right: 12px; z-index: 5;
+    width: 54px; height: 54px; pointer-events: none;
+    filter: url(#wax-press);
+  }
+  .wax-ground::before {
+    /* compressed-felt depression under and around the pour */
+    content: ''; position: absolute; inset: -2px; border-radius: 50%;
+    background: radial-gradient(circle at 44% 40%, rgba(0, 0, 0, 0.34) 0 55%, rgba(0, 0, 0, 0.16) 74%, transparent 88%);
+  }
+  .wax-ground::after {
+    /* satellite drips: two small splashes escaped the pour */
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 8% 78%, #451521 0 2.2px, #2a0c16 2.8px, transparent 3.4px),
+      radial-gradient(circle at 94% 30%, #451521 0 1.6px, #2a0c16 2.2px, transparent 2.8px);
+  }
   .icon-btn.stage-exit {
-    /* r11 wax seal: the stage close control is a blob of crimson sealing wax stamped with
-       an ×, pressed onto the tabletop corner — a physical object, not a button shape.
-       (Jurors named the bare ×, the gold tile, the brass ring, the ribbon and its "flat
-       digital X" as standard UI.) 44px hit target kept; irregular blob outline so no
-       rectangle/vector icon reads as chrome. */
+    /* r12 PRESSED POURED WAX ... mark is DEBOSSED (dark cut, lit lower lip).
+       r13c: the × mark is set in the display serif (Fraunces) at small-caps weight so the
+       stamp matches the card's letterpress voice — the clean geometric × was named a
+       "stark digital sans-serif" by the jury. */
     position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: 14px; z-index: 6;
     width: 46px; height: 46px; min-width: 44px; padding: 0; margin: 0;
-    display: grid; place-items: center; flex-direction: row;
-    border-radius: 48% 52% 55% 45% / 45% 55% 45% 55%; border: 0; border-bottom: 0;
-    clip-path: none;
-    /* r11c matte PRESSED wax: r11/r11b still read as a glossy red dome — a luminous
-       center, a sheen highlight, and a glossy top inset lifted it off the surface. Real
-       sealing wax is pressed INTO the stock: deep matte oxblood, a dark top-inner shadow
-       (the press), no sheen, and a resting (not floating) contact shadow. */
+    display: grid; place-items: center;
+    border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%; border: 0;
     background:
-      radial-gradient(circle at 24% 84%, #340f18 0 16%, transparent 18%),
-      radial-gradient(circle at 50% 46%, #4a1620 0%, #35101a 58%, #240910 100%);
-    color: #e9c793;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 16px; line-height: 1; font-weight: 400;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9), 0 -1px 0 rgba(120, 60, 50, 0.18);
+      /* micro-pits: real poured wax has tiny bubbles and matte pocking */
+      radial-gradient(circle at 62% 30%, rgba(0, 0, 0, 0.30) 0 1px, transparent 2px),
+      radial-gradient(circle at 38% 62%, rgba(0, 0, 0, 0.26) 0 1px, transparent 2px),
+      radial-gradient(circle at 70% 58%, rgba(0, 0, 0, 0.22) 0 1.2px, transparent 2.4px),
+      radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.20) 0 0.8px, transparent 1.8px),
+      radial-gradient(circle at 55% 74%, rgba(0, 0, 0, 0.18) 0 1px, transparent 2px),
+      radial-gradient(circle at 46% 22%, rgba(255, 200, 170, 0.05) 0 1.4px, transparent 2.6px),
+      /* key light from upper-left (the lamp): warm crest, long dark slip toward 4-5 o'clock */
+      radial-gradient(circle at 30% 26%, rgba(255, 210, 180, 0.16) 0 10%, rgba(255, 190, 160, 0.06) 26%, transparent 52%),
+      linear-gradient(142deg, rgba(255, 196, 170, 0.09) 0%, transparent 34%, rgba(0, 0, 0, 0.22) 72%, rgba(0, 0, 0, 0.34) 100%),
+      /* rim light on the lit edge: the bead's crest catches the lamp as a thin warm arc */
+      radial-gradient(circle at 30% 26%, transparent 0 38%, rgba(255, 214, 186, 0.16) 44%, transparent 52%),
+      /* pressed well is OFF-center (the thumb presses where it lands, not at 50/50) */
+      radial-gradient(circle at 40% 30%, rgba(0, 0, 0, 0.30) 0 18%, rgba(0, 0, 0, 0.10) 40%, transparent 60%),
+      radial-gradient(circle at 26% 82%, rgba(0, 0, 0, 0.26) 0 22%, transparent 58%),
+      radial-gradient(circle at 30% 26%, #7a3138 0%, #5e202b 40%, #441523 70%, #2e0d18 100%),
+      #441523;
+    color: #2a0d12;
+    font-family: var(--font-display, Georgia, serif);
+    font-size: 19px; line-height: 1; font-weight: 650;
+    /* r13: the mark is now a TRUE intaglio cut — darker than the wax, with the lamp light
+       catching only the lower lip of the impression (was a raised gold glyph; jurors read
+       "flat circular emblem"). Breaking the seal = pressing where the wax is cut. */
+    text-shadow:
+      0 1px 1px rgba(255, 205, 160, 0.42),
+      0 -1px 1px rgba(0, 0, 0, 0.55);
     box-shadow:
-      inset 0 2px 5px rgba(0, 0, 0, 0.6),
-      inset 0 -1px 1px rgba(130, 70, 60, 0.16),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.45);
-    filter: none;
+      inset 0 2px 3px rgba(0, 0, 0, 0.45),
+      inset 0 -1px 2px rgba(255, 214, 190, 0.14),
+      inset 2px 3px 6px rgba(0, 0, 0, 0.28),
+      inset -3px -4px 8px rgba(0, 0, 0, 0.30),
+      /* r13b: the pour sits ON the felt — a real directional cast shadow (lamp upper-left,
+         shadow slips down-right and diffuses), not a contact rim. Displaced by wax-press
+         like everything else, so it is as irregular as the pour. */
+      2px 4px 5px rgba(0, 0, 0, 0.38),
+      5px 9px 14px -2px rgba(0, 0, 0, 0.30);
+    filter: url(#wax-press);
     opacity: 1;
-    transform: rotate(-5deg);
+    transform: rotate(-4deg);
     transition: opacity 0.25s ease, transform 0.2s var(--spring);
     animation: seal-stamp 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
   @keyframes seal-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.25); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn.stage-exit { animation: none; } }
-  /* stamped inner ring of the wax impression */
+  /* stamped inner ring of the wax impression: no drawn ring — the stamp bit at a slight
+     angle (10 o'clock crescent shadow), with a lower-left pool of lamp light. */
   .icon-btn.stage-exit::before {
-    content: ''; position: absolute; inset: 6px; border-radius: inherit;
-    border: 2px solid rgba(255, 196, 166, 0.13);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 222, 190, 0.14);
+    content: ''; position: absolute; inset: 5px; border-radius: inherit;
+    background:
+      radial-gradient(circle at 34% 78%, rgba(255, 190, 160, 0.09) 0 26%, transparent 62%);
+    box-shadow:
+      inset 2px 2px 3px rgba(0, 0, 0, 0.42),
+      inset -1px -1px 1px rgba(255, 196, 166, 0.10);
     pointer-events: none;
   }
   .icon-btn.stage-exit:active { transform: rotate(-5deg) translateY(1px) scale(0.96); }
@@ -1632,13 +1693,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint {
-    /* r10 matte stock note instead of a translucent glass pill. */
-    position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 9px 16px;
-    border-radius: 5px 7px 5px 6px;
-    background: color-mix(in srgb, var(--bg) 92%, #2a1610);
-    border: 1px solid color-mix(in srgb, #d4a45a 30%, transparent);
-    color: var(--ink-dim); font-size: 12px; letter-spacing: 0.02em; text-align: center; pointer-events: none;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), 0 6px 14px rgba(0, 0, 0, 0.5);
+    /* r10 matte stock note instead of a translucent glass pill.
+       r13c (jury: "flat digital gradient box"): an INKED TABLE NOTE scrawled on the felt —
+       no container at all, display serif italic, debossed. The felt itself is the paper. */
+    position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 4px 8px;
+    border-radius: 0;
+    background: none;
+    border: 0;
+    font-family: var(--font-display, Georgia, serif);
+    font-style: italic;
+    font-variant: small-caps;
+    color: color-mix(in srgb, var(--ink-dim) 88%, #d4a45a);
+    font-size: 12.5px; letter-spacing: 0.03em; text-align: center; pointer-events: none;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
   }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
@@ -1714,7 +1781,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     background: color-mix(in srgb, var(--ember-soft) 80%, var(--ink));
   }
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-  /* Stamped ink score counters, not glowing UI pills. */
+  /* Stamped ink score counters, not glowing UI pills.
+     r13c: set in the display serif small-caps so the rail reads print, not system UI. */
+  .tokens, .modetag, .skips { font-family: var(--font-display, Georgia, serif); }
+  .modetag { font-variant: small-caps; letter-spacing: 0.06em; }
   .tk {
     display: inline-flex; align-items: baseline;
     font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -1786,13 +1856,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     display: grid;
     place-items: center;
     /* Integrated die-cut ink stamp on the tabletop rail — no floating black box,
-       no gold bezel. 48px hit target unchanged. */
+       no gold bezel. 48px hit target unchanged.
+       r13c: the tool glyphs get the shared ink-press wobble so they stamp like the
+       card art (jury: "thin glowing grey iconography"). */
     background: transparent;
     border: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
     color: var(--ink);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
+  .topbar .icon-btn svg { filter: url(#ink-press); }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
      A 9px label sits under the glyph — TV / sound state / end — so recognition is
      instant. Width grows to hold the label; still round. */

@@ -93,8 +93,13 @@
     font-variation-settings: 'wght' var(--heat-wght, 580), 'SOFT' 55, 'WONK' 1, 'opsz' 72;
     font-weight: 580;
     /* Letterpress impression: the type is pressed INTO the stock - dark wall above,
-       lit lip below - instead of floating on it with a single soft highlight. */
-    text-shadow: 0 1px 1px rgba(10, 4, 2, 0.6), 0 -1px 0 rgba(255, 242, 214, 0.22);
+       lit lip below - instead of floating on it with a single soft highlight.
+       r13c: jurors want the impression DEEPER — a two-stop stack: pressed wall under
+       the glyph + warm lit lip at the bottom edge of the letter. */
+    text-shadow:
+      0 2px 1px rgba(10, 4, 2, 0.55),
+      0 -1px 0 rgba(255, 242, 214, 0.26),
+      0 1px 0 rgba(0, 0, 0, 0.4);
     letter-spacing: 0;
     line-height: 1.24;
     /* Warm ivory ink on the dark plate, balanced rag: the prompt is the
