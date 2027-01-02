@@ -192,10 +192,14 @@ body::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   /* r10 card polish: a warm lamp pool from above with the table falling into shade at the
      edges — physical tabletop lighting instead of a flat centred digital vignette. */
+  /* r20: uneven mottles + a softer corner falloff (jurors: "harsh corner darkening /
+     too uniform vignette"); the pool stays upper-centre so the card sits in lamp light. */
   background:
-    radial-gradient(ellipse 62% 46% at 50% 18%, rgba(255, 184, 112, 0.14), transparent 70%),
-    radial-gradient(96% 88% at 50% 42%, transparent 36%, rgba(4, 2, 3, 0.78) 100%),
-    linear-gradient(180deg, rgba(4, 2, 3, 0.08), rgba(4, 2, 3, 0.46));
+    radial-gradient(42% 30% at 82% 10%, rgba(255, 196, 130, 0.10), transparent 72%),
+    radial-gradient(36% 28% at 12% 78%, rgba(0, 0, 0, 0.22), transparent 74%),
+    radial-gradient(ellipse 62% 46% at 50% 18%, rgba(255, 184, 112, 0.13), transparent 70%),
+    radial-gradient(96% 88% at 50% 42%, transparent 40%, rgba(4, 2, 3, 0.72) 100%),
+    linear-gradient(180deg, rgba(4, 2, 3, 0.08), rgba(4, 2, 3, 0.44));
 }
 #app:has(.stage)::after, #app:has(.hub)::after, #app:has([data-testid="dock-play"])::after,
 #app:has([data-testid="browse"])::after, #app:has([data-testid="privacy-screen"])::after {
@@ -215,10 +219,6 @@ body::after {
   /* r12 flicker fix (S23 topbar/art dropouts, 'tile memory limits exceeded' at 60fps): the
      46s background-position loop repainted the full viewport every frame under the transparent
      topbar. Dust is static now; the paint invalidation storm is gone. */
-}
-@keyframes tabletop-motes {
-  0%, 100% { background-position: 0 0; }
-  50% { background-position: 14px -18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #app:has(.stage)::after, #app:has(.hub)::after, #app:has([data-testid="dock-play"])::after,

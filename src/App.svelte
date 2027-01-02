@@ -1522,7 +1522,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     border-radius: 11px 8px 10px 9px / 9px 11px 8px 10px;
     box-shadow:
       0 3px 0 -1px #0a0607,
-      0 4px 0 0 rgba(212, 164, 90, 0.30),
+      0 4px 0 0 rgba(212, 164, 90, 0.14),
       0 6px 0 -1px rgba(6, 3, 4, 0.72),
       0 18px 30px -12px rgba(0, 0, 0, 0.62),
       0 2px 4px rgba(0, 0, 0, 0.5);
@@ -1532,14 +1532,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      emboss with a warm top lip, deep lower wall and a struck keyhole), no coin gloss. */
   .stage.stage-mode :global(.plate-seal) {
     background:
-      radial-gradient(circle at 38% 30%, rgba(255, 236, 200, 0.10) 0%, transparent 46%),
-      radial-gradient(circle at 50% 55%, #2b1a13 0 58%, #20120d 82%, #170d09 100%);
+      radial-gradient(circle at 38% 30%, rgba(255, 236, 200, 0.09) 0%, transparent 46%),
+      radial-gradient(circle at 50% 56%, #2b1a13 0 58%, #20120d 82%, #170d09 100%);
     border: 0;
+    /* r16 die-cut blind deboss: no floating drop shadow; the stamp is pressed INTO
+       the stock (cut edge, dark upper wall, lit lower lip, one tight contact line). */
     box-shadow:
-      inset 0 2px 3px rgba(255, 228, 190, 0.16),
-      inset 0 -3px 6px rgba(0, 0, 0, 0.7),
-      0 2px 0 rgba(255, 220, 170, 0.10),
-      0 10px 22px -10px rgba(0, 0, 0, 0.7);
+      inset 0 0 0 1px rgba(8, 4, 3, 0.85),
+      inset 0 3px 5px rgba(0, 0, 0, 0.72),
+      inset 0 -2px 4px rgba(255, 216, 164, 0.14),
+      0 1px 0 rgba(255, 220, 170, 0.16),
+      0 2px 1px rgba(0, 0, 0, 0.35);
   }
   .stage.stage-mode :global(.plate-seal)::before {
     background: repeating-conic-gradient(rgba(226, 186, 122, 0.32) 0deg 1.1deg, transparent 1.1deg 6deg);
@@ -1548,9 +1551,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* r11: the seal mark is STRUCK into the foil seal (dark recessed keyhole with a lit
      lower lip), not a crisp white icon printed on top. */
   .stage.stage-mode :global(.plate-mark) {
-    color: color-mix(in srgb, #c99b56 62%, #2a1409);
+    color: color-mix(in srgb, #c99b56 56%, #1f0d06);
     opacity: 1; mix-blend-mode: normal;
-    filter: drop-shadow(0 1px 0 rgba(255, 228, 186, 0.30)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.72));
+    filter: drop-shadow(0 1px 0 rgba(255, 228, 186, 0.34)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.78));
   }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
@@ -1564,26 +1567,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        digital X" as standard UI.) 44px hit target kept; irregular blob outline so no
        rectangle/vector icon reads as chrome. */
     position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: 14px; z-index: 6;
-    width: 46px; height: 46px; min-width: 44px; padding: 0; margin: 0;
+    width: 56px; height: 44px; min-width: 44px; padding: 0; margin: 0;
     display: grid; place-items: center; flex-direction: row;
-    border-radius: 48% 52% 55% 45% / 45% 55% 45% 55%; border: 0; border-bottom: 0;
+    /* r19 brass latch plate: a riveted hardware plate with an engraved ×, not a circular
+       app button (jurors r15-r18 named every circle a generic orb / app chrome). */
+    border-radius: 5px 8px 6px 7px; border: 0; border-bottom: 0;
     clip-path: none;
-    /* r11c matte PRESSED wax: r11/r11b still read as a glossy red dome — a luminous
-       center, a sheen highlight, and a glossy top inset lifted it off the surface. Real
-       sealing wax is pressed INTO the stock: deep matte oxblood, a dark top-inner shadow
-       (the press), no sheen, and a resting (not floating) contact shadow. */
-    background:
-      radial-gradient(circle at 24% 84%, #340f18 0 16%, transparent 18%),
-      radial-gradient(circle at 50% 46%, #4a1620 0%, #35101a 58%, #240910 100%);
-    color: #e9c793;
+    background: linear-gradient(180deg, #8b672f 0%, #6c4f23 58%, #4c3615 100%);
+    color: #201206;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 16px; line-height: 1; font-weight: 400;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9), 0 -1px 0 rgba(120, 60, 50, 0.18);
+    font-size: 17px; line-height: 1; font-weight: 700;
+    text-shadow: 0 1px 0 rgba(255, 220, 170, 0.34);
     box-shadow:
-      inset 0 2px 5px rgba(0, 0, 0, 0.6),
-      inset 0 -1px 1px rgba(130, 70, 60, 0.16),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.5),
-      0 1px 2px rgba(0, 0, 0, 0.45);
+      inset 0 1px 0 rgba(255, 232, 186, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+      inset 0 0 0 1px rgba(46, 30, 10, 0.85),
+      inset 0 2px 3px rgba(0, 0, 0, 0.22),
+      0 1px 2px rgba(0, 0, 0, 0.55);
     filter: none;
     opacity: 1;
     transform: rotate(-5deg);
@@ -1592,13 +1592,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   @keyframes seal-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.25); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn.stage-exit { animation: none; } }
-  /* stamped inner ring of the wax impression */
-  .icon-btn.stage-exit::before {
-    content: ''; position: absolute; inset: 6px; border-radius: inherit;
-    border: 2px solid rgba(255, 196, 166, 0.13);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 222, 190, 0.14);
-    pointer-events: none;
+  /* two rivets pinning the latch plate (left + right of the engraved ×) */
+  .icon-btn.stage-exit::before, .icon-btn.stage-exit::after {
+    content: ''; position: absolute; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
+    border-radius: 50%; pointer-events: none;
+    background: #3e2a10;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 226, 176, 0.35);
   }
+  .icon-btn.stage-exit::before { left: 6px; }
+  .icon-btn.stage-exit::after { right: 6px; }
   .icon-btn.stage-exit:active { transform: rotate(-5deg) translateY(1px) scale(0.96); }
   /* The inert topbar's own Fullscreen button must not duplicate the whisper
      exit in the accessibility tree / role queries while chrome is hidden. */

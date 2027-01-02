@@ -610,7 +610,7 @@
        the felt (worn foil edge, dark under-lip, soft throw) instead of a floating UI sheet. */
     --card-lip:
       0 3px 0 -1px #0d0709,
-      0 4px 0 0 rgba(212, 164, 90, 0.26),
+      0 4px 0 0 rgba(212, 164, 90, 0.14),
       0 6px 0 -1px rgba(8, 4, 6, 0.7),
       0 18px 30px -12px rgba(0, 0, 0, 0.62),
       0 2px 4px rgba(0, 0, 0, 0.5);
@@ -719,11 +719,13 @@
       radial-gradient(22% 1.5px at 46% 0%, rgba(255, 230, 180, 0.20), transparent 70%),
       radial-gradient(30% 1.5px at 86% 0%, rgba(255, 230, 180, 0.16), transparent 70%),
       radial-gradient(24% 1.5px at 100% 46%, rgba(255, 230, 180, 0.14), transparent 70%);
+    /* r17 card edge: dark die-cut seat + lit top lip, NOT a uniform gold vector ring
+       (jurors across r10-r16 named the 1px rim a flat digital line / faint glow). */
     box-shadow:
-      inset 0 0 0 1px rgba(212, 164, 90, 0.26),
-      inset 0 1px 0 rgba(255, 232, 188, 0.20),
-      inset 1px 0 0 rgba(255, 232, 188, 0.08),
-      inset 0 -2px 4px rgba(0, 0, 0, 0.62);
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 12%, rgba(10, 5, 4, 0.6)),
+      inset 0 1px 0 rgba(255, 232, 188, 0.22),
+      inset 1px 0 0 rgba(255, 232, 188, 0.07),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.7);
   }
 
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.

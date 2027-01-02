@@ -86,7 +86,7 @@
      not a second headline competing with the card type. */
   /* Heat as an engraved cartouche opposite the type: the two facts of the card
      balance the row instead of huddling at the left edge. */
-  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
+  .lvl { font-family: var(--font-display); font-style: italic; font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
     font-weight: 700; letter-spacing: 0.04em; color: #f3dfba;
     /* r10 debossed cartouche (was a glossy pill): fibre-blended stock, rim + groove as
        inset shadows instead of a 1px vector border; padding keeps the exact old box size. */
@@ -117,12 +117,12 @@
   }
   .type {
     display: inline-flex; align-items: center; gap: 5px;
-    font-family: var(--font-display); font-variant: small-caps;
+    font-family: var(--font-display); font-style: italic; font-variant: small-caps;
     font-size: clamp(11px, 1.4vmin, 13px); font-weight: 650;
     /* 360px phones: CHALLENGE + the HEAT cartouche must share one row, also at the
        S23's Android font_scale 1.3 (2.9.40 wrapped at 0.28em tracking; 2.9.41 still
        wrapped at 1.3 with 0.19em/0.08em + 12px gap). Measured 360x691 @1.3. */
-    letter-spacing: 0.12em; text-transform: uppercase;
+    letter-spacing: 0.08em; text-transform: uppercase;
     color: color-mix(in srgb, var(--ink) 86%, var(--tint, var(--ember)));
     /* r10 letterpress ink: lit lip + dark groove so the caption reads stamped into stock. */
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(255, 232, 188, 0.10);
