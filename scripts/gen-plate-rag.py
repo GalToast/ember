@@ -49,30 +49,33 @@ def main():
     light = Image.new("L", (W, H), 0)
     dd, ld = ImageDraw.Draw(dark), ImageDraw.Draw(light)
 
-    for _ in range(560):
+    # r24 slice 2: heavier long-strand cotton rag so the stock reads as fibre at 1:1
+    # (jurors: "uniform digital noise, no cotton fibre"). More strands, wider range,
+    # more pale slubs and bark flecks.
+    for _ in range(660):
         cx, cy = rng.uniform(0, W), rng.uniform(0, H)
-        length = rng.uniform(34, 150)
-        width = rng.choice([1, 1, 1, 2])
-        val = rng.randint(46, 120)
+        length = rng.uniform(40, 200)
+        width = rng.choice([1, 1, 1, 2, 2])
+        val = rng.randint(30, 118)
         draw_wrapped(dd, strand_points(rng, cx, cy, length), width, val)
 
-    for _ in range(260):
+    for _ in range(340):
         cx, cy = rng.uniform(0, W), rng.uniform(0, H)
-        length = rng.uniform(18, 70)
-        val = rng.randint(150, 210)
-        draw_wrapped(ld, strand_points(rng, cx, cy, length), 1, val)
+        length = rng.uniform(20, 92)
+        val = rng.randint(158, 238)
+        draw_wrapped(ld, strand_points(rng, cx, cy, length), rng.choice([1, 1, 2]), val)
 
     # flecks: tiny dark specks (bark bits in rag paper)
-    for _ in range(900):
+    for _ in range(1500):
         cx, cy = rng.uniform(0, W), rng.uniform(0, H)
-        r = rng.uniform(0.4, 1.3)
-        val = rng.randint(40, 110)
+        r = rng.uniform(0.4, 1.7)
+        val = rng.randint(28, 100)
         for dx in (-W, 0, W):
             for dy in (-H, 0, H):
                 dd.ellipse([cx + dx - r, cy + dy - r, cx + dx + r, cy + dy + r], fill=val)
 
-    dark_f = dark.filter(ImageFilter.GaussianBlur(0.45))
-    light_f = light.filter(ImageFilter.GaussianBlur(0.5))
+    dark_f = dark.filter(ImageFilter.GaussianBlur(0.55))
+    light_f = light.filter(ImageFilter.GaussianBlur(0.6))
 
     # base: multi-scale mottle + fine grain (normalised to zero mean)
     def band(sigma):
@@ -82,11 +85,15 @@ def main():
         a -= a.mean()
         return a / (a.std() + 1e-6)
 
-    mottle = band(26) * 8.0 + band(6) * 5.0 + band(0.8) * 9.0
+    mottle = band(64) * 6.0 + band(26) * 12.0 + band(6) * 8.0 + band(0.8) * 10.0
+    # Faint laid lines + chain lines: the formation marks of handmade laid paper.
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    xx = np.arange(W, dtype=np.float32)[None, :]
+    laid = 2.0 * np.sin(2 * np.pi * yy / 16.0) + 1.5 * np.cos(2 * np.pi * xx / 128.0)
 
     da = np.asarray(dark_f, dtype=np.float32) / 255.0
     la = np.asarray(light_f, dtype=np.float32) / 255.0
-    out = 128.0 + mottle - da * 58.0 + la * 38.0
+    out = 128.0 + mottle + laid - da * 66.0 + la * 46.0
     out = np.clip(out, 0, 255).astype(np.uint8)
     Image.fromarray(out, mode="L").save(OUT, "WEBP", quality=82, method=6)
     size = os.path.getsize(OUT)

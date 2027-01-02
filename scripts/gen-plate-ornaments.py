@@ -130,17 +130,30 @@ def ornament(deck):
     dotted = ring_curve(rc + amp + 21)
     crown, halo = crown_paths(p)
     side = side_path(deck)
+    # r24 slice 2: the ornament is no longer a clean vector stroke. A fractal
+    # displacement filter roughens the lines (ink bleed / burin wobble), and two
+    # <use> copies under the linework add a blind-emboss under-edge (down-right,
+    # pale source that the dark plate's invert turns dark) and a lit lip (up-left,
+    # dark source that the invert turns bright). Presentation-attribute filter only:
+    # lint:art rejects CSS filter:, not filter="url(#...)".
     g = (
         f'{MARK_A}\n'
-        f'<g fill="none" stroke="{STROKE}" stroke-linecap="round" stroke-linejoin="round">'
+        f'<defs><filter id="orn-rough" x="-4%" y="-4%" width="108%" height="108%">'
+        f'<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="17" result="n"/>'
+        f'<feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/>'
+        f'</filter></defs>'
+        f'<g id="orn-leaf" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
         f'<path d="{braid}" stroke-width="1" opacity="0.5" />'
         f'<path d="{rules}" stroke-width="1.1" opacity="0.6" />'
         f'<path d="{dotted}" stroke-width="0.8" opacity="0.45" stroke-dasharray="1.5 3.5" />'
         f'<path d="{crown}" stroke-width="1" opacity="0.6" />'
         f'<path d="{halo}" stroke-width="0.8" opacity="0.45" stroke-dasharray="1.5 3.5" />'
         f'<path d="{side}" stroke-width="0.9" opacity="0.5" />'
-        f'</g>\n'
-        f'{MARK_B}'
+        f'</g>'
+        f'<use href="#orn-leaf" x="1.4" y="1.6" color="#d8c0a2" opacity="0.36" filter="url(#orn-rough)" />'
+        f'<use href="#orn-leaf" x="-0.7" y="-0.7" color="#4a3222" opacity="0.32" />'
+        f'<use href="#orn-leaf" color="{STROKE}" filter="url(#orn-rough)" />'
+        f'\n{MARK_B}'
     )
     return g
 
