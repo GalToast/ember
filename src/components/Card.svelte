@@ -948,8 +948,9 @@
   .card[data-level="10"] { box-shadow: var(--card-lip), 0 0 48px rgba(255, 61, 110, 0.18); }
 
   /* ---- card-type accents: each type has a visual personality ---- */
-  /* TRUTH: clean, trustworthy — cool blue left border */
-  .card[data-type="truth"] :global(.type) { color: rgba(74, 158, 255, 0.7); }
+  /* TRUTH: cool steel-ink (r13r: was raw #4a9eff blue — same neon the jurors flagged
+     on the seat dots; now shares the deepened seat hue so type + players agree) */
+  .card[data-type="truth"] :global(.type) { color: color-mix(in srgb, var(--p1) 72%, #8a96ad); }
 
   /* DARE: bold, energetic — ember gradient left border */
   .card[data-type="dare"] :global(.type) { color: var(--ember-soft); }
@@ -970,7 +971,8 @@
   .card.deal.soft { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both; }
   @keyframes coolSweep {
     0% { box-shadow: var(--card-lip); }
-    30% { box-shadow: var(--card-lip), 0 0 60px rgba(74, 158, 255, 0.15); }
+    /* r13r: neon #4a9eff halo out; the softened card now cools with a paper-cold steel wash */
+    30% { box-shadow: var(--card-lip), 0 0 60px rgba(122, 148, 180, 0.14); }
     100% { box-shadow: var(--card-lip); }
   }
 
