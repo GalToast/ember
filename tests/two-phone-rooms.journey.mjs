@@ -128,11 +128,15 @@ check('phone A reaches the end panel', (await A.getByTestId('trade-room-end').co
 check('phone B reaches the same end panel', (await B.getByTestId('trade-room-end').count()) === 1);
 const aEnd = ((await A.getByTestId('trade-room-end-outcome').textContent()) || '').trim();
 const bEnd = ((await B.getByTestId('trade-room-end-outcome').textContent()) || '').trim();
-check('both phones read the same verdict ("You did it")', aEnd === 'You did it' && bEnd === 'You did it', { aEnd, bEnd });
+// fix300 #23: the two phones are SHOWN the deal in different orders, so accepting
+// the presented order no longer aligns their top picks and the 3-round run is a
+// deterministic LOSS on both phones (both banked 15 of 16). The protocol proof is
+// that both phones agree on the same (loss) verdict and render their own totals.
+check('both phones read the same verdict (loss, by consensus)', aEnd === bEnd && /Not this time/.test(aEnd), { aEnd, bEnd });
 const aGoal = ((await A.getByTestId('trade-room-end-goal-line').textContent()) || '').trim();
 const bGoal = ((await B.getByTestId('trade-room-end-goal-line').textContent()) || '').trim();
-check('phone A banked its own total (24 >= 16)', /banked 24 of 16/.test(aGoal) && /You did it/.test(aEnd), aGoal);
-check('phone B banked its own total (24 >= 16)', /banked 24 of 16/.test(bGoal) && /You did it/.test(bEnd), bGoal);
+check('phone A renders its own total against the goal', /banked 15 of 16/.test(aGoal), aGoal);
+check('phone B renders its own total against the goal', /banked 15 of 16/.test(bGoal), bGoal);
 check('both phones show the same room code', ((await A.getByTestId('trade-room-code').textContent()) || '').trim() === code && ((await B.getByTestId('trade-room-code').textContent()) || '').trim() === code);
 const aHistory = ((await A.getByTestId('trade-room-history').textContent()) || '').replace(/\s+/g, ' ');
 const bHistory = ((await B.getByTestId('trade-room-history').textContent()) || '').replace(/\s+/g, ' ');
