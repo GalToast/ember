@@ -935,7 +935,9 @@ Lab: `docs/labs/whole-app-r35-20270102.md` · lab page: `…/whole-app-r35-20270
   0 errors · `lint-color-tokens` exit 0.
 - Journeys: setup-item1 (115 ok), fontscale13-small (13 ok) PASS. card-fit 20 ok / 4 fail —
   same pre-existing `.deck-watermark` count-0 checks.
-- S23 device: not captured for r35; r34 APK `431c794` stays the last device-verified build.
+- S23 device: verified on APK `c1e42e3` (installed `base.apk` sha256 `6d3ca627…` = built APK):
+  `docs/labs/r35-device-s23-play.jpg`, `r35-device-s23-setup.jpg` (dimmer top keys, flat
+  matte slider + brass token, oxide START plate without the breathing halo).
 - Pushed r35 code + docs to `origin/master` and `integrate/unified-20261231`.
 
 **Still ugly / lagging**
@@ -943,4 +945,4 @@ Lab: `docs/labs/whole-app-r35-20270102.md` · lab page: `…/whole-app-r35-20270
 Calibrated 10/10 gate NOT met (needs 9.5 both scopes, both jurors); setup shell now 8.0 avg
 on one draw, cardcraft still 7.5. Play chrome wording unchanged across restyles. Cardcraft
 needs asset-level finishing (foil/deboss lighting maps, worn die-cut edge). S23 r35 proof
-missing. `npm run counts` art drift (main-tree) unchanged.
+verified (see above). `npm run counts` art drift (main-tree) unchanged.
