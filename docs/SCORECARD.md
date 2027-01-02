@@ -142,3 +142,39 @@ cue-check hide; setup-item1 + fontscale13-small rerun PASS after it, card-art-tr
 after motion fix); vibe-strip PASS; build:apk 0; check:types PASS (0 new); check:svelte 0
 errors; CSS 262,315B / cap 263,400B (earlier build log; motion pass only deletes rules).
 Annotated A/B: `C:/tmp/ember-249-AB.png` (before r10 polish6, after r11-final1).
+
+
+## 2027-01-02 r12 top-bar flicker fix + matte CTA (commit 1a5e129, 2.9.49 tree)
+
+Owner report: "flickering issues with the top bar ui (where player names and TV mode, pause, mute,
+etc are located)".
+
+**Measured root cause (S23 RFCW6046DDY, 2.9.49 APK):** logcat spams
+`chromium: [ERROR:cc/tiles/tile_manager.cc:1046] WARNING: tile memory limits exceeded, some content may not draw`
+at every frame while the card is idle. A 10-frame burst shows the play topbar text/seat colours
+(white instead of pink/gold/blue) and the art dropping out on alternating frames — topbar band mean
+frame diff 7.5/255 vs sheet 0.01. Perpetual paint invalidation + huge layers on the stage:
+`#app::after` tabletop-motes animated background-position (full viewport), Mesh's two 90vmax
+blur(90px) drifting orbs behind the transparent topbar, `#heat-aura .h-glow` inset -20% 1512x3276
+layer scaled every frame, `art-kenburns` scaling a filtered `<img>` each frame, `art-breathe` /
+`plate-breathe` opacity loops on filtered engravings, `art-motes` / `plate-motes` background-position
+loops.
+
+**Fix (1a5e129):** all those loops removed or made static (dust specks stay static; seal scale
+breath and pointer tilt remain); `#app:has(.stage) .mesh { display: none }` (stage keeps felt + lamp
+pool + heat aura); heat glow screen-sized. `card-art-treatment` Ken Burns pin updated (retired for
+tile stability; flip + shine slot + motes pin kept).
+
+**Verified on S23 after install (APK 1a5e129):** `TILE_MEM_WARNINGS_8S=0` and `=0` over 15 s idle
+(was every frame); 8/8 idle screenshots of the topbar are byte-identical (diff 0.0, lum 59.37
+constant); sheet 0.0; art only breathes with the intended heat glow (+-2 lum). No FATAL/Uncaught.
+
+**Matte facelift:** `--cta-bg` flat #f08a3c with lit top lip + hard bottom wall (no 3-stop glossy
+gradient, no orange bloom), `--glow-cta` hover toned down; `.resume` solid ember (`background-color`
+kept for the WCAG pin, `background-image: none`). Allowed hex tokens only (games-frame-contract
+palette check).
+Gates on 1a5e129: build:apk 0; card-art-treatment PASS; card-composition PASS; card-fit PASS;
+setup-item1 PASS; fontscale13-small PASS; vibe-strip PASS; a11y PASS; check:svelte 0 errors;
+check:types 0 new. (flicker.test.mjs + games-frame-contract still show 3 pre-existing pins
+unrelated to this commit: `.deal` will-change, Browse backdrop-filter, GamesHub #000.)
+Annotated A/B: `C:/tmp/ember-250-AB.png`.
