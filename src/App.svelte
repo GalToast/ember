@@ -1808,7 +1808,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-size: 11px;
     line-height: 1;
     color: currentColor;
-    opacity: 0.65;
+    opacity: 0.85;
   }
   .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
@@ -1896,8 +1896,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* UI audit 2026-12-10 #10: the three icon buttons each carried margin-left:auto, so on wide
      screens they split the free space three ways and scattered across the top edge like a broken
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
-  .icon-cluster { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
-  .topbar .icon-btn { margin-left: 0; border-bottom: 0; }
+  .icon-cluster { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+  /* r31 play HUD: the four topbar keys were bare glyphs on felt (r29 "small icons").
+     Same carved matte key as the minigame Back / .btn-ghost: stock tile, gold lip, dark
+     wall. 48px targets unchanged; glyph 20px, label opacity 0.85. */
+  .topbar .icon-btn { margin-left: 0; border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge)); border-radius: 12px;
+    background: var(--shell-stock);
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 32%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
+  .topbar .icon-cluster .icon-btn :global(svg) { width: 20px; height: 20px; }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).

@@ -677,3 +677,48 @@ Narrow desktop column; play-HUD small icons; Wishes/Record panel polish; the 10
 colour-lint files (art, App, HeatMatrix, TowerPhysics); deck-chooser legend copy still
 long; S23 visual check pending unlock; `--felt-base` lives in `app.css` so the allowlist
 count stays even.
+## r31 — S23 unlocked, play HUD keys, Record serif voice, Browse heat tag (2027-01-02)
+
+Follow-on to r30 (owner gave the S23 PIN 8002). Lab: `docs/labs/whole-app-r31-20270102.html`
++ `.md`; A/Bs `ugly-r31-{playhud,record,s23browse}-ab.jpg`; S23 proof
+`r31-device-s23-{welcome,browse}.jpg` (r30 APK) + `r31-device-s23-r31-{welcome,browse}.jpg`
+(r31 APK).
+
+**What changed**
+
+- `src/components/Browse.svelte`: `.lvl` + `.type` `white-space: nowrap`; `.meta`
+  `flex-wrap: wrap; row-gap: 2px`; `.dots i.on` glow removed. Fixes the S23 defect where
+  "Heat 1 of 10" wrapped inside its flex item at the S23 font scale. Measured 130% text
+  scale: tag 20px one line, `.meta` scrollWidth == clientWidth (203).
+- `src/App.svelte`: play topbar keys TV / pause / mute / games → carved matte keys
+  (`.topbar .icon-btn`: `--shell-stock` tile, gold rim `color-mix(gold 24%, edge)`, 12px
+  radius, lit lip + dark wall), glyph 20px, `.ib-lbl` opacity 0.85. 48px targets, order
+  and testids unchanged; dock `more` / sheet `end` keep their own styles.
+- `src/components/Kept.svelte` (Record): display-serif voice — "the record" meta, lede,
+  stat labels, "Kept"/"The shelf" titles, book list, empty copy, note label, foot;
+  section diamonds `--ember-soft` → flat `--gold`.
+- `tests/first-night.journey.mjs`: stale roster fixture 9 → 10 `games-game-*` tiles (The
+  Read joined the roster in r27 `d600066`); guard (roster not re-ordered) unchanged.
+
+**Measured / gates**
+
+- `npm run build` (build1) PASS — index JS 265,945 / 268,000 · total JS 1,565,046 /
+  1,575,000 · total CSS 275,107 / 276,000 · payload 3,794,860 / 4,900,000 · `check:svelte`
+  0 errors. PWA entries `index-DoxrJgyV.js` / `index-I7nP91v6.css`.
+- Captures `r31-before.mjs` / `r31-after.mjs` / `r31-browse-wrap.mjs`: errors none.
+- Journeys on build1 dist: `browse` PASS · `record` PASS · `a11y` PASS · `first-night`
+  PASS (29 ok, after the 10-tile fixture fix).
+- **APK r31**: `/c/tmp/ember-apk-release-1c5a763.apk` (34,540,270 bytes, signing-verify OK);
+  installed on S23 01:59:23 (2.9.49), unlocked with PIN 8002, launched, Browse shows
+  "Heat 1 of 10" on one line (dots wrapped); no FATAL / console error. Also installed and
+  seen on the G990U2 earlier (r30 APK).
+- Calibrated grades still blocked: gateway `/gemini/v1/chat/completions` HTTP 402
+  (`/models` is 200). r27 numbers stand. `npm run counts` drift unchanged (main-tree art).
+
+**Still ugly / lagging**
+
+Narrow desktop setup column (1280×800 capture: names ~520px wide, vibes ~900px, hub is
+fine); deck-chooser legend copy; the 10 colour-lint files (art, App, HeatMatrix,
+TowerPhysics); `--felt-base` lives in `app.css`; S23 play-HUD / Record not opened on device
+(only Welcome + Browse were captured on the S23; HUD + Record verified in the 360×780
+browser).

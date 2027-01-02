@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r31 — S23 unlocked, play HUD keys, Record serif voice, Browse heat tag (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row .shot { max-width:360px; }
+  .row .shot img { width:100%; }
+  .cap { font:12.5px system-ui, sans-serif; color:#b9aca0; margin-top:6px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+</style></head><body>
+<h1>r31 — S23 unlocked, play HUD keys, Record serif voice, Browse heat tag</h1>
+<p class="sub">Owner gave the S23 PIN (8002). The S23 check is done: r30 APK 2.9.49 launches and renders on the S23 with no errors. The S23 also showed a real defect — the Browse heat tag broke over two lines at the S23 font scale — now fixed. Also fixed the r29 play-HUD small-icon defect and moved the Record (Kept) to the display-serif voice. Before = r30 <code>1c5a763</code>; after = r31 tree (build <code>index-DoxrJgyV.js</code> / <code>index-I7nP91v6.css</code>). Full notes: <code>whole-app-r31-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>S23 device proof — r30 APK 2.9.49, PIN unlocked</h2>
+  <div class="row">
+    <div class="shot"><img src="r31-device-s23-welcome.jpg" alt="S23 screenshot: Welcome back, Fred and Christen, Resume your night, 52 cards, felt background, matte ember CTA"><div class="cap">Welcome back — Fred &amp; Christen · Resume your night · 52 cards</div></div>
+    <div class="shot"><img src="r31-device-s23-browse.jpg" alt="S23 screenshot: Browse tab; the heat tag reads Heat 1 of then 10 on the next line"><div class="cap">Browse — note the heat tag split as "Heat 1 of / 10" (defect fixed in r31)</div></div>
+  </div>
+  <h2 style="margin-top:16px">r31 APK on the S23 (2.9.49, installed 01:59:23, PIN 8002)</h2>
+  <div class="row">
+    <div class="shot"><img src="r31-device-s23-r31-welcome.jpg" alt="S23 screenshot: Welcome back with the r31 APK"><div class="cap">Welcome back — r31 APK</div></div>
+    <div class="shot"><img src="r31-device-s23-r31-browse.jpg" alt="S23 screenshot: Browse with Heat 1 of 10 on one line and the dots on the next line"><div class="cap">Browse — "Heat 1 of 10" on one line, dots wrapped, no glow</div></div>
+  </div>
+</div>
+
+<div class="panel"><h2>Play HUD — carved matte keys (1 callout)</h2><img src="ugly-r31-playhud-ab.jpg" alt="Play HUD before and after: 1 the four topbar keys TV, pause, mute, games become carved matte tiles with 20px glyphs"></div>
+<div class="panel"><h2>Record (Kept) — display-serif voice (4 callouts)</h2><img src="ugly-r31-record-ab.jpg" alt="Record before and after: 1 meta serif italic; 2 lede serif; 3 stat labels serif italic; 4 section titles serif, gold diamonds, serif empty copy and foot"></div>
+<div class="panel"><h2>S23 Browse — heat tag on one line (1 callout)</h2><img src="ugly-r31-s23browse-ab.jpg" alt="Browse meta row before on S23 (Heat 1 of / 10 wrapped) and after at 130% text scale (Heat 1 of 10 on one line, dots wrapped)"></div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="sub" style="margin:0">Build PASS — index JS 265,945 / 268,000 · total JS 1,565,046 / 1,575,000 · total CSS 275,107 / 276,000 · payload 3,794,860 / 4,900,000 · <code>check:svelte</code> 0 errors. 130% text scale: tag height 20px (one line), no horizontal overflow. Journeys: <code>browse</code>, <code>record</code>, <code>a11y</code>, <code>first-night</code> (29 ok; stale 9-tile fixture fixed to 10 — The Read joined the roster in r27) all PASS. Calibrated grades still 402. <code>npm run counts</code> drift unchanged (main-tree art-local).</p>
+</div>
+</body></html>

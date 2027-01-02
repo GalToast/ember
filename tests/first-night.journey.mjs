@@ -105,7 +105,9 @@ try {
       cascadeBadge: !!document.querySelector('[data-testid="games-game-cascade"] .chip-badge'),
     };
   });
-  check('hub roster is 9 games-game-* tiles', hub.tileCount === 9, String(hub.tileCount));
+  // r31: stale fixture — The Read joined the roster in r27 (d600066, content/games.json the-read):
+  // 9 hub tiles became 10. The roster itself is unchanged and still not re-ordered.
+  check('hub roster is 10 games-game-* tiles', hub.tileCount === 10, String(hub.tileCount));
   check('exactly one Start here row naming Cascade', hub.heroCount === 1 && !!hub.heroText && /Start here/i.test(hub.heroText) && /Cascade/i.test(hub.heroText), JSON.stringify(hub));
   check('Start here is a separate row, not a badge on a roster tile', hub.heroTile === '' && !hub.cascadeBadge, JSON.stringify(hub));
   check('Start here is the only first-pick control', hub.firstPicks.length === 1 && hub.firstPicks[0] === 'games-first-night', JSON.stringify(hub.firstPicks));

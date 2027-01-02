@@ -247,33 +247,34 @@
   .top { display: flex; align-items: center; justify-content: space-between; }
   /* .btn at record scale: 44px, squash/juice inherited */
   .exit, .share-row button, .note-row button { min-height: 44px; padding: 9px 16px; font-size: 15px; }
-  .meta { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ember-soft); }
+  /* r31: display-serif voice, same as Wishes / Closer / Browse (was uppercase sans labels). */
+  .meta { font-family: var(--font-display); font-style: italic; font-size: 14px; letter-spacing: .03em; color: var(--ember-soft); }
   h1 { font-size: 34px; }
-  .lede { color: var(--ink-dim); font-size: 13.5px; line-height: 1.5; }
+  .lede { font-family: var(--font-display); color: var(--ink-dim); font-size: 16px; line-height: 1.45; }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: var(--cta-radius); }
   .stat .n { font-family: var(--font-display); font-size: 27px; font-weight: 650; line-height: 1; color: var(--ember-soft); }
-  .stat .l { font-size: 11px; font-weight: 700; text-transform: uppercase; line-height: 1.35; color: var(--ink-dim); }
+  .stat .l { font-family: var(--font-display); font-style: italic; font-size: 13px; line-height: 1.3; color: var(--ink-dim); }
   .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   /* section cards: kept / shelf / note */
   .book, .shelf, .note-row { position: relative; display: flex; flex-direction: column; gap: 10px;
     padding: 16px; border-radius: var(--r-md); }
   .book::before, .shelf::before, .note-row::before { content: ''; position: absolute; top: -4px; left: 50%;
-    width: 7px; height: 7px; transform: translateX(-50%) rotate(45deg); background: var(--ember-soft); }
-  .book h2, .shelf h2 { font-size: 11px; font-weight: 800; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--ember-soft); }
+    width: 7px; height: 7px; transform: translateX(-50%) rotate(45deg); background: var(--gold); }
+  .book h2, .shelf h2 { font-family: var(--font-display); font-style: italic; font-size: 15px;
+    letter-spacing: .02em; color: var(--ember-soft); }
   .book ul, .shelf ul { list-style: none; display: flex; flex-direction: column; }
-  .book li { padding: 8px 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .book li { padding: 8px 0; font-family: var(--font-display); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
   .book li + li, .shelf-row + .shelf-row { border-top: 1px solid var(--hairline); }
-  .book .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--ember-soft); margin-right: 6px; }
+  .book .kind { font-family: var(--font-display); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ember-soft); margin-right: 6px; }
   .book .note { color: var(--ink-dim); font-style: italic; }
-  .empty { font-size: 13px; color: var(--ink-dim); }
+  .empty { font-family: var(--font-display); font-style: italic; font-size: 15px; color: var(--ink-dim); }
   .shelf-row { display: flex; gap: 12px; align-items: flex-end; padding: 10px 0; }
   .mini-tower { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 22px; align-items: center; }
   .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px;
     background: color-mix(in srgb, var(--ember) 45%, transparent); border: 1px solid var(--edge); }
   .mini-tower .tile-more { font-size: 11px; color: var(--ink-dim); }
-  .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; font-size: 13px; }
+  .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; font-family: var(--font-display); font-size: 14px; }
   .shelf-date { font-weight: 700; }
   .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 7px;
     border-radius: var(--r-pill); border: 1px solid var(--edge); color: var(--ember-soft); }
@@ -284,10 +285,10 @@
   .scar { width: 10px; height: 10px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); background: #7a5a2e; }
   .scar.h-mid { background: #9a4d22; }
   .scar.h-high { background: #7c2d1e; box-shadow: inset 0 0 0 1px rgba(232, 135, 58, .7); }
-  .note-row label { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+  .note-row label { font-family: var(--font-display); font-style: italic; font-size: 13.5px; letter-spacing: .02em; color: var(--ink-dim); }
   /* global text-input face (focus ring included); only the height is local */
   .note-row input { min-height: 48px; padding: 10px 14px; font-size: 16px; }
   .note-row button { align-self: flex-start; }
   .saved { font-size: 12px; color: var(--good); }
-  .foot { font-size: 11.5px; text-align: center; color: var(--ink-dim); }
+  .foot { font-family: var(--font-display); font-style: italic; font-size: 13px; text-align: center; color: var(--ink-dim); }
 </style>

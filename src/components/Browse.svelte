@@ -259,12 +259,14 @@
     font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
     color: var(--ember-soft); background: color-mix(in srgb, var(--p2-deep) 88%, var(--bg));
   }
-  .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
-  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.5vmin, 13px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+  /* r31: at the S23's larger font scale "Heat 1 of 10" broke over two lines inside its flex
+     item (the row had no wrap). Keep the heat tag whole; let the dot meter drop as a unit. */
+  .meta { display: flex; align-items: center; flex-wrap: wrap; row-gap: 2px; gap: 12px; color: var(--ink-dim); }
+  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.5vmin, 13px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); white-space: nowrap; }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
+  .dots i.on { background: currentColor; }
   .text {
     font-family: var(--font-display);
     font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
