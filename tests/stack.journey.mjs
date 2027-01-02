@@ -106,9 +106,24 @@ await page2.waitForFunction(() => !!window.__emberStackTestClock, null, { timeou
 const winState = await page2.evaluate(async () => {
   const api = window.__emberStackTestClock;
   const STARTS = [0, 30000, 60000];
-  const INTERVALS = [750, 577, 469];
-  const COUNTS = [39, 51, 63];
   const GOAL = 90000;
+  const COUNTS = [39, 51, 63];
+  // Beat spacing RAMPS within each act (STACK_ACTS intervalStartMs->intervalEndMs,
+  // f = beatIndex/(count-1)); beat targets are cumulative sums from the act start.
+  // The old flat 750/577/469 model deadlocked the run at beat 1 (t overshoots every
+  // hardcoded target once the clock starts) — compute the product's own arithmetic.
+  const INTERVAL_RAMP = [[840, 660], [660, 494], [494, 444]];
+  const intervalMs = (a, i) => {
+    const [from, to] = INTERVAL_RAMP[a];
+    const count = COUNTS[a];
+    const f = count <= 1 ? 0 : Math.max(0, Math.min(1, i / (count - 1)));
+    return from + (to - from) * f;
+  };
+  const targetAt = (a, i) => {
+    let t = STARTS[a];
+    for (let j = 0; j <= i; j++) t += intervalMs(a, j);
+    return t;
+  };
   const click = (sel) => {
     const el = document.querySelector(sel);
     if (!el) throw new Error('missing ' + sel);
@@ -141,8 +156,8 @@ const winState = await page2.evaluate(async () => {
       await Promise.resolve();
       continue;
     }
-    const target = STARTS[st.actIndex] + (st.beatIndex + 1) * INTERVALS[st.actIndex];
-    if (target > st.t) api.advance(target - st.t);
+    const target = targetAt(st.actIndex, st.beatIndex);
+    if (st.t < target) api.advance(target - st.t);
     click('[data-testid="stack-tap-a"]');
     click('[data-testid="stack-tap-b"]');
     togetherBeats++;
