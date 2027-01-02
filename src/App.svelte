@@ -1588,7 +1588,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     opacity: 1;
     transform: rotate(-5deg);
     transition: opacity 0.25s ease, transform 0.2s var(--spring);
+    animation: seal-stamp 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
+  @keyframes seal-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.25); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .icon-btn.stage-exit { animation: none; } }
   /* stamped inner ring of the wax impression */
   .icon-btn.stage-exit::before {
     content: ''; position: absolute; inset: 6px; border-radius: inherit;

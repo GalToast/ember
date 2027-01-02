@@ -338,7 +338,9 @@
       inset 0 0 26px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 10deg));
-    animation: art-glow calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate;
+    /* r11 stability: the old art-glow loop animated a multi-layer box-shadow with a
+       calc() blur every frame (full repaint of the frame on Android WebView). Static
+       foil bevel now; no glow pulse, no jank. */
     transform-style: preserve-3d;
   }
   .art-img {
@@ -393,14 +395,8 @@
     opacity: calc(.25 + var(--level, .3) * .65);
     animation: art-motes calc(11s - var(--level, .3) * 5s) linear infinite; }
   @keyframes art-motes { to { background-position: 6px -190%, -4px -190%, 3px -190%, -6px -190%, 5px -190%; } }
-  .art-shine {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(115deg, transparent 35%, rgba(255, 220, 170, 0.3) 50%, transparent 65%);
-    transform: translateX(-120%);
-    animation: art-shine 4s ease-in-out infinite;
-    pointer-events: none;
-  }
+  /* r11 stability: the 4s diagonal glare sweep read as a periodic flash over the art and
+     kept a translateX layer repainting forever, so it is gone. */
   @keyframes art-shine {
     55%, 100% { transform: translateX(120%); }
   }

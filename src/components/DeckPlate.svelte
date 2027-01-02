@@ -233,11 +233,9 @@
   .plate-seal { translate: calc(var(--px,0)*6px) calc(var(--py,0)*5px);
     transform: rotateX(calc(var(--py,0)*-6deg)) rotateY(calc(var(--px,0)*8deg));
     animation: seal-breathe calc(9s - var(--heat)*4s) ease-in-out infinite alternate; }
-  @keyframes seal-breathe { to { scale: 1.025;
-    box-shadow: 0 14px 30px -10px rgba(29,15,28,.55),
-      0 0 calc(22px + var(--heat)*44px) color-mix(in srgb, var(--tint,var(--ember)) calc(50% + var(--heat)*42%), transparent),
-      inset 0 0 0 5px rgba(255,233,196,.16),
-      inset 0 0 0 6px color-mix(in srgb, var(--tint,var(--ember)) 45%, #b8862f); } }
+  /* r11 stability: was animating scale + a calc()-blur box-shadow glow every frame;
+     scale only now (compositor-friendly, no glow flicker on art-less cards). */
+  @keyframes seal-breathe { to { scale: 1.02; } }
   .plate-mark { translate: calc(var(--px,0)*-3px) calc(var(--py,0)*-2px); }
   .plate-name { translate: calc(var(--px,0)*3px) calc(var(--py,0)*2px); }
   .plate-foot { translate: calc(var(--px,0)*4px) calc(var(--py,0)*3px); }
