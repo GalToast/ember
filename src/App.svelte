@@ -1779,7 +1779,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     width: 3px;
     height: 10px;
     border-radius: 0;
-    background: color-mix(in srgb, var(--ember-soft) 80%, var(--ink));
+    /* r13x: skip tally bars are INKED TICKS — a struck edge + deepening so they read as
+       tally marks pressed into the felt, not LED segments. */
+    background: color-mix(in srgb, var(--ember-soft) 64%, #4a1508);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 232, 188, 0.14);
   }
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
   /* Stamped ink score counters, not glowing UI pills.
