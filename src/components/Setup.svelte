@@ -616,9 +616,12 @@
     position: absolute; top: -5px; right: -3px;
     min-width: 17px; height: 17px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 9px; background: var(--ember); color: #160b09;
-    font-size: 11px; font-weight: 800; line-height: 1;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    /* r13u: a wax TALLY dot, not a notification badge — deep ember seal, debossed
+       numeral, struck edge (matches the door index strip). */
+    border-radius: 9px 8px 10px 8px; background: color-mix(in srgb, var(--ember) 66%, #3a1508); color: #f7e8cd;
+    font-family: var(--font-display, Georgia, serif); font-size: 11px; font-weight: 700; line-height: 1;
+    box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.28), inset 0 -1px 2px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
