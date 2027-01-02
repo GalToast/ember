@@ -202,7 +202,11 @@
   @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
   .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sw-input { min-height: 44px; padding: 8px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 0; background: transparent; color: var(--ink); font-family: var(--font-display); font-size: 14px; text-transform: none; letter-spacing: normal; }
+  /* r13v: the safeword field gets the same debossed press-box treatment as the name
+     fields (SetupHeader r13k) — writing INTO the stock, not onto a line. */
+  .sw-input { min-height: 44px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gold) 26%, #1b0f0a); border-radius: 6px 5px 7px 5px / 5px 7px 5px 6px; background: color-mix(in srgb, var(--shell-stock) 94%, #000 6%); color: var(--ink); font-family: var(--font-display); font-size: 14px; text-transform: none; letter-spacing: normal;
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16), 0 1px 0 rgba(255, 226, 178, 0.10); }
+  .sw-input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 55%, #1b0f0a); }
   .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
   .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
   .ic-reason { margin: 4px 0 0; font-size: 11.5px; color: var(--ink-dim); }
@@ -248,10 +252,23 @@
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
   .consent-chip.on { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  .start-btn { grid-area: start; height: 52px; border-radius: var(--cta-radius, 5px); font-size: 15px; }
+  /* r13q (setup jury x3: "START THE NIGHT is a plain sans-serif button; typography
+     tension flattens"): the CTA label sets in the display serif at cap-height, wide
+     tracked, stamped into the plate — matching the engraved-letterpress read of the
+     card titles. The ghost-tile overrides below are media-query duplicates; this
+     scoped rule (with .btn-primary cascade) wins for the fresh form. */
+  .start-btn:not(:disabled) {
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 640;
+    font-variation-settings: 'SOFT' 30, 'WONK' 1, 'opsz' 40;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-shadow: 0 -1px 0 rgba(255, 232, 190, 0.18), 0 1px 1px rgba(0, 0, 0, 0.6);
+  }
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
      against the lit haze. The shared card shadow (a token, not a raw colour) lifts it back. */
-  .start-btn:not(:disabled) { box-shadow: var(--shadow-card); }
+  .start-btn:not(:disabled) { box-shadow: var(--cta-shadow); }
   /* The rails summary is the ONLY entry to the safeword field, the strike-out
      chips and the install card, so it is never display:none (audit #12: below
      661px height all three were unreachable unless the ceiling was >=7).

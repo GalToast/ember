@@ -46,7 +46,7 @@
 {#if variant === 'play'}
   <!-- Option 3 (locked 2026-12-24): full-bleed art layer behind a floating glass sheet. -->
   <div class="bleed" aria-hidden="true">
-    <DeckWatermark deck={card.deck} />
+    <div style="--tint-dye: color-mix(in srgb, var(--deck-{card.deck}, var(--ember)) 55%, #150a0e)"><DeckWatermark deck={card.deck} mark /></div>
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
   </div>
   <div class="sheet glass">
@@ -101,27 +101,24 @@
     z-index: 2;
     background:
       radial-gradient(120% 58% at 50% 0%,
-        color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
+        color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) var(--heat-a, 16%), transparent), transparent 70%),
       radial-gradient(90% 46% at 50% 108%, rgba(255, 154, 92, 0.08), transparent 70%),
+      url('../textures/paper-fiber.webp'),
       url('../textures/paper-tooth.webp'),
       linear-gradient(180deg, #24161c, #170e12 62%, #120b0e);
-    background-size: auto, auto, 230px 230px, auto;
-    background-blend-mode: normal, normal, soft-light, normal;
+    background-size: auto, auto, 110px 110px, 230px 230px, auto;
+    background-blend-mode: normal, normal, soft-light, soft-light, normal;
     border: 0;
     /* r10 die-cut plate: organic corner variance + a pressed rim (lit top lip, dark bottom
        sink, gold hairline, contact shadow) instead of a uniform 1px vector border. */
     border-radius: 17px 20px 16px 19px / 19px 16px 20px 17px;
     backdrop-filter: none;
-    /* r16 card edge: a hard stock step + tight ambient shadow (was two soft digital
-       blurs), and a dark cut edge with a lit deck-tinted top lip instead of a uniform
-       bright 1px foil line (jurors: "clean digital vector line"). */
     box-shadow:
-      0 2px 0 rgba(6, 3, 4, 0.88),
-      0 3px 1px rgba(0, 0, 0, 0.45),
-      0 14px 22px -14px rgba(0, 0, 0, 0.72),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 8%, rgba(6, 3, 4, 0.82)),
-      inset 0 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 26%, rgba(255, 232, 188, 0.22)),
+      0 22px 44px -20px rgba(0, 0, 0, 0.80),
+      0 4px 14px -6px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(10, 5, 6, 0.7),
       inset 0 2px 3px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 232, 188, 0.20),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5);
   }
   /* Cotton-rag tooth on the sheet plate (moved out of the stage-only override so every play

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../lib/ink-press';
   // Ember icon set — hand-drawn quality, currentColor, no emoji ever.
   // Each icon has a slightly organic, "ink on paper" feel — not geometric-perfect.
   export type IconName =
@@ -85,7 +86,7 @@
   };
 </script>
 
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter: url(#ink-press-icon)">
   <path d={paths[name]} />
 </svg>
 

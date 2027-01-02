@@ -616,9 +616,12 @@
     position: absolute; top: -5px; right: -3px;
     min-width: 17px; height: 17px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 9px; background: var(--ember); color: #160b09;
-    font-size: 11px; font-weight: 800; line-height: 1;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    /* r13u: a wax TALLY dot, not a notification badge — deep ember seal, debossed
+       numeral, struck edge (matches the door index strip). */
+    border-radius: 9px 8px 10px 8px; background: color-mix(in srgb, var(--ember) 66%, #3a1508); color: #f7e8cd;
+    font-family: var(--font-display, Georgia, serif); font-size: 11px; font-weight: 700; line-height: 1;
+    box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.28), inset 0 -1px 2px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
@@ -689,11 +692,33 @@
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
      as quiet text with an icon. Appended AFTER .browse-btn so the override actually wins — my first attempt
      sat before it and lost to source order, which is the same trap as the media query earlier. */
+  /* r13m (setup jury x3: "bottom nav icons + labels read as flat digital menu rendering,
+     no engraved/letterpress depth"): the doors stay QUIET (2026-11-28 ruling: navigation
+     is not selection) but the row is now a PRESSED INDEX STRIP — a gold rule struck
+     across the header of the block, and every label cut INTO the stock (dark up-shadow
+     + lit lower lip) in the display serif. Weight unchanged, no pill, no fill. */
+  .more { position: relative; }
+  .more::before {
+    content: '';
+    position: absolute;
+    left: 6%; right: 6%;
+    top: -1px;
+    height: 2px;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 34%, transparent) 18%, color-mix(in srgb, var(--gold) 46%, transparent) 50%, color-mix(in srgb, var(--gold) 34%, transparent) 82%, transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
+    opacity: 0.85;
+  }
   .more > .browse-btn {
     border: 0;
     background: transparent;
     box-shadow: none;
     color: var(--ink-dim);
+    font-family: var(--font-display, Georgia, serif);
+    letter-spacing: 0.035em;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 226, 178, 0.10);
+    :global(svg) { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
     /* padding-inline-end 10→4 (next-50 A10): THIS rule wins the cascade at phone widths
        (specificity + appended last) — measured at 360px the row overflowed by 33px leaving
        a 17px peek sliver deep in the 44px fade. −4px × 7 items buys a >=28px peek

@@ -158,7 +158,13 @@
   }
   @media (hover: hover) { .mode:hover { transform: translateY(-1px); } .mode:hover .m-name { color: var(--ember-soft); } }
   .mode:active { transform: scale(0.93, 0.92); transition-duration: 0.08s; }
-  .mode.on .m-name { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
+  /* r13p (setup jury x2: "tab underline uses a gradient glow rather than a pressed
+     paper indicator"; r13j: name text-shadow glow): selection is INK, not neon.
+     The chosen vibe's name is stamped (lit upper lip + dark lower), the underline
+     is a matte inked rule with slight plate irregularity — no glow anywhere. */
+  .mode.on .m-name { text-shadow: none; color: var(--ink); }
+  .mode.on .m-top::after { box-shadow: none; }
+  .mode.on .m-name { text-shadow: 0 -1px 0 rgba(255, 232, 190, 0.28), 0 1px 1px rgba(0, 0, 0, 0.75); }
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   /* (.mode.on box reset lives in the [data-mode].on rule below) */
   .mode.on .m-name { color: var(--ink); }
@@ -168,7 +174,7 @@
   /* re-audit: short underline hugging the name itself (was stranded at the
      tile's bottom edge, detached from the label it marks) */
   .m-top { position: relative; }
-  .mode.on .m-top::after { content: ''; position: absolute; left: 0; bottom: -5px; width: 28px; height: 2px; border-radius: 2px; background: var(--ember); }
+  .mode.on .m-top::after { content: ''; position: absolute; left: 0; bottom: -5px; width: 28px; height: 2px; border-radius: 2px; background: var(--ember); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
   /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
      (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
@@ -185,7 +191,9 @@
   /* Kick 2026-12-18 item 4: an UNSELECTED deep tile must not wear the selected ember border/gradient. */
   .mode.deep:not(.on) { border-color: transparent; background: transparent; }
   .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
-  .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
+  .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; font-family: var(--font-display, Georgia, serif); }
+  /* r13w: vibe NAMES set in the display serif (they are chapter headings, not menu
+     items); blurbs stay in the UI voice for contrast. */
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
 
   /* S23 play-test defect 2 (2026-11-10): the wrapping flex row landed 3/2/1 at density

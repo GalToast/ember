@@ -36,9 +36,17 @@ export function peekChrome(e: PointerEvent) {
 	stagePeek.chromePeek = !stagePeek.chromePeek;
 }
 
-/** Stage entered (App's goFullscreen, after the SET_STAGE_MODE dispatch). */
+/** Stage entered (App's goFullscreen, after the SET_STAGE_MODE dispatch).
+ *  r13f: the hint is now SHOWN ONCE per session (localStorage), not every entry —
+ *  jurors x4 named the hint line as the one 'digital text' breaking the artifact
+ *  illusion in stage mode; after the first visit it is noise on the felt. */
 export function onEnterStage() {
-	stagePeek.stageHint = true;
+	let seen = false;
+	try { seen = localStorage.getItem('ember.stagehint.v1') === '1'; } catch { /* private mode */ }
+	if (!seen) {
+		stagePeek.stageHint = true;
+		try { localStorage.setItem('ember.stagehint.v1', '1'); } catch { /* private mode */ }
+	}
 	if (hintTimer) clearTimeout(hintTimer);
 	hintTimer = setTimeout(() => (stagePeek.stageHint = false), 6000);
 }

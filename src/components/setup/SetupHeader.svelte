@@ -264,8 +264,10 @@
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
   .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-  .dot.p1 { background: var(--p1); color: var(--p1); }
-  .dot.p2 { background: var(--p2); color: var(--p2); }
+  /* r13k: seat dots are STAMPED pips, not neon LEDs — the same deepening the topbar
+     diamonds got, plus a struck-metal edge so they read as punched pins. */
+  .dot.p1 { background: color-mix(in srgb, var(--p1) 62%, #3a2a18); box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.3), inset 0 -1px 1px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.5); }
+  .dot.p2 { background: color-mix(in srgb, var(--p2) 62%, #3a2a18); box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.3), inset 0 -1px 1px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.5); }
   .amp { position: relative; z-index: 1; padding-bottom: 12px; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
@@ -328,17 +330,31 @@
      field suddenly grew a rounded box its sibling lacked). Both fields now
      wear the same quiet plate; focus only deepens it. Height unchanged. */
   .nfield input[type='text'] {
-    background: color-mix(in srgb, var(--shell-stock) 78%, transparent);
-    border: 1px solid var(--edge-strong);
-    border-radius: 12px;
+    /* r13k (setup jury 5.5-7.0: "name inputs use classic SaaS frosted glass / stroke
+       styling"): the field is now a DEBOSSED PRESS BOX — opaque shell stock (never
+       translucent), fibre grain, dark top inset + lit lower lip, and NO outer glow.
+       You are writing onto the card, not into a text field. */
+    background:
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--shell-stock) 94%, #000 6%);
+    background-size: 120px 120px, auto;
+    background-blend-mode: multiply, normal;
+    border: 1px solid color-mix(in srgb, var(--gold) 26%, #1b0f0a);
+    border-radius: 6px 5px 7px 5px / 5px 7px 5px 6px;
     padding: 8px 12px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 6px 18px color-mix(in srgb, var(--bg) 35%, transparent);
+    box-shadow:
+      inset 0 2px 3px rgba(0, 0, 0, 0.55),
+      inset 0 -1px 0 rgba(255, 226, 178, 0.16),
+      0 1px 0 rgba(255, 226, 178, 0.10);
   }
-  .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.8; }
+  .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.72; }
   .nfield input[type='text']:focus {
-    border-color: var(--ember-soft);
-    background: color-mix(in srgb, var(--shell-stock) 92%, var(--ember) 8%);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 22%, transparent), 0 0 22px color-mix(in srgb, var(--ember) 28%, transparent);
+    border-color: color-mix(in srgb, var(--gold) 55%, #1b0f0a);
+    background: color-mix(in srgb, var(--shell-stock) 92%, var(--gold) 8%);
+    box-shadow:
+      inset 0 2px 3px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 0 rgba(255, 226, 178, 0.22),
+      0 0 0 1px rgba(0, 0, 0, 0.45);
     outline: none;
   }
   /* Final polish 2026-12-30: one column edge (names match picker/matrix/Start

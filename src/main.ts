@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import './app.css';
+import './lib/ink-press';
 import AppRoot from './AppRoot.svelte';
 import { watchServiceWorkerUpdate, type SwRegistrationLike } from './lib/sw-update';
 

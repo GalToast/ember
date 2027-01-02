@@ -226,7 +226,7 @@
 <style>
 
   .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
-  .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #ff3d6e); }
+  .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #c25a72); }
   .delta.good { color: var(--good, #7ec98a); }
   .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
 

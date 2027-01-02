@@ -26,3 +26,5 @@ playtest/*.png
 # Local room-store state + stray Windows-path tree: never commit (public repo)
 .rooms/
 /C:/
+
+dist-craft/

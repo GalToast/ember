@@ -1,4 +1,5 @@
 @import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/fraunces/full-italic.css';
 @import '@fontsource-variable/outfit';
 @import './components/minigames/minigame-shared.css';
 
@@ -12,9 +13,12 @@
      34px clears 32.7dp with a pixel to spare. It is content clearance inside each
      screen's top padding, NOT a reserved bar on #app (that read as a blue notch band). */
   --safe-top: 34px;
-  /* two players, two colors — they meet in ember light */
-  --p1: #4a9eff;
-  --p2: #ff3d6e;
+  /* two players, two colors — they meet in ember light.
+     r13r (jury r64-68, tabletop 5.5-7.0 x4: "neon-blue indicator dots are SaaS chrome"):
+     seat hues DEEPENED into the brass/felt palette — identity survives (p1 still reads
+     cool against p2's rose), neon dies. Jurors called #4a9eff "a notification badge". */
+  --p1: #5f7fb8;
+  --p2: #c25a72;
   --p2-deep: #8f1d3a;
   --pink: #ff5273;
   --ember: #ff6b35;
@@ -58,7 +62,11 @@
 
   /* type */
   --font-display: 'Fraunces Variable', Georgia, serif;
-  --font-ui: 'Outfit Variable', system-ui, sans-serif;
+  /* r13n (setup jury x4: "body weights lean on generic mobile system fonts, not unified
+     letterpress typesetting"): ONE family for the whole press run. Outfit (geometric sans)
+     was the last 'modern SaaS' voice on the page; UI copy now sets in Fraunces with a
+     small-size optical setting so 12-13px stays sturdy. */
+  --font-ui: 'Fraunces Variable', Georgia, serif;
 
   /* radii */
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
@@ -66,16 +74,19 @@
      --r-surface is THE corner for sheet, card and game tiles; --cta-* is THE primary
      action face (Start, Next, every .btn-primary) so the screens read as one product. */
   --r-surface: 26px;
-  --cta-radius: 18px;
-  /* r12 matte facelift: the CTA was a glossy 3-stop gradient with an orange bloom — jurors
-     repeatedly read it as a 'mobile-app button' against the pressed-foil card. One flat ember
-     stock with a lit top lip and a hard bottom wall (same language as .btn-ghost tiles). */
-  --cta-bg: #f08a3c;
-  --cta-ink: #2a1206;
-  /* r29 matte: the pale cream rim, top gloss and bloom are gone — a dark ember press rim,
-     a quiet lip and a hard 1px foot (same carved language as the ghost tiles). */
-  --cta-border: color-mix(in srgb, var(--ember) 52%, var(--bg));
-  --cta-shadow: inset 0 1px 0 rgba(255, 238, 210, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(40, 16, 6, 0.7);
+  --cta-radius: 5px;
+  /* r13i (jury x6 runs: "Next uses a glowing amber gradient pill" / "heavy inner shadow"):
+     the CTA is a DEBOSSED LETTERPRESS PLATE now — flat oxide, fibre grain, no vertical
+     glow gradient; the depth comes from a dark top inset + a lit lower lip (pressed IN). */
+  --cta-bg: #7a3a15;
+  --cta-ink: #f4dfc0;
+  --cta-border: #2c1208;
+  --cta-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.50),
+    inset 0 -1px 0 rgba(255, 214, 170, 0.22),
+    inset 1px 0 0 rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(255, 226, 178, 0.10),
+    0 2px 4px rgba(0, 0, 0, 0.55);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -87,7 +98,7 @@
   /* Juice (2026-12-30): press squash + spring overshoot on release, ember glow bloom.
      --spring-pop overshoots past 1 so controls bounce back, not just return. */
   --spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --glow-cta: inset 0 1px 0 rgba(255, 238, 210, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(40, 16, 6, 0.7);
+  --glow-cta: inset 0 2px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 226, 178, 0.30), 0 2px 6px rgba(0, 0, 0, 0.5);
 
   /* motion tokens — minigame transitions run on these so every moving
      thing shares one speed and stops under prefers-reduced-motion */
@@ -123,6 +134,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
+  font-variation-settings: 'SOFT' 20, 'WONK' 0, 'opsz' 14;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -213,15 +225,17 @@ body::after {
 #app:has([data-testid="browse"])::before, #app:has([data-testid="privacy-screen"])::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   /* r10 card polish: a warm lamp pool from above with the table falling into shade at the
-     edges — physical tabletop lighting instead of a flat centred digital vignette. */
-  /* r20: uneven mottles + a softer corner falloff (jurors: "harsh corner darkening /
-     too uniform vignette"); the pool stays upper-centre so the card sits in lamp light. */
+     edges — physical tabletop lighting instead of a flat centred digital vignette.
+     r13g: jurors x7 still read a 'digital vignette' — the killer is the PERFECT ellipse
+     symmetry. Real lamp falloff is off-axis and slightly rectangular: pool biased
+     upper-LEFT (where the lamp sits in the wax-seal lighting model), falloff ellipses
+     at two different aspect ratios, and the deepest shade only in the bottom corners. */
   background:
-    radial-gradient(42% 30% at 82% 10%, rgba(255, 196, 130, 0.10), transparent 72%),
-    radial-gradient(36% 28% at 12% 78%, rgba(0, 0, 0, 0.22), transparent 74%),
-    radial-gradient(ellipse 62% 46% at 50% 18%, rgba(255, 184, 112, 0.13), transparent 70%),
-    radial-gradient(96% 88% at 50% 42%, transparent 40%, rgba(4, 2, 3, 0.72) 100%),
-    linear-gradient(180deg, rgba(4, 2, 3, 0.08), rgba(4, 2, 3, 0.44));
+    radial-gradient(ellipse 58% 44% at 38% 16%, rgba(255, 184, 112, 0.16), transparent 68%),
+    radial-gradient(ellipse 90% 70% at 55% 30%, transparent 42%, rgba(6, 3, 4, 0.42) 84%, rgba(4, 2, 3, 0.74) 100%),
+    radial-gradient(ellipse 70% 55% at 18% 100%, rgba(4, 2, 3, 0.50), transparent 74%),
+    radial-gradient(ellipse 70% 55% at 88% 100%, rgba(4, 2, 3, 0.44), transparent 74%),
+    linear-gradient(180deg, rgba(4, 2, 3, 0.08), rgba(4, 2, 3, 0.46));
 }
 #app:has(.stage)::after, #app:has(.hub)::after, #app:has([data-testid="dock-play"])::after,
 #app:has([data-testid="browse"])::after, #app:has([data-testid="privacy-screen"])::after {
@@ -296,6 +310,9 @@ h1[tabindex='-1']:focus { outline: none; }
   font-weight: 600;
   font-size: clamp(15px, 2vmin, 18px);
   letter-spacing: 0.01em;
+  /* r13c: dock buttons are stamped game pieces, not web pills — the whole family gets the
+     display serif so the action rail reads as printed cardstock (jury: "generic app buttons"). */
+  font-family: var(--font-display, Georgia, serif);
   transition: transform 0.38s var(--spring-pop), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 @media (hover: hover) {
@@ -314,10 +331,16 @@ h1[tabindex='-1']:focus { outline: none; }
 .btn-primary {
   /* Cohesion: the one ember CTA face, shared with Start and Next. */
   background: var(--cta-bg);
+  /* r13i: the plate carries the press run's fibre grain (same stock as the card). */
+  background-image: url('../textures/paper-fiber.webp'), linear-gradient(180deg, rgba(255, 226, 178, 0.06), rgba(0, 0, 0, 0.16));
+  background-size: 96px 96px, auto;
+  background-blend-mode: multiply, normal;
   border: 1px solid var(--cta-border);
   border-radius: var(--cta-radius);
   color: var(--cta-ink);
   box-shadow: var(--cta-shadow);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 /* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
    (no gradient/glow), brighter label + quiet ember-tinted rim. */
@@ -333,8 +356,30 @@ h1[tabindex='-1']:focus { outline: none; }
   border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
   border-radius: var(--cta-radius);
   color: var(--ink);
-  /* Carved tile, not a flat tray chip: lit top-left lip, dark bottom-right wall. */
-  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+  /* r13c: PRESSED-IN cardstock tile, not a raised chip — dark wall at top, lit lip at the
+     bottom edge (the light comes from above, so a deboss reads inverted).
+     r13e: --shell-stock = --bg = #0a0609 still paints near-BLACK tiles that jurors call
+     "stark black-outlined pills". Ghost tiles in the dock now share the felt tray tone
+     (one step above the recess) so they read as inlaid tiles, not black chips.
+     r13t (jury r59-70, dock cluster: "dark-mode web pills with glossy brown gradient,
+     standard icons"): the tiles go CARVED WOOD — long-grain streaks under the fibre,
+     a steeper pressed well (dark wall wraps BOTH top and left, the light-sink read),
+     and the label sits in the display serif small-caps like every other engraved
+     rail. No gradient sheen survives: the wood is matte. */
+  background-color: color-mix(in srgb, var(--bg) 45%, #2e2016);
+  background-image:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 5px, rgba(255, 226, 178, 0.02) 5px 6px, transparent 6px 11px),
+    url('./textures/paper-fiber.webp');
+  background-size: auto, 110px 110px;
+  background-blend-mode: multiply, soft-light;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 2px 0 3px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 color-mix(in srgb, var(--gold) 30%, transparent),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-display, Georgia, serif);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
 }
 
 .chip {
@@ -430,7 +475,15 @@ input[type='text']:focus {
 }
 #heat-aura .h-vignette {
   position: absolute; inset: 0;
-  background: radial-gradient(120% 90% at 50% 55%, transparent 40%, rgba(6, 2, 4, calc(0.25 + var(--heat, 0) * 0.55)) 100%);
+  /* r12 tabletop lighting (jury: "vignette feels uniform, digital-airbrushed"): a real lamp
+     pool is off-center and falls off unevenly — warm key upper-left (the lamp), deeper sink
+     lower-right, plus a faint cotton-fibre grain so the falloff has tooth, not airbrush. */
+  background:
+    radial-gradient(58% 44% at 24% 12%, rgba(255, 196, 138, 0.10), transparent 68%),
+    radial-gradient(120% 90% at 46% 50%, transparent 34%, rgba(6, 2, 4, calc(0.22 + var(--heat, 0) * 0.52)) 78%, rgba(3, 1, 2, calc(0.34 + var(--heat, 0) * 0.55)) 100%),
+    radial-gradient(70% 60% at 82% 92%, rgba(0, 0, 0, 0.30), transparent 72%),
+    url('./textures/paper-fiber.webp') center / 192px 192px;
+  background-blend-mode: normal, normal, normal, soft-light;
 }
 @media (prefers-reduced-motion: reduce) { #heat-aura .h-glow { animation: none; } }
 
@@ -600,3 +653,17 @@ input[type='text']:focus {
 
 /* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */
 .deck-watermark { color: var(--tint, var(--ember)); }
+
+/* w2s ONE-SHEET (2027-01-02, Venus local jury + Gemini r2-r4): on art-less cards the
+   prompt plate loses its floating chrome — square-ish die-cut corners, no long drop
+   shadows — so plate and text read as ONE printed sheet. Art cards keep the layered
+   plate. Lives in app.css because .plate-live is CardArt's scoped class: Svelte
+   prunes :has() rules written inside CardFace.svelte (verified in dist). */
+.card:has(.plate-live) .sheet {
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(10, 5, 6, 0.7),
+    inset 0 2px 3px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 232, 188, 0.20),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}

@@ -368,9 +368,20 @@
   .mx-gridwrap {
     position: relative;
     padding: 10px 10px 6px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    /* r13o (setup jury x3: "dark translucent card container / digital glassmorphism /
+       standard progress-bar UX"): the matrix box is a DEBOSSED CARDSTOCK PANEL —
+       opaque stock, fibre grain, pressed-in top, no white gradient, no glass border. */
+    border-radius: 8px 7px 9px 7px / 7px 9px 7px 8px;
+    background:
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--shell-stock, #241a14) 96%, #000 4%);
+    background-size: 140px 140px, auto;
+    background-blend-mode: multiply, normal;
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 0 rgba(255, 226, 178, 0.12),
+      0 1px 0 rgba(255, 226, 178, 0.08);
     overflow: hidden;
   }
 
@@ -721,25 +732,38 @@
      diamonds, travelling light. No flat bars, no cheap svg. --- */
   .mx-rail-inner::before {
     height: 3px; top: 14px;
-    background: rgba(8, 4, 3, 0.82);
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 232, 188, 0.1);
-    opacity: 1;
+    /* r13j (craft pass, setup screen): the rail was a RAINBOW (teal -> amber -> ember ->
+       magenta) with a travelling white sweep and a glowing orb handle — the loudest digital
+       tell on the welcome screen. Now it is a stamped groove: one oxblood->ember->pale-gold
+       ramp inside the palette, matte, no sweep, no neon. */
+    background: inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+      linear-gradient(90deg, #3a1410, #6b2e14 40%, var(--ember) 82%, #b98a4a);
+    opacity: 0.55;
   }
   .mx-rail-inner::after {
     height: 3px; top: 14px; opacity: 1;
-    background: linear-gradient(90deg, #8a3d18, var(--ember, #ff7a3d));
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+    background: linear-gradient(90deg, #5c2115, var(--ember) 62%, #e8c187);
+    background-size: 100% 100%;
+    box-shadow: 0 1px 0 rgba(255, 226, 178, 0.18);
+    animation: none;
     transition: width 0.18s ease;
   }
   .mx-handle {
     width: 28px; height: 28px;
-    background: radial-gradient(circle at 36% 28%, #e8bf82, #b07a3c 46%, #6e4420 82%, #3d2410);
-    border: 1px solid rgba(40, 26, 8, 0.9);
+    /* r13j: a STAMPED BRASS PIP, not a glowing orb. Matte metal, debossed numeral,
+       contact shadow only — the 18px ember halo was the brightest thing on the screen. */
+    background:
+      radial-gradient(circle at 34% 28%, #f0d6ae 0%, #c79a5e 38%, #8a5a26 72%, #4a2c10 100%);
+    border: 1px solid #2b1a0a;
     box-shadow:
-      inset 0 1px 0 rgba(255, 236, 200, 0.55),
-      inset 0 -3px 5px rgba(20, 10, 4, 0.6),
-      0 2px 0 rgba(24, 14, 6, 0.85),
-      0 4px 6px -2px rgba(0, 0, 0, 0.6);
+      0 1px 2px rgba(0, 0, 0, 0.6),
+      0 3px 6px -2px rgba(0, 0, 0, 0.5),
+      inset 0 1px 1px rgba(255, 244, 216, 0.55),
+      inset 0 -2px 3px rgba(38, 18, 4, 0.55);
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 700;
+    color: #24140a;
+    text-shadow: 0 1px 0 rgba(255, 236, 200, 0.35);
     transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
   }
   .mx-rail:active .mx-handle { scale: 1.14; }

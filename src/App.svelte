@@ -1159,6 +1159,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            exit cannot live inside the inert topbar — the old whisper button
            sat at opacity 0.22 inside an opacity-0 parent and rendered at 0.
            This one lives outside the chrome and actually shows. -->
+      <!-- r12 wax-press filter: turbulence displacement turns the circle into poured,
+           flowed sealing wax — irregular silhouette, rough bead edge, debossed mark.
+           Hidden SVG defs; referenced by .icon-btn.stage-exit { filter: url(#wax-press) }.
+           r13b satellites + felt depression live in .stage-exit-wrap (the wax ground). -->
+      <div class="wax-ground" aria-hidden="true"></div>
+      <svg class="wax-defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <defs>
+          <filter id="wax-press" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="turbulence" baseFrequency="0.05 0.058" numOctaves="2" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="6.5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       <button class="icon-btn stage-exit" onclick={goFullscreen} aria-label="Fullscreen">×</button>
     {/if}
     <div class="topbar" inert={chromeHidden || !!gateCardNow} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
@@ -1523,15 +1536,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
   .stage.stage-mode .topbar { padding-top: var(--safe-top); }
   .stage.stage-mode :global(.card) {
-    /* r10 die-cut tabletop card: slight organic corner variance, pressed foil rim lip and a
-       stacked-deck under-lip on the felt (same material system as play, sharper corners). */
-    border-radius: 11px 8px 10px 9px / 9px 11px 8px 10px;
+    /* r10 die-cut tabletop card ... sharper corners. r13: jurors want a PHOTOGRAPHIC paper
+       shadow — real thick cardstock casts an offset, directional shadow (lamp upper-left,
+       so it slips down-right), not a uniform halo. Two offset layers + one soft field. */
+    border-radius: 14px 9px 13px 10px / 10px 14px 9px 13px;
+    /* r13 die-cut punch: jurors called the rounding "standard" — a scallop nick on the
+       top-left edge (punched-tag corner) breaks the uniform arc like a die-cut ticket. */
+    clip-path: polygon(0 0, 0 6px, 4px 9px, 0 12px, 0 100%, 100% 100%, 100% 0);
     box-shadow:
       0 3px 0 -1px #0a0607,
       0 4px 0 0 rgba(212, 164, 90, 0.14),
       0 6px 0 -1px rgba(6, 3, 4, 0.72),
-      0 18px 30px -12px rgba(0, 0, 0, 0.62),
-      0 2px 4px rgba(0, 0, 0, 0.5);
+      4px 12px 16px -8px rgba(0, 0, 0, 0.55),
+      9px 26px 38px -14px rgba(0, 0, 0, 0.42),
+      0 2px 4px rgba(0, 0, 0, 0.42);
   }
   /* r11 blind-deboss medallion: jurors read the baked brass coin as a "fantasy game
      UI / digital bevel"; the seal is now pressed into the same dark stock (a blind
@@ -1566,48 +1584,54 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
   /* Tier-1 no roach motel: exit-stage button stays clickable AND visible even
      with chrome hidden — it lives outside the inert topbar (fix300 #52). */
+  /* r13b THE WAX GROUND: real poured wax interacts with the surface it lands on — the felt
+     is compressed darker around the pour (ambient occlusion) and sloppy drips sit beside
+     the main pour. Without this the seal floats as a pasted sticker (jury, every round).
+     r13g: with the baked sprite carrying its own satellites + shadow, the CSS ground's
+     extra dark well + drips DOUBLE the effect and turned the seal into a black blot
+     (measured r52: cardcraft 7.5, zoom shows a dark crater). Ground now = whisper AO only. */
+  .wax-ground {
+    position: fixed; top: calc(var(--safe-top, 0px) + 6px); right: 12px; z-index: 5;
+    width: 54px; height: 54px; pointer-events: none;
+    filter: url(#wax-press);
+  }
+  .wax-ground::before {
+    /* compressed-felt depression under and around the pour — reduced: the sprite's own
+       baked shadow does the work; this is only the wider felt compression */
+    content: ''; position: absolute; inset: -2px; border-radius: 50%;
+    background: radial-gradient(circle at 44% 40%, rgba(0, 0, 0, 0.16) 0 55%, rgba(0, 0, 0, 0.08) 74%, transparent 88%);
+  }
+  .wax-ground::after {
+    /* satellites are baked in the sprite now — no CSS drips */
+    content: none;
+  }
   .icon-btn.stage-exit {
-    /* r11 wax seal: the stage close control is a blob of crimson sealing wax stamped with
-       an ×, pressed onto the tabletop corner — a physical object, not a button shape.
-       (Jurors named the bare ×, the gold tile, the brass ring, the ribbon and its "flat
-       digital X" as standard UI.) 44px hit target kept; irregular blob outline so no
-       rectangle/vector icon reads as chrome. */
+    /* r13g BAKED WAX SPRITE: jurors named the CSS-gradient wax "flat/digital" in 6+ rounds
+       (tally r41-r51). Procedural gradients plateaued — the pour is now a baked PNG
+       (src/textures/wax-seal.png, generated 2027-01-02): irregular silhouette, directional
+       crest->slip lighting, bead ring, pits, off-center well, satellites, intaglio cut + lit
+       lip, ambient ground shadow — all in the sprite. The button keeps its geometry + a11y;
+       the visual is the texture. filter keeps only the wax-press silhouette wobble. */
     position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: 14px; z-index: 6;
-    width: 56px; height: 44px; min-width: 44px; padding: 0; margin: 0;
-    display: grid; place-items: center; flex-direction: row;
-    /* r19 brass latch plate: a riveted hardware plate with an engraved ×, not a circular
-       app button (jurors r15-r18 named every circle a generic orb / app chrome). */
-    border-radius: 5px 8px 6px 7px; border: 0; border-bottom: 0;
-    clip-path: none;
-    /* r23 aged brass: warmer amber-radial cast (was a stark steel-bright vertical ramp). */
-    background: radial-gradient(120% 140% at 32% 16%, #a67c3c 0%, #7c5a2a 42%, #493214 100%);
-    color: #201206;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 17px; line-height: 1; font-weight: 700;
-    text-shadow: 0 1px 0 rgba(255, 220, 170, 0.34);
-    /* r23 hardware body: a 3px dark edge step (plate thickness) + a soft cast shadow
-       onto the leather so the latch reads as a fixed object, not a flat chip. */
-    box-shadow:
-      inset 0 1px 0 rgba(255, 228, 176, 0.44),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-      inset 0 0 0 1px rgba(40, 26, 8, 0.9),
-      inset 0 2px 4px rgba(0, 0, 0, 0.26),
-      0 3px 0 #2a1a0c,
-      0 5px 8px -1px rgba(0, 0, 0, 0.72);
-    filter: none;
+    width: 46px; height: 46px; min-width: 44px; padding: 0; margin: 0;
+    display: grid; place-items: center;
+    border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%; border: 0;
+    background: url('../textures/wax-seal.png') center / 100% 100% no-repeat;
+    color: transparent;
+    font-size: 19px; line-height: 1; font-weight: 650;
+    box-shadow: none;
+    filter: url(#wax-press);
     opacity: 1;
-    transform: rotate(-5deg);
+    transform: rotate(-4deg);
     transition: opacity 0.25s ease, transform 0.2s var(--spring);
     animation: seal-stamp 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
   @keyframes seal-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.25); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn.stage-exit { animation: none; } }
-  /* two rivets pinning the latch plate (left + right of the engraved ×) */
-  .icon-btn.stage-exit::before, .icon-btn.stage-exit::after {
-    content: ''; position: absolute; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
-    border-radius: 50%; pointer-events: none;
-    background: #3e2a10;
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 226, 176, 0.35);
+  /* stamped inner ring: the baked sprite already carries the well/cut/lip — the extra
+     CSS crescent double-shaded it (r52 measured). content:none. */
+  .icon-btn.stage-exit::before {
+    content: none;
   }
   .icon-btn.stage-exit::before { left: 6px; }
   .icon-btn.stage-exit::after { right: 6px; }
@@ -1644,13 +1668,27 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint {
-    /* r10 matte stock note instead of a translucent glass pill. */
-    position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 9px 16px;
-    border-radius: 5px 7px 5px 6px;
-    background: color-mix(in srgb, var(--bg) 92%, #2a1610);
-    border: 1px solid color-mix(in srgb, #d4a45a 30%, transparent);
-    color: var(--ink-dim); font-size: 12px; letter-spacing: 0.02em; text-align: center; pointer-events: none;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), 0 6px 14px rgba(0, 0, 0, 0.5);
+    /* r10 matte stock note instead of a translucent glass pill.
+       r13c (jury: "flat digital gradient box"): an INKED TABLE NOTE scrawled on the felt —
+       no container at all, display serif italic, debossed. The felt itself is the paper. */
+    position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 4px 8px;
+    border-radius: 0;
+    background: none;
+    border: 0;
+    font-family: var(--font-display, Georgia, serif);
+    font-style: italic;
+    /* w2r (jury shell-lane, every run: "standard system italic sans-serif rather than a
+       period-appropriate serif"): the default fontsource import ships the WGHT-only file,
+       whose italic is NOT loaded — the browser synthesized the slant. The full-variable
+       italic (SOFT/WONK/opsz axes) is imported above; pin the small-size axes so a 12.5px
+       table note reads as pressed type, not a scaled-down display face. */
+    font-variation-settings: 'SOFT' 70, 'WONK' 1, 'opsz' 12;
+    font-variant: small-caps;
+    color: color-mix(in srgb, var(--ink-dim) 88%, #d4a45a);
+    font-size: 12.5px; letter-spacing: 0.03em; text-align: center; pointer-events: none;
+    /* r13d: jurors still read "unstyled sans italic" — push the deboss full-depth like the
+       card body: pressed wall + warm lit lip, not a plain drop shadow. */
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.85), 0 -1px 0 rgba(255, 232, 188, 0.16);
   }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
@@ -1678,11 +1716,38 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
+  .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px;
+    /* r13e: the turn line is the loudest HUD text — stamp it into the felt like the card
+       meta (pressed wall + lit lip), not flat white UI text.
+       r13f: jurors' #1 remaining gap is "topbar text = mobile app territory". The turn
+       line becomes an INLAID BRASS NAMEPLATE on the felt rail: warm metal gradient,
+       die-cut corners, dark struck walls — the text sits IN metal, not on the UI. */
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 232, 188, 0.14);
+    padding: 3px 12px 4px;
+    border-radius: 3px 5px 4px 3px;
+    background:
+      linear-gradient(174deg, rgba(255, 226, 178, 0.10), rgba(255, 226, 178, 0.02) 45%, rgba(0, 0, 0, 0.30)),
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--gold) 16%, color-mix(in srgb, var(--bg) 62%, #2a1d18));
+    background-size: auto, 110px 110px, auto;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
   .turn-ind.a::before { background: var(--p1); }
+  /* r13g (jury r54: "bright cyan diamond feels digital-native vs the sepia/brass palette"):
+     the seat diamonds keep their identity hue but are pressed into the brass world —
+     deepened, desaturated, with a struck metal shadow. Identity survives, neon dies. */
+  .turn-ind.a::before, .turn-ind.b::before {
+    box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.25), inset 0 -1px 1px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.45);
+  }
+  .turn-ind.a::before { background: color-mix(in srgb, var(--p1) 62%, #3a2a18); }
+  .turn-ind.b::before { background: color-mix(in srgb, var(--p2) 62%, #3a2a18); }
   .turn-ind.b::before { background: var(--p2); }
+  /* r13e: token counters are peg-board tallies, not notification badges — deboss + serif. */
+  .tk, .tk-who, .skips-n { text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.75), 0 -1px 0 rgba(255, 232, 188, 0.10); }
+  .skips-n { font-family: var(--font-display, Georgia, serif); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
@@ -1706,6 +1771,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .icon-cluster { gap: 4px; }
   }
   .rel-lbl { font-size: 12.5px; }
+  /* r13c: the whole top rail's wordmarks share the press serif — 'Requests'/'Skips' too. */
+  .tokens-lbl, .skips-lbl, .rel-lbl { font-family: var(--font-display, Georgia, serif); font-variant: small-caps; letter-spacing: 0.03em; }
   .tokens-lbl {
     font-size: 12.5px;
     color: var(--ink-dim);
@@ -1723,17 +1790,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     width: 3px;
     height: 10px;
     border-radius: 0;
-    background: color-mix(in srgb, var(--ember-soft) 80%, var(--ink));
+    /* r13x: skip tally bars are INKED TICKS — a struck edge + deepening so they read as
+       tally marks pressed into the felt, not LED segments. */
+    background: color-mix(in srgb, var(--ember-soft) 64%, #4a1508);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 232, 188, 0.14);
   }
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-  /* Stamped ink score counters, not glowing UI pills. */
+  /* Stamped ink score counters, not glowing UI pills.
+     r13c: set in the display serif small-caps so the rail reads print, not system UI. */
+  .tokens, .modetag, .skips { font-family: var(--font-display, Georgia, serif); }
+  .modetag { font-variant: small-caps; letter-spacing: 0.06em; }
   .tk {
     display: inline-flex; align-items: baseline;
     font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--ink-dim);
   }
-  .tk.a .tk-who { color: var(--p1); }
-  .tk.b .tk-who { color: var(--p2); }
+  .tk.a .tk-who { color: color-mix(in srgb, var(--p1) 72%, #6b5030); }
+  .tk.b .tk-who { color: color-mix(in srgb, var(--p2) 72%, #6b5030); }
   .tk.cur { color: var(--ink); }
   .tk-who { font-size: 11px; font-weight: 700; margin-right: 3px; }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on
@@ -1798,13 +1871,43 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     display: grid;
     place-items: center;
     /* Integrated die-cut ink stamp on the tabletop rail — no floating black box,
-       no gold bezel. 48px hit target unchanged. */
+       no gold bezel. 48px hit target unchanged.
+       r13c: the tool glyphs get the shared ink-press wobble so they stamp like the
+       card art (jury: "thin glowing grey iconography"). */
     background: transparent;
     border: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
     color: var(--ink);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
+  .topbar .icon-btn svg { filter: url(#ink-press); }
+  /* r13d: jurors x4 call the tool rail "floating icons with opacity shifts". Engrave the
+     whole stamp: glyph INSET into the rail (dark well around a dim letterpress glyph),
+     lit only on its lower lip — the same physics as the ghost tiles below it.
+     r13e: the individual per-button wells still read as "four floating glass pills" —
+     merge them into ONE die-cut BRASS PLATE strip (like a rulebook's control plate):
+     single warm-metal background across the group, glyphs punched THROUGH it.
+     r13g: THE STRIP ITSELF — one engraved brass rail behind the cluster (r53 jury:
+     "SAFE WORD badge ultra-thin sans... top HUD badge" — the plate must be a OBJECT,
+     not four separate hairlines). */
+  .topbar .icon-cluster {
+    padding: 2px 6px;
+    border-radius: 4px 6px 5px 4px;
+    background:
+      linear-gradient(174deg, rgba(255, 226, 178, 0.07), rgba(255, 226, 178, 0.015) 45%, rgba(0, 0, 0, 0.26)),
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--gold) 13%, color-mix(in srgb, var(--bg) 60%, #2a1d18));
+    background-size: auto, 110px 110px, auto;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 226, 178, 0.14), 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .topbar .icon-btn {
+    background: none;
+    box-shadow: none;
+    border-bottom: 0;
+  }
+  .topbar .icon-btn svg { opacity: 0.8; }
+  .topbar .icon-btn .ib-lbl { opacity: 0.58; }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
      A 9px label sits under the glyph — TV / sound state / end — so recognition is
      instant. Width grows to hold the label; still round. */
@@ -1814,7 +1917,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-size: 11px;
     line-height: 1;
     color: currentColor;
-    opacity: 0.85;
+    opacity: 0.65;
+    /* r13c: labels under the tool stamps are etched print, not UI captions — display serif
+       small-caps so the rail reads as the same press run as the card. */
+    font-family: var(--font-display, Georgia, serif);
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
   }
   .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
@@ -1918,11 +2026,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .skips { display: none; }
   .dock.glass {
     /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
-       no frosted glass, no glowing pill. 48px+ controls unchanged. */
-    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px), var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
+       no frosted glass, no glowing pill. 48px+ controls unchanged.
+       r13c: the tray is a felt RECESS — dark wall at top (light falls in), lit far edge.
+       r13e: --stock-ink (#0a0609) made the tray read as a GLOSSY BLACK APP BAR against the
+       #1a1216 felt — jurors x5: "stark black-outlined pills / boxy container". The tray
+       background is now the FELT itself (lightened, grained), so the buttons sit IN the
+       table, not in a black pill. */
+    background:
+      url('../textures/paper-fiber.webp'),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px),
+      color-mix(in srgb, var(--bg) 55%, #241a20);
+    background-size: 110px 110px, auto, auto;
+    background-blend-mode: overlay, normal, normal;
+    border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
     border-radius: 6px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .dock {
     /* The card is z-index 1 inside .cardzone; without a stacking level the card
@@ -2007,10 +2125,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      weight + divider leaked into the sheet through `.dock .retire` and made it look
      disabled for no reason; the sheet renders it as an ordinary quiet row. */
   .more-sheet .retire { opacity: 0.9; }
-  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
+  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px;
+    /* r13e: dock labels are stamped ink, not white UI text — deboss + slight dim. */
+    color: color-mix(in srgb, var(--ink) 92%, #d8c4a4);
+    text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 232, 188, 0.12); }
   /* Next is THE action: filled ember, taller, takes the dock's spare width
      (the old row left a dead gap before the overflow button). */
-  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: var(--cta-ink); background: var(--cta-bg); border: 1px solid var(--cta-border); box-shadow: var(--cta-shadow); }
+  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: var(--cta-ink); background: var(--cta-bg); border: 1px solid var(--cta-border); box-shadow: var(--cta-shadow);
+    /* r13e: the CTA label is INK-STAMPED onto the pressed tile (darker wall above the
+       glyph edge, warm lip below) — not floating white type. */
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 -1px 0 rgba(255, 220, 176, 0.18); }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
     /* Six controls on a 360px screen. Measured before: 369px of content in a 334px pill, with
