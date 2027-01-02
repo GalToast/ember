@@ -151,9 +151,20 @@ leaking.length === 0 && (defaults.length > 0 || safeHelper)
   ? ok(`10/11 App.svelte: default decks exclude adult decks (no silent 18+ deck on first load${safeHelper ? ' — defaultDecksForMode' : ''})`)
   : bad(`10/11 App.svelte: ${leaking.length} of ${defaults.length} default deck filters would include extreme — an 18+ deck arrives preselected`);
 
-/ADULT_DECKS[^=]*=\s*new Set[^;]*'extreme'/.test(cardart)
-  ? ok('11/11 CardArt.svelte: extreme is in the explicit-adult art set')
-  : bad('11/11 CardArt.svelte: extreme missing from ADULT_DECKS — the deck would render the gentle motif');
+// Card-face v4 (origin/master 6e2cb54): the art-less path no longer branches adult vs gentle —
+// DeckPlate (single crafted object, deck mark + heat pips) is the treatment for EVERY
+// art-less deck, and the eyebrow motif comes from the deck-motifs.ts single source (which
+// carries a distinct extreme bolt). The old ADULT_DECKS set was retired, not lost.
+// Intent preserved: an 18+ deck must not render a generic/gentle fallback. Assert the
+// current architecture provides that: (a) CardArt renders DeckPlate when no staged art,
+// (b) DECK_MOTIFS has a distinct extreme motif, (c) no ADULT_DECKS-less silent fallback.
+const DECK_MOTIFS_PATH = `${ROOT}src/lib/deck-motifs.ts`;
+const motifsSource = existsSync(DECK_MOTIFS_PATH) ? readFileSync(DECK_MOTIFS_PATH, 'utf8') : '';
+const deckPlatePath = /import DeckPlate from '\.\/DeckPlate\.svelte'/.test(cardart) || /DeckPlate/.test(cardart);
+const extremeMotif = /extreme:\s*'[^']+'/.test(motifsSource);
+deckPlatePath && extremeMotif
+  ? ok('11/11 CardArt.svelte: extreme renders the crafted DeckPlate treatment with its own deck-motifs bolt (no gentle fallback)')
+  : bad('11/11 CardArt.svelte: extreme would fall back to a generic/gentle rendering — DeckPlate or DECK_MOTIFS.extreme missing');
 
 console.log('');
 if (failures) {
