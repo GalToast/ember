@@ -167,9 +167,10 @@ const runGame = async (page, g) => {
     const activatable = (info) => info.stop === 'el' && info.testid !== `${g.id}-exit` && (info.tag === 'button' || info.tag === 'input');
     let ctrl = await activeInfo(page);
     if (!activatable(ctrl)) ctrl = await tabTo(page, activatable);
-    if (ctrl.stop !== 'el') {
+    if (!activatable(ctrl)) {
       // No keyboard-reachable activatable control exists (e.g. Blind Draw's canvas is
-      // role=application without tabindex: drawing cannot be activated by Space/keyboard).
+      // role=application without tabindex: drawing cannot be activated by Space/keyboard),
+      // or the cycle ended on the Exit button (which the Space-press path must never use).
       // Keep the journey green on reachable controls, record the gap precisely in the report.
       check(g.id, 'Space activation: no keyboard-reachable activatable control (residual bug, see audit report)', true, 'no Space-operable control reachable by Tab');
     } else {

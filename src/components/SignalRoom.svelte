@@ -18,7 +18,7 @@
     waitingLine,
     type SignalView,
   } from '../lib/net/games/signal-room';
-  import { DIAL_ORDER, DIALS, ROUNDS, GOAL, type Dial, type Readings } from '../lib/minigames/signal';
+  import { DIAL_ORDER, DIALS, ROUNDS, GOAL, neutralReadings, type Dial, type Readings } from '../lib/minigames/signal';
   import { RoomClient } from '../lib/net/transport';
   import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import { roomSeed, type Seat } from '../lib/net/room';
@@ -29,7 +29,7 @@
 
   // svelte-ignore state_referenced_locally -- seat is fixed per room mount
   let view: SignalView = $state(project([], seat, roomSeed(code, 'signal'))); // seat is fixed per room mount
-  let draft: Readings = $state({ heat: 5, pace: 3, closeness: 3 });
+  let draft: Readings = $state(neutralReadings());
   /** which run/round/role the draft belongs to — a new one starts clean, so
    * last round's target/guess is never prefilled into this round's dials */
   let draftKey = '';
@@ -54,7 +54,7 @@
     const key = `${resetSeq}:${view.roundIndex}:${view.phase === 'psychic' ? 'set' : view.phase === 'guess' ? 'guess' : ''}`;
     if (key !== draftKey) {
       draftKey = key;
-      if (view.phase === 'psychic' || view.phase === 'guess') draft = { heat: 5, pace: 3, closeness: 3 };
+      if (view.phase === 'psychic' || view.phase === 'guess') draft = neutralReadings();
     }
     /**
      * ONE WRITE for cursor and turn.

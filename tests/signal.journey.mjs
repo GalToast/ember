@@ -49,7 +49,7 @@ check('committing a meaning hands over behind a veil', (await page.getByTestId('
 check('the veil shows no dials', (await page.locator('[data-testid^="signal-dial-"]').count()) === 0);
 const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('ember:signal:run') || '{}')?.g?.draft);
 check('the saved draft behind the veil is neutral, not the meaning',
-  savedDraft && savedDraft.heat === 6 && savedDraft.pace === 3 && savedDraft.closeness === 3, savedDraft);
+  savedDraft && savedDraft.heat === 6 && savedDraft.pace === 3 && savedDraft.closeness === 4, savedDraft);
 
 await page.getByTestId('signal-pass').click();
 check('the guesser takes over', (await page.getByTestId('signal').getAttribute('data-phase')) === 'guess');

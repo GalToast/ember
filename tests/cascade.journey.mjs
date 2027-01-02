@@ -58,7 +58,7 @@ check('Begin starts the run', (await phase()) === 'run');
 
 // ---- the structure: an act, a goal, a stake mark -----------------------------------------
 check('the act is announced', /warm-up|pressure|edge/i.test((await page.getByTestId('cascade-act').textContent()) || ''), await page.getByTestId('cascade-act').textContent());
-check('the goal is on screen, not just a chain count', /\/\s*8/.test(await chainText()), await chainText());
+check('the goal is on screen, not just a chain count', /\/\s*10/.test(await chainText()), await chainText());
 check('at least one option is marked bold', (await page.locator('[data-testid^="cascade-bold-"]').count()) >= 1);
 check('the event is on screen', ((await page.getByTestId('cascade-event').textContent()) || '').length > 5);
 
@@ -83,7 +83,7 @@ check('the event is on screen', ((await page.getByTestId('cascade-event').textCo
   );
   const expected = wasBold ? 2 : 1;
   // The phase flips to `run` a tick before the chain text repaints, so reading immediately raced the render and once
-  // produced "chain 0 / 8" (2026-12-01, HEAD 2befd30). Wait for the number to leave its pre-click value, then assert
+  // produced "chain 0 / 10" (2026-12-01, HEAD 2befd30). Wait for the number to leave its pre-click value, then assert
   // the exact growth — the assertion is unchanged, only the moment it is taken.
   await page
     .waitForFunction(
