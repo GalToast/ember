@@ -689,11 +689,33 @@
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
      as quiet text with an icon. Appended AFTER .browse-btn so the override actually wins — my first attempt
      sat before it and lost to source order, which is the same trap as the media query earlier. */
+  /* r13m (setup jury x3: "bottom nav icons + labels read as flat digital menu rendering,
+     no engraved/letterpress depth"): the doors stay QUIET (2026-11-28 ruling: navigation
+     is not selection) but the row is now a PRESSED INDEX STRIP — a gold rule struck
+     across the header of the block, and every label cut INTO the stock (dark up-shadow
+     + lit lower lip) in the display serif. Weight unchanged, no pill, no fill. */
+  .more { position: relative; }
+  .more::before {
+    content: '';
+    position: absolute;
+    left: 6%; right: 6%;
+    top: -1px;
+    height: 2px;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 34%, transparent) 18%, color-mix(in srgb, var(--gold) 46%, transparent) 50%, color-mix(in srgb, var(--gold) 34%, transparent) 82%, transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
+    opacity: 0.85;
+  }
   .more > .browse-btn {
     border: 0;
     background: transparent;
     box-shadow: none;
     color: var(--ink-dim);
+    font-family: var(--font-display, Georgia, serif);
+    letter-spacing: 0.035em;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 226, 178, 0.10);
+    :global(svg) { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
     /* padding-inline-end 10→4 (next-50 A10): THIS rule wins the cascade at phone widths
        (specificity + appended last) — measured at 360px the row overflowed by 33px leaving
        a 17px peek sliver deep in the 44px fade. −4px × 7 items buys a >=28px peek

@@ -368,9 +368,20 @@
   .mx-gridwrap {
     position: relative;
     padding: 10px 10px 6px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    /* r13o (setup jury x3: "dark translucent card container / digital glassmorphism /
+       standard progress-bar UX"): the matrix box is a DEBOSSED CARDSTOCK PANEL —
+       opaque stock, fibre grain, pressed-in top, no white gradient, no glass border. */
+    border-radius: 8px 7px 9px 7px / 7px 9px 7px 8px;
+    background:
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--shell-stock, #241a14) 96%, #000 4%);
+    background-size: 140px 140px, auto;
+    background-blend-mode: multiply, normal;
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    box-shadow:
+      inset 0 2px 4px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 0 rgba(255, 226, 178, 0.12),
+      0 1px 0 rgba(255, 226, 178, 0.08);
     overflow: hidden;
   }
 

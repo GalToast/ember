@@ -55,7 +55,11 @@
 
   /* type */
   --font-display: 'Fraunces Variable', Georgia, serif;
-  --font-ui: 'Outfit Variable', system-ui, sans-serif;
+  /* r13n (setup jury x4: "body weights lean on generic mobile system fonts, not unified
+     letterpress typesetting"): ONE family for the whole press run. Outfit (geometric sans)
+     was the last 'modern SaaS' voice on the page; UI copy now sets in Fraunces with a
+     small-size optical setting so 12-13px stays sturdy. */
+  --font-ui: 'Fraunces Variable', Georgia, serif;
 
   /* radii */
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
@@ -123,6 +127,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
+  font-variation-settings: 'SOFT' 20, 'WONK' 0, 'opsz' 14;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;

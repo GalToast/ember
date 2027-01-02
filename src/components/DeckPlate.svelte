@@ -50,6 +50,7 @@
       decoding="async"
     />
     <div class="plate-seal">
+      <i class="foil-sheen" aria-hidden="true"></i>
       <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d={motif} />
       </svg>
@@ -163,6 +164,23 @@
     border: 1px dashed rgba(255, 217, 160, 0.45);
     pointer-events: none;
   }
+  /* w2r: foil-SHEEN the jurors keep naming ("lacks a dynamic reflective specular
+     highlight to sell real stamped foil"). foil-brushed.webp masked to the ring band,
+     angled so ONE soft catch crosses the upper-left of the medallion — reads as light
+     on raised metal, not a gradient. Pure CSS, deterministic. */
+  .plate-seal .foil-sheen {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: url('/textures/foil-brushed.webp') center / 160px 160px,
+      linear-gradient(118deg, rgba(255, 236, 196, 0.34) 12%, rgba(255, 236, 196, 0.05) 30%, transparent 46%, transparent 64%, rgba(255, 236, 196, 0.16) 78%, transparent 92%);
+    background-blend-mode: overlay, screen;
+    -webkit-mask-image: radial-gradient(closest-side, transparent 66%, black 72%, black 97%, transparent 99%);
+    mask-image: radial-gradient(closest-side, transparent 66%, black 72%, black 97%, transparent 99%);
+    opacity: calc(0.5 + var(--heat) * 0.35);
+    pointer-events: none;
+  }
   .plate-mark {
     /* Smaller + finer stroke: at 62%/1.9 the flame motif filled the medallion
        and its inner curl read as a letterform, not a flame.
@@ -182,7 +200,15 @@
     font-weight: 700;
     letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 34%, #2e1608);
+    /* w2r: engraved METAL type, not painted text — vertical foil gradient clipped to
+       the glyphs (lit crown, dark mid, warm foot) + kept strike shadows. Jurors:
+       "category font sits slightly flat without true letterpress indentation". */
+    color: transparent;
+    background: linear-gradient(180deg, #fff3d8 6%, #e8b869 34%, #8a5a24 52%, #d9a559 74%, #fff0cf 96%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.5px rgba(58, 30, 8, 0.55);
     /* r13c: foil-pressed, not flat fill — deep wall below (the strike), lit lip above
        (the raised foil edge catching the lamp), and a faint halo of the foil itself. */
     text-shadow:
