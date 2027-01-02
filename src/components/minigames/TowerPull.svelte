@@ -707,7 +707,7 @@
     flex: 1;
     height: 0.45em;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.14);
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
     overflow: hidden;
   }
   .bar-fill {

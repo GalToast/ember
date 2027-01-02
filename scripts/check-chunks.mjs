@@ -150,7 +150,10 @@ export const BUDGETS = {
   // r28 measured 271,005B (+2,254B The Read iteration: matte back key + display meta,
   // matte chip coin, heat-read scorecard, prize accent, leave guard, ask-why line).
   // Cap keeps ~1.1% headroom; total JS r28 measured 1,564,915B (bank 32+10, new rules).
-  totalCssBytesMax: 274_000, // r27 measured 268,751B; r28 measured 271,005B
+  // r29 measured 271,275B (felt rule for the remaining screens + r29 matte pass).
+  // r30 measured 274,045B (+2,770B: GamesHub raw colours → tokens/color-mix, matte Closer /
+  // Browse / SeedSetup, the colour-lint token swaps in 13 files). Cap keeps ~0.7% headroom.
+  totalCssBytesMax: 276_000, // r27 measured 268,751B; r28 271,005B; r29 271,275B; r30 274,045B
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

@@ -222,21 +222,25 @@
     display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
     gap: 20px; padding: 32px 24px;
     border-radius: var(--r-surface);
-    /* matte shell stock, warm wash falling from the hairline — opaque, de-glassed */
-    background: radial-gradient(90% 46% at 50% 0,var(--glow-warm-mid),transparent 70%),var(--shell-stock);
-    border: 1px solid var(--edge);
-    box-shadow: var(--shadow-card),0 0 44px var(--glow-warm-mid); }
-  /* hairline across the top rule, diamond where the two of you meet */
+    /* r30 matte: opaque cardstock (was a radial warm wash over --shell-stock + a 44px glow),
+       gold rim, groove lip, dark foot (same stock as the Splash / AgeGate cards). */
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: var(--shadow-card), inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
+  /* r30: was a p1→ember-soft→p2 rainbow "neon" top edge. Now a solid brass hairline
+     with faded ends, and a flat matte gold diamond (no glow). */
   .closer-card::before { content: ''; position: absolute; inset: -1px 12% auto; height: 1px;
-    background: linear-gradient(90deg,transparent,var(--p1),var(--ember-soft),var(--p2),transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 65%, transparent) 15%, color-mix(in srgb, var(--gold) 65%, transparent) 85%, transparent);
 }
   .closer-card::after { content: ''; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px;
     translate: -50%; rotate: 45deg;
-    background: var(--ember-soft); box-shadow: 0 0 12px var(--glow-warm); }
+    background: var(--gold); }
   .game-name { font-size: min(10vw,42px); }
-  .intro-line { font-size: 17px; line-height: 1.5; }
+  .intro-line { font-family: var(--font-display); font-size: 17px; line-height: 1.5; }
   .comfort-pick { width: 100%; }
-  .comfort-ask, .timer-unit { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  /* r30: sans uppercase label → display-serif italic, same voice as the other intros. */
+  .comfort-ask { font-family: var(--font-display); font-style: italic; font-size: 15px; }
+  .timer-unit { font-size: 11.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
   .comfort-ask { margin-bottom: 12px; }
   .comfort-ask, .warm-line { color: var(--ember-soft); }
   .comfort-row { display: flex; flex-wrap: wrap; gap: 10px; }

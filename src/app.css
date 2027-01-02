@@ -36,6 +36,9 @@
   /* deeper, warmer dark — candlelight in a dark room */
   --bg: #0a0609;
   --bg-2: #120c18;
+  /* r30: one felt base for every felt stack (was one raw hex copied 3x). Derived
+     from palette tokens so app.css adds no raw colour. */
+  --felt-base: color-mix(in srgb, var(--gold) 8%, var(--bg-2));
   /* Matte cardstock tokens (11/10 physical tabletop): opaque stock, never frosted glass.
      Derived from the existing palette so no new accent colour is invented (palette contract).
      Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
@@ -160,7 +163,7 @@ body::after {
     url('./textures/paper-fiber.webp') center / 192px 192px,
     url('./textures/paper-tooth.webp') center / 512px 512px,
     url('./textures/felt-espresso.webp') center / 256px 256px,
-    #24161a;
+    var(--felt-base);
   background-blend-mode: overlay, soft-light, normal;
 }
 #app:has(.hub), #app:has([data-testid="dock-play"]),
@@ -173,7 +176,7 @@ body::after {
     url('./textures/paper-fiber.webp') center / 192px 192px,
     url('./textures/paper-tooth.webp') center / 512px 512px,
     url('./textures/felt-espresso.webp') center / 256px 256px,
-    #24161a;
+    var(--felt-base);
   background-blend-mode: overlay, soft-light, normal;
 }
 /* r29 backdrop pass: the rest of the night's screens join the same tabletop. Minigames,
@@ -187,7 +190,7 @@ body::after {
     url('./textures/paper-fiber.webp') center / 192px 192px,
     url('./textures/paper-tooth.webp') center / 512px 512px,
     url('./textures/felt-espresso.webp') center / 256px 256px,
-    #24161a;
+    var(--felt-base);
   background-blend-mode: overlay, soft-light, normal;
 }
 #app:has(.mg-shell) .mesh, #app:has(.splash) .mesh, #app:has([data-testid="life"]) .mesh, #app:has([data-testid="cascade"]) .mesh, #app:has([data-testid="stack"]) .mesh,

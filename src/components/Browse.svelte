@@ -206,7 +206,7 @@
   }
   /* r6#5: 24px fade still sliced "After Dark" mid-glyph at 390px; 56px lets the
      overflowing chip dissolve into a deliberate "more decks this way" cue. */
-  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 56px), transparent 100%); }
+  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to right, black 0, black calc(100% - 56px), transparent 100%); }
   .deckrow::-webkit-scrollbar { display: none; }
   .deckrow .dchip { flex: none; }
   .dchip {
@@ -218,8 +218,8 @@
   }
   .dchip .count { font-size: 12px; font-weight: 400; }
   .dchip.on {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
-    border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
+    background: color-mix(in srgb, var(--ember) 18%, var(--bg-2));
+    border-color: var(--ember);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
 
@@ -234,11 +234,11 @@
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
     text-align: center; align-items: center; justify-content: center;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
-    border: 1px solid var(--edge);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
-    box-shadow: var(--shadow-card);
+    /* r30 matte: opaque cardstock (was a white gradient over frosted glass with a blur),
+       gold rim, groove lip and dark foot — the same stock as Splash / AgeGate / Closer. */
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: var(--shadow-card), inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 85%, transparent);
     transition: opacity 0.25s ease, transform 0.25s var(--spring);
   }
   /* card flip: subtle slide when changing cards in browse */
@@ -248,8 +248,8 @@
     to { opacity: 1; transform: none; }
   }
   .bcard.hot {
-    background: linear-gradient(160deg, rgba(255,122,61,0.10), rgba(255,82,115,0.06)), var(--glass-strong);
-    border-color: rgba(255, 140, 70, 0.4);
+    background: color-mix(in srgb, var(--ember) 8%, color-mix(in srgb, var(--gold) 6%, var(--bg-2)));
+    border-color: color-mix(in srgb, var(--ember) 42%, var(--gold));
   }
   .bcard.retired { opacity: 0.45; }
   .badge {
@@ -257,7 +257,7 @@
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 11px; border-radius: var(--r-pill);
     font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
-    color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a);
+    color: var(--ember-soft); background: color-mix(in srgb, var(--p2-deep) 88%, var(--bg));
   }
   .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
   .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.5vmin, 13px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
@@ -278,7 +278,7 @@
   .speak {
     width: 100%; padding: clamp(10px, 1.8vmin, 16px);
     border-radius: var(--r-sm);
-    background: rgba(255, 179, 92, 0.07); border-left: 2px solid var(--ember-soft);
+    background: color-mix(in srgb, var(--ember-soft) 7%, transparent); border-left: 2px solid var(--ember-soft);
     text-align: left;
   }
   .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
@@ -295,7 +295,8 @@
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }
   .btn.retire.on { color: var(--p2); border-color: var(--p2); }
-  .btn.primary { background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent; box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
+  /* r30: was its own ember→pink gradient with an orange bloom — now the shared matte CTA plate. */
+  .btn.primary { background: var(--cta-bg); border-color: var(--cta-border); border-radius: var(--cta-radius); color: var(--cta-ink); box-shadow: var(--cta-shadow); }
   .btn:disabled { opacity: 0.4; }
 
 

@@ -155,14 +155,15 @@
     padding: var(--seed-pad);
     display: flex; flex-direction: column; align-items: center;
     gap: clamp(12px, 2.2vmin, 20px); text-align: center;
-    box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.1);
+    box-shadow: var(--shadow-card), 0 0 40px color-mix(in srgb, var(--ember) 10%, transparent);
   }
-  .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
+  .crown { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); }
   h1 { font-size: clamp(26px, 5vmin, 46px); }
-  .who { font-size: clamp(12px, 1.6vmin, 14px); letter-spacing: 0.1em; text-transform: uppercase; }
+  /* r30 matte voice: sans uppercase meta and sans labels → display serif (italic meta, serif chips). */
+  .who { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink-dim); }
   .small { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.5; max-width: 46ch; }
   .field { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-  .field span { font-size: clamp(12px, 1.6vmin, 14px); color: var(--ink-dim); letter-spacing: 0.04em; }
+  .field span { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink-dim); }
   .field em { font-style: normal; opacity: 0.75; }
   textarea, input {
     width: 100%; padding: 12px 14px; border-radius: var(--r-sm);
@@ -174,8 +175,8 @@
   .btn { min-height: 52px; padding: 13px 30px; width: min(100%,340px); } .back { width:auto; }
   .back { opacity: 0.7; }
   .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag-chip { min-height: 44px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
-  .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: rgba(255,122,61,0.16); }
+  .tag-chip { min-height: 44px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-family: var(--font-display); font-size: 13.5px; cursor: pointer; }
+  .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember) 16%, transparent); }
   .seed-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
   /* Sticky action footer: full-bleed across the panel padding, opaque stock
      so chips/fields scrolling beneath never ghost through, hairline on top.
@@ -191,6 +192,6 @@
     background: var(--shell-stock);
     border-top: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
     border-radius: 0 0 var(--r-lg) var(--r-lg);
-    box-shadow: 0 -14px 28px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 -14px 28px color-mix(in srgb, var(--bg) 38%, transparent);
   }
 </style>

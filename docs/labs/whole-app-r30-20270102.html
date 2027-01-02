@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r30 — red gates, matte pass 2, first on-device run (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row .shot { max-width:360px; }
+  .row .shot img { width:100%; }
+  .cap { font:12.5px system-ui, sans-serif; color:#b9aca0; margin-top:6px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .warn { color:#ffb37a; }
+</style></head><body>
+<h1>r30 — red gates, matte pass 2, first on-device run</h1>
+<p class="sub">Follow-on to the r29 audit. Gates: <code>games-frame-contract</code> PASS (was 1 fail), colour-lint files over baseline 23 → 10, <code>seeds.journey</code> PASS after a stale-fixture fix. Surfaces: hub notice, Browse, Wishes, setup deck chooser, Closer intro now wear the matte stock. Device: r30 APK (2.9.49) built, signed, installed on the S23 and the G990U2; G990U2 screenshots below. Before = r29 <code>47ae490</code>; after = r30 tree (PWA build <code>index-CDc85N9g.js</code> / <code>index-B3Sh6j7-.css</code>). Every numbered callout matches the list in <code>whole-app-r30-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Gates</h2>
+  <table>
+    <tr><th>gate</th><th>r29</th><th>r30</th></tr>
+    <tr><td><code>tests/games-frame-contract.test.mjs</code></td><td>1 fail (GamesHub 45 raw colours)</td><td>PASS — hex=0 rgb=0</td></tr>
+    <tr><td><code>lint-color-tokens.mjs</code> files over baseline</td><td>23</td><td>10 (art / App / HeatMatrix / TowerPhysics — deferred)</td></tr>
+    <tr><td><code>seeds.journey.mjs</code></td><td>not re-run</td><td>PASS (stale "never quoted" check updated to the Dec-31 overflow design)</td></tr>
+    <tr><td><code>npm run counts</code></td><td>drift</td><td>still drift — main-tree art-local 1415 vs registry 1689 (outside worktree)</td></tr>
+    <tr><td>calibrated grades</td><td>blocked</td><td>still blocked — gateway HTTP 402</td></tr>
+  </table>
+</div>
+
+<div class="panel"><h2>Games hub — notice caption + token colours (2 callouts)</h2><img src="ugly-r30-hub-ab.jpg" alt="Games hub before and after: 1 loopback notice card becomes quiet caption line; 2 tiles and chrome now use tokens"></div>
+<div class="panel"><h2>Browse — matte card + shared CTA (3 callouts)</h2><img src="ugly-r30-browse-ab.jpg" alt="Browse before and after: 1 selected chip matte tint; 2 card matte cardstock; 3 Next on shared matte ember plate"></div>
+<div class="panel"><h2>Wishes — display-serif voice (3 callouts)</h2><img src="ugly-r30-wishes-ab.jpg" alt="Wishes before and after: 1 turn line serif italic; 2 field label serif italic; 3 chips are matte tiles"></div>
+<div class="panel"><h2>Setup — open deck chooser on matte stock (1 callout)</h2><img src="ugly-r30-chooser-ab.jpg" alt="Setup deck chooser before and after: open list sits on matte cardstock panel instead of hero art"></div>
+<div class="panel"><h2>Closer intro — matte card + brass hairline (3 callouts)</h2><img src="ugly-r30-closer-ab.jpg" alt="Closer intro before and after: 1 card matte; 2 top edge brass hairline + flat diamond; 3 serif copy"></div>
+
+<div class="panel">
+  <h2>On a real phone — G990U2, APK 2.9.49 (r30)</h2>
+  <div class="row">
+    <div class="shot"><img src="r30-device-g990-welcome.jpg" alt="Phone screenshot: Welcome back, Resume your night, 27 cards, felt background, ember CTA, bottom tabs"><div class="cap">Launch — Welcome back / Resume your night · 27 cards on felt</div></div>
+    <div class="shot"><img src="r30-device-g990-browse.jpg" alt="Phone screenshot: Browse tab with matte card, matte selected deck chip, matte ember Next"><div class="cap">Browse — matte card, matte selected chip, matte ember Next</div></div>
+  </div>
+  <p class="sub" style="margin-top:12px">S23 (<code>RFCW6046DDY</code>): APK installed (2.9.49, 01:32:15), BridgeActivity + WebView started, no FATAL — <span class="warn">screen not viewed</span> (PIN-locked, focus <code>Bouncer</code>). G990U2 (<code>R5CW903N34B</code>): installed 01:34:23, launched, screenshots above, no console errors. APK: <code>/c/tmp/ember-apk-release-47ae490.apk</code>, 34,540,214 bytes, signing-verify OK.</p>
+</div>
+<p class="sub">Full notes: <code>whole-app-r30-20270102.md</code></p>
+</body></html>

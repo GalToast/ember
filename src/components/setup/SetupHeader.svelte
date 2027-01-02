@@ -120,9 +120,9 @@
        scrollable overflow (tap-targets measured +190px at 780x360 and +105px
        at 320x568 on 2026-12-22). */
     position: fixed; inset: 0;
-    background: radial-gradient(closest-side, #ff6b3533, transparent 72%),
-                radial-gradient(closest-side, #ffc46b1a, transparent 50%),
-                linear-gradient(#ff6b350a, transparent 85%);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 20%, transparent), transparent 72%),
+                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 10%, transparent), transparent 50%),
+                linear-gradient(color-mix(in srgb, var(--ember) 4%, transparent), transparent 85%);
     animation: ember-breathe 9s ease-in-out infinite alternate;
     pointer-events: none; z-index: 0;
   }
@@ -200,7 +200,7 @@
   .return-title { font-size: clamp(24px, 5.2vmin, 40px); margin: 0; }
   /* 2.9.35: names sat at --ink-dim over the hero artwork -> ~1.48:1 contrast (panel r6).
      Brighten to --ink + soft shadow so the welcoming names stay legible over the art. */
-  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink); text-shadow: 0 1px 3px color-mix(in srgb, var(--bg) 55%, transparent); }
   .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
   .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 13px 18px; font-size: clamp(14px, 1.9vmin, 16px); }
@@ -257,7 +257,7 @@
     background: color-mix(in srgb, var(--bg) 82%, transparent); }
   /* 2026-12-30 ruling (muse-vm 8108): bright labels win — full --p1/--p2 tokens,
      not a muted 55% mix. Plate stays the page-colour dark fill (P0 6308) — the
-     cream #efe3cc plate fights the dark/homogenous sheet (2.9.25 + dark felt 12-30). */
+     cream plate fights the dark/homogenous sheet (2.9.25 + dark felt 12-30). */
   .plabel.p1 { color: var(--p1); }
   .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
@@ -270,7 +270,7 @@
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; text-shadow: 0 0 20px #ffc46b1a; }
+    50% { opacity: 1; text-shadow: 0 0 20px color-mix(in srgb, var(--ember-soft) 10%, transparent); }
   }
 
   @media (max-height: 900px) {
@@ -332,7 +332,7 @@
     border: 1px solid var(--edge-strong);
     border-radius: 12px;
     padding: 8px 12px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 6px 18px color-mix(in srgb, var(--bg) 35%, transparent);
   }
   .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.8; }
   .nfield input[type='text']:focus {
@@ -365,7 +365,7 @@
   /* travelling light: a bright segment sweeps the band every 6s */
   .thread::before {
     content: ''; position: absolute; inset: -1px 0;
-    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent);
+    background: linear-gradient(90deg, transparent, var(--ink) 50%, transparent);
     background-size: 22% 100%; background-repeat: no-repeat;
     animation: thread-sweep 6s ease-in-out infinite;
     opacity: 0.85;
@@ -379,14 +379,14 @@
     position: absolute; left: 50%; top: 50%;
     width: 7px; height: 7px;
     transform: translate(-50%, -50%) rotate(45deg);
-    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    background: linear-gradient(135deg, var(--ink), var(--ember-soft) 55%, var(--ember));
     box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent),
-                inset 0 0 2px rgba(255, 255, 255, 0.9);
+                inset 0 0 2px color-mix(in srgb, white 90%, transparent);
     animation: diamond-breathe 4s ease-in-out infinite;
   }
   @keyframes diamond-breathe {
-    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 55%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
-    50% { box-shadow: 0 0 18px color-mix(in srgb, var(--ember) 95%, transparent), inset 0 0 3px rgba(255,255,255,1); }
+    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 55%, transparent), inset 0 0 2px color-mix(in srgb, white 90%, transparent); }
+    50% { box-shadow: 0 0 18px color-mix(in srgb, var(--ember) 95%, transparent), inset 0 0 3px white; }
   }
   @media (prefers-reduced-motion: reduce) {
     .thread::before { animation: none; opacity: 0; }

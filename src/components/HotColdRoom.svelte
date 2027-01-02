@@ -297,7 +297,7 @@
   .rungbtn { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; padding: 6px; }
   .rungbtn b { font-size: 14px; text-transform: capitalize; }
   .rungbtn span { font-size: 11px; color: var(--ink-dim); }
-  .rungbtn.on { border-color: var(--ember); background: rgba(255, 140, 80, 0.12); }
+  .rungbtn.on { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 12%, transparent); }
   .field { position: relative; height: clamp(200px, 42vh, 340px); border-radius: 16px; border: 1px solid var(--edge-strong); background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.05), transparent 70%); touch-action: none; cursor: crosshair; }
   .field.wait { cursor: default; opacity: 0.8; }
   .mark { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; }

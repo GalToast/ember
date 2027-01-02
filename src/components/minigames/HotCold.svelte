@@ -249,8 +249,8 @@
   .glow { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 999px; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 196, 107, 0.55), transparent 75%); }
   .glow.heat-2, .glow.heat-1, .glow.heat-0 { background: radial-gradient(closest-side, rgba(140, 170, 255, 0.35), transparent 75%); }
   .catch { position: absolute; border: 1px dashed rgba(255, 196, 107, 0.45); border-radius: 999px; transform: translate(-50%, -50%); pointer-events: none; }
-  .cursor { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 999px; border: 1.5px solid var(--ember-soft, #ffb27a); pointer-events: none; }
-  .cursor::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 999px; background: var(--ember-soft, #ffb27a); }
+  .cursor { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 999px; border: 1.5px solid var(--ember-soft); pointer-events: none; }
+  .cursor::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 999px; background: var(--ember-soft); }
 
   .result { margin: 0; text-align: center; font-size: clamp(17px, 3.8vmin, 22px); }
   .payout { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }

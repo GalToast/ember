@@ -246,7 +246,7 @@
   .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .consent-chip:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; border-radius: 10px; }
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
@@ -302,7 +302,7 @@
     font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
   .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   }
@@ -332,7 +332,7 @@
     font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
   .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on { border-color: color-mix(in srgb, var(--good) 60%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   }

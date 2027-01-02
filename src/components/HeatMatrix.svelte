@@ -613,6 +613,15 @@
   .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; margin-left: auto; }
   .mx-decks[open] > summary::after { content: '▴'; }
   .mx-decks > div { margin-top: 4px; }
+  /* r30: the open deck chooser sat straight on the setup hero art — deck names and blocks
+     were low-contrast over the illustration. Give the open list matte cardstock. */
+  .mx-decks[open] > div {
+    padding: 10px 12px 8px;
+    border-radius: var(--r-surface);
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 18%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 2px 0 color-mix(in srgb, var(--bg) 80%, transparent);
+  }
   .mx-decks .mx-all { margin-bottom: 2px; }
   .adv-t { font-weight: 650; font-size: 13px; color: var(--ink-dim); }
   .mx-all { font-weight: 800; letter-spacing: 0.04em; }

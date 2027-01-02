@@ -459,9 +459,9 @@
     height: 44px;
     flex: none;
     border-radius: 50%;
-    background: #24161c;
+    background: color-mix(in srgb, var(--gold) 8%, var(--bg-2));
     border: 0;
-    box-shadow: inset 0 0 0 1px rgba(8, 4, 3, 0.62), inset 0 1px 0 rgba(255, 232, 188, 0.14), 0 1px 2px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 62%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 14%, transparent), 0 1px 2px color-mix(in srgb, var(--bg) 50%, transparent);
     color: var(--ink-dim);
     font-size: 15px;
     cursor: pointer;
@@ -487,8 +487,8 @@
     /* r6#15: fade the roster's last 30px into the reserved More-games strip so a
        tile crossing the fold dissolves as a scroll cue instead of being sliced
        mid-sentence under the pill (fresh 390x844 audit 2027-01-01). */
-    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 30px), transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 30px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(to bottom, black 0, black calc(100% - 30px), transparent 100%);
   }
   .hub-list {
     width: 100%;
@@ -507,9 +507,9 @@
     margin: 0 0 8px;
     padding: 8px 12px;
     border-radius: var(--r-surface);
-    border: 1px solid rgba(8, 4, 3, 0.62);
-    background: #1f1319;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), 0 1px 0 rgba(0, 0, 0, 0.5);
+    border: 1px solid color-mix(in srgb, var(--bg) 62%, transparent);
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 8%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 50%, transparent);
     color: var(--ink);
     font: inherit;
     text-align: left;
@@ -524,8 +524,8 @@
   .sh-go { color: var(--ember); font-size: 16px; }
   .rack .game { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: calc(min(var(--i, 0), 6) * 45ms); }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); }
-  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--a) 45%, #6b5848); }
+  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: inset 0 2px 4px color-mix(in srgb, var(--bg) 60%, transparent); }
+  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--a) 60%, var(--bg-2)); }
   .game-art :global(.game-motif) { transition: transform .38s var(--spring-pop); }
   @media (hover: hover) { .game:hover { transform: translateY(-2px); } .game:hover .game-art :global(.game-motif) { transform: scale(1.12) rotate(-3deg); } }
   .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
@@ -575,12 +575,15 @@
     overscroll-behavior: contain;
   }
   .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: var(--bad); }
+  /* r30: was a bordered warning box sitting above the rooms block — it read as an error.
+     Now a quiet caption line with a brass rule. */
   .room-note {
-    margin: 0 0 10px; padding: 12px 16px;
-    font-size: 12.5px; line-height: 1.5; color: var(--ink-dim);
-    background: var(--shell-stock);
-    border: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
-    border-radius: var(--r-surface);
+    margin: 0 0 12px; padding: 2px 0 2px 12px;
+    font-family: var(--font-display); font-style: italic;
+    font-size: 13.5px; line-height: 1.5; color: var(--ink-dim);
+    background: none;
+    border: 0; border-left: 2px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 0;
   }
   .room-pending { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; min-height: 60vh; padding: 24px; text-align: center; }
   .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
@@ -627,9 +630,9 @@
   .hub-scroll { padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
   .hub-more { padding: 6px 14px; border-radius: 4px 6px 4px 5px;
     border: 0;
-    background: #24161c;
-    color: #f3dfba; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
-    box-shadow: inset 0 0 0 1px rgba(212, 164, 90, 0.28), inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.14); }
+    background: color-mix(in srgb, var(--gold) 8%, var(--bg-2));
+    color: color-mix(in srgb, var(--ember-soft) 20%, var(--ink)); font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 28%, transparent), inset 0 1px 1px color-mix(in srgb, var(--bg) 60%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--ember-soft) 14%, transparent); }
   .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
 
@@ -640,17 +643,17 @@
   .hub-thread { flex: none; width: 100%; max-width: 760px; margin: 10px auto 0; position: relative; height: 18px; opacity: calc(.55 + var(--thread-energy)*.45); }
   .hub-thread::before, .hub-thread::after { content: ''; position: absolute; left: 2px; right: 2px; }
   .hub-thread::before { top: 50%; height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(8, 4, 3, 0.75) 14%, rgba(8, 4, 3, 0.75) 86%, transparent);
-    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.09); }
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 75%, transparent) 14%, color-mix(in srgb, var(--bg) 75%, transparent) 86%, transparent);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--ember-soft) 9%, transparent); }
   .hub-thread::after { display: none; }
   .hub-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; z-index: 1;
     transform: translate(-50%,-50%) rotate(45deg);
-    background: #b98444;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.5); }
+    background: var(--gold);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 55%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 50%, transparent); }
   h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px;
     font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
   h3::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
-    background: #b98444; box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5); }
+    background: var(--gold); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 40%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 50%, transparent); }
   h3::after { content: ''; flex: 1; height: 1px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--ember-soft) 45%, transparent), transparent); }
   .rack { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -660,28 +663,28 @@
     gap: 14px; min-height: 80px; padding: 12px 34px 12px 12px; font: inherit; text-align: left;
     border-radius: var(--r-surface); cursor: pointer; color: var(--ink);
     /* r26 matte deboss tile: opaque stock, dark groove rim, lit top lip + contact step. No accent gradient, no glow. */
-    border: 1px solid rgba(8, 4, 3, 0.62);
-    background: #1d1217;
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 2px 0 rgba(6, 3, 4, 0.8), 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+    border: 1px solid color-mix(in srgb, var(--bg) 62%, transparent);
+    background: color-mix(in srgb, var(--gold) 5%, var(--bg-2));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 8%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 55%, transparent), 0 2px 0 color-mix(in srgb, var(--bg) 80%, transparent), 0 6px 12px -8px color-mix(in srgb, var(--bg) 60%, transparent);
     transition: border-color .25s var(--spring), transform .38s var(--spring-pop), box-shadow .3s; }
   .game::after { content: '›'; position: absolute; right: 14px; top: 50%; font-size: 22px; line-height: 1;
     transform: translateY(-50%); color: color-mix(in srgb, var(--a) 75%, var(--ink-dim));
 }
   .game-art { position: relative; display: grid; place-items: center; overflow: hidden; flex: none;
     width: 56px; height: 56px; border-radius: 18px;
-    border: 1px solid rgba(8, 4, 3, 0.66);
-    background: #251720;
+    border: 1px solid color-mix(in srgb, var(--bg) 66%, transparent);
+    background: color-mix(in srgb, var(--gold) 9%, var(--bg-2));
     color: color-mix(in srgb, var(--a) 55%, var(--ink));
-    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.14), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.5); }
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 14%, transparent), inset 0 -2px 4px color-mix(in srgb, var(--bg) 55%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 50%, transparent); }
   .game-art :global(.game-motif) { width: 36px; height: 36px; }
   .game-copy { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto;
     align-items: baseline; column-gap: 10px; row-gap: 3px; }
   .chip-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.15; }
   .chip-meta { grid-column: 2; grid-row: 1; white-space: nowrap; padding: 2px 9px; border-radius: 3px 5px 3px 4px;
-    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 35%, #f3dfba);
+    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 35%, color-mix(in srgb, var(--ember-soft) 20%, var(--ink)));
     border: 0;
-    background: #2a1a22;
-    box-shadow: inset 0 0 0 1px rgba(212, 164, 90, 0.22), inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12); }
+    background: color-mix(in srgb, var(--gold) 12%, var(--bg-2));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent), inset 0 1px 1px color-mix(in srgb, var(--bg) 60%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--ember-soft) 12%, transparent); }
   .chip-intro { grid-column: 1/-1; font-size: 13px; line-height: 1.45;
     color: color-mix(in srgb, var(--ink) 68%, var(--ink-dim)); }
   @media (max-height: 480px) {

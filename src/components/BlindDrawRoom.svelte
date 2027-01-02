@@ -370,13 +370,13 @@
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
   .word { color: var(--ink); text-transform: none; letter-spacing: 0.02em; font-size: 15px; }
   .line { margin: 0; text-align: center; font-size: 14px; }
-  .canvas { position: relative; height: clamp(220px, 44vh, 360px); border-radius: 16px; border: 1px solid var(--edge-strong); background: rgba(255,255,255,0.03); touch-action: none; cursor: crosshair; }
+  .canvas { position: relative; height: clamp(220px, 44vh, 360px); border-radius: 16px; border: 1px solid var(--edge-strong); background: var(--glass); touch-action: none; cursor: crosshair; }
   .canvas.show { cursor: default; }
   .canvas svg { width: 100%; height: 100%; display: block; }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .inkdot { fill: var(--ember); }
   .kcross { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.55); pointer-events: none; }
-  .kcross.on { border-style: solid; border-color: var(--ember); background: rgba(255,140,80,0.25); }
+  .kcross.on { border-style: solid; border-color: var(--ember); background: color-mix(in srgb, var(--ember) 25%, transparent); }
   .kpos-live { font-size: 11px; color: var(--ink-dim); text-align: center; }
   .ink.theirs { stroke: rgba(255,255,255,0.45); }
   .ink.yours { stroke: var(--ember); }

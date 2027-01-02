@@ -66,7 +66,7 @@
       url('../textures/paper-fiber.webp') center / 192px 192px,
       url('../textures/paper-tooth.webp') center / 512px 512px,
       url('../textures/felt-espresso.webp') center / 256px 256px,
-      color-mix(in srgb, var(--gold) 7%, var(--bg));
+      var(--felt-base);
     background-blend-mode: overlay, soft-light, normal;
   }
   /* 2026-12-20: mood without content - two card silhouettes, nothing explicit. */

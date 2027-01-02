@@ -622,3 +622,58 @@ notice and 15 raw hexes → `tests/games-frame-contract.test.mjs` still 1 fail (
 Closer card top neon edge + sans body; Wishes/Record sans forms; small play-HUD icons;
 narrow desktop column; `npm run counts` art drift. Only The Read is flagship (Tether / The
 Long Way Home not built; hub shelf split not built).
+## r30 — red gates cleared, matte pass 2, first on-device run (2027-01-02)
+
+Follow-on to r29. Lab: `docs/labs/whole-app-r30-20270102.html` + `.md`; annotated A/Bs
+`ugly-r30-{hub,browse,wishes,chooser,closer}-ab.jpg` (numbered callouts = changed-element
+list); device proof `r30-device-g990-{welcome,browse}.jpg`.
+
+**Gates**
+
+- `tests/games-frame-contract.test.mjs` → **PASS** (was 1 fail): GamesHub 15 hex + 30 rgb
+  → 0; new `--felt-base: color-mix(in srgb, var(--gold) 8%, var(--bg-2))` in `app.css`
+  replaces raw `#24161a` (allowlist untouched).
+- `lint-color-tokens.mjs` files over baseline 23 → **10** (remaining: App, Card, CardArt,
+  CardFace, CardMeta, CardText, DeckPlate, EmberBackdrop, HeatMatrix, TowerPhysics).
+- `tests/seeds.journey.mjs` → **PASS** after a stale-fixture fix: the Dec-30 check asserted
+  the free-text boundary is never quoted, but the Dec-31 overflow fix (`6527e96`) shows it
+  at the finale ("off the table, in their words: …"); check now asserts that + the separate
+  enforced-tag line. Pre-finale leak checks unchanged.
+- `npm run counts` still drifts: main-tree `C:/Users/HP/repos/ember/art-local` has 1415
+  webp vs registry 1689 (worktree art-local has 1689) — outside the worktree.
+- Calibrated grades still blocked: Gemini gateway HTTP 402. r27 numbers stand.
+
+**What changed**
+
+- GamesHub tokens (0 raw colours); `.room-note` restyled as quiet brass-rule serif italic
+  caption. Browse: matte cardstock card (no glass/blur), matte selected chip, `--cta-*`
+  Next plate, `--p2-deep` badge. Wishes: serif italic turn line + labels, 12px-radius matte
+  chips. Setup: open deck chooser (`HeatMatrix .mx-decks[open] > div`) on matte cardstock.
+  Closer intro: matte card, brass hairline (no p1→p2 neon), flat gold diamond, serif copy.
+  Colour-lint sweep on 12 more component files (tokens / `color-mix` / `black`).
+- `scripts/check-chunks.mjs`: total CSS 274,000 → 276,000 (r30 comment).
+
+**Measured**
+
+- `npm run build` (build3) PASS — index JS 265,945 / 268,000 · total JS 1,565,046 /
+  1,575,000 · total CSS 274,454 / 276,000 · payload 3,794,860 / 4,900,000 · largest
+  331,516 / 700,000; `check:svelte` 0 errors. PWA entries `index-CDc85N9g.js` /
+  `index-B3Sh6j7-.css`.
+- Full re-capture on build3: 33 shots, errors none (`/c/tmp/r30-audit.log`), chooser
+  re-captured after the panel fix. Viewed: hub, browse, wishes, chooser, closer A/Bs.
+- Journeys on build3 dist: `hub-grammar` PASS · `closer` PASS · `browse` PASS · `seeds`
+  PASS · `setup-item1` PASS · `record` PASS.
+- **APK**: `bash scripts/build-apk-release.sh` PASS — `/c/tmp/ember-apk-release-47ae490.apk`
+  (34,540,214 bytes, signing-verify OK); APK entries `index-80QFisOy.js` + `index-B3Sh6j7-.css`.
+  Installed on S23 (`RFCW6046DDY`, 2.9.49, 01:32:15) and G990U2 (`R5CW903N34B`, 01:34:23).
+  S23: BridgeActivity + WebView started, no FATAL — **screen not viewed** (PIN-locked,
+  `deviceLocked=1`, focus `Bouncer`). G990U2 (unlocked): launched to Welcome back / Resume
+  your night · 27 cards, Browse renders the r30 matte card/chip/CTA; no console errors, no
+  FATAL, no `E AndroidRuntime`.
+
+**Still ugly / lagging**
+
+Narrow desktop column; play-HUD small icons; Wishes/Record panel polish; the 10
+colour-lint files (art, App, HeatMatrix, TowerPhysics); deck-chooser legend copy still
+long; S23 visual check pending unlock; `--felt-base` lives in `app.css` so the allowlist
+count stays even.

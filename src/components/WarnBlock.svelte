@@ -42,7 +42,7 @@
   /* 44px medallion: the warning glyph gets a real presence, not a floating 18px icon. */
   .warn-mark{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--ember-soft);
     border:1px solid rgba(255,122,61,.6);
-    background:rgba(255,122,61,.16)}
+    background:color-mix(in srgb, var(--ember) 16%, transparent)}
   .warning div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
   .warn-kicker{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ember-soft)}
   .warning strong{color:var(--ink);font-size:15px;font-weight:650;line-height:1.45}

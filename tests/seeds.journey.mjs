@@ -177,7 +177,12 @@ const waitCardChange = async (prev, ms = 10000) => {
     check('both seeds are attributed', rows === 2, `${rows} rows`);
     check('reveal names Fred with Fred\'s wish', /Fred/.test(revealText) && revealText.includes(WISH_A), revealText.slice(0, 120));
     check('reveal names Christen with Christen\'s wish', /Christen/.test(revealText) && revealText.includes(WISH_B));
-    check('the boundary was honoured and not quoted', revealText.includes('off the table') && !revealText.includes(BOUNDARY_A));
+    // r30: stale 2026-12-30 assertion. The overflow fix (6527e96, Dec 31) deliberately shows the
+    // free-text boundary AT THE FINALE, in the author's words ("a note for the end of the night"
+    // used to be collected and never rendered). It still must not appear on earlier screens —
+    // see 'A's boundary is not shown while B is writing' above.
+    check('the boundary note is shown at the finale, in their words', revealText.includes('off the table, in their words') && revealText.includes(BOUNDARY_A), revealText.slice(-200));
+    check('the enforced tag was honoured', revealText.includes('One line stayed off the table, exactly as asked.'));
   }
 
   check('no console/page errors', errors.length === 0, errors[0] || '');

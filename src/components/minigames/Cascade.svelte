@@ -268,7 +268,7 @@
   .beat-verdict { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .chain b { color: var(--ink); font-size: 16px; }
   .thread { display: inline-flex; gap: 6px; }
-  .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+  .bead { width: 10px; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
   .bead.on { background: var(--ember); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.35); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
   .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold); }
