@@ -1666,6 +1666,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     border: 0;
     font-family: var(--font-display, Georgia, serif);
     font-style: italic;
+    /* w2r (jury shell-lane, every run: "standard system italic sans-serif rather than a
+       period-appropriate serif"): the default fontsource import ships the WGHT-only file,
+       whose italic is NOT loaded — the browser synthesized the slant. The full-variable
+       italic (SOFT/WONK/opsz axes) is imported above; pin the small-size axes so a 12.5px
+       table note reads as pressed type, not a scaled-down display face. */
+    font-variation-settings: 'SOFT' 70, 'WONK' 1, 'opsz' 12;
     font-variant: small-caps;
     color: color-mix(in srgb, var(--ink-dim) 88%, #d4a45a);
     font-size: 12.5px; letter-spacing: 0.03em; text-align: center; pointer-events: none;

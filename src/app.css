@@ -1,4 +1,5 @@
 @import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/fraunces/full-italic.css';
 @import '@fontsource-variable/outfit';
 @import './components/minigames/minigame-shared.css';
 
