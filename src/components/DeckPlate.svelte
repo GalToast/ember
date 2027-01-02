@@ -41,14 +41,7 @@
      setup/play/games; deck identity rides --tint + motif, not a pale paper island. -->
 <div class="deck-plate dark" class:compact class:band data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
-    <img
-      class="heat-engraving"
-      src="deck-faces/plate-{plateDeck}-h{plateTier}.svg"
-      alt=""
-      aria-hidden="true"
-      loading="eager"
-      decoding="async"
-    />
+    <img class="heat-engraving" src="deck-faces/plate-{plateDeck}-h{plateTier}.svg" alt="" decoding="async" />
     <div class="plate-seal">
       <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d={motif} />
@@ -106,12 +99,13 @@
     gap: clamp(12px, 3vmin, 22px);
     /* Deck material + heat-intensifying wash + cotton fibre. Pure (deck, level). */
     background:
+      url('../textures/plate-rag.webp') 0 0 / 520px 520px,
       url('../textures/paper-fiber.webp') 0 0 / 150px 150px,
       radial-gradient(84% 90% at 50% 8%,
         color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 16%), transparent), transparent 78%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 15%), transparent)),
       linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 11%, #261610), #170e0b);
-    background-blend-mode: soft-light, normal, normal, normal;
+    background-blend-mode: soft-light, soft-light, normal, normal, normal;
     /* r18: the 1px + 8px inset gold rings read as a rectangular vector frame
        (jurors across r10-r17). Panel edge is now a dark cut + lit top lip only. */
     box-shadow:
@@ -136,6 +130,8 @@
       color-mix(in srgb, var(--tint, var(--ember)) 18%, #211410) 74%);
     box-shadow:
       0 1px 0 rgba(255, 220, 170, 0.14),
+      inset 1px 1px 0 rgba(255, 236, 200, 0.20),
+      inset -2px -2px 5px rgba(0, 0, 0, 0.42),
       inset 0 0 0 5px rgba(255, 233, 196, 0.14),
       inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f),
       inset 0 3px 5px rgba(0, 0, 0, 0.62),
@@ -169,7 +165,7 @@
     width: 50%;
     height: 58%;
     color: #ffe9c4;
-    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(255, 232, 190, 0.26));
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.75)) drop-shadow(0 -1px 0 rgba(255, 235, 196, 0.36)) drop-shadow(0 0 5px rgba(255, 196, 120, 0.18));
   }
   .plate-name {
     font-family: var(--font-display);
@@ -293,5 +289,5 @@
     .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
   }
 
-.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.35) drop-shadow(0 1px 0 rgba(255,228,176,.34)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.45));mix-blend-mode:screen}.deck-plate.dark .plate-name{color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(104deg,#f8e2b0 0%,#dcae6a 18%,#fff1cc 31%,#b0722f 45%,#e7be80 60%,#9a6226 78%,#d8a65e 100%);-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.9)) drop-shadow(0 2px 1px rgba(0,0,0,.55)) drop-shadow(0 -1px 0 rgba(255,236,196,.34))}</style>
+.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.35) drop-shadow(0 1px 0 rgba(255,228,176,.34)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.45));mix-blend-mode:screen}.deck-plate.dark .plate-name{color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(104deg,#f8e2b0 0%,#dcae6a 15%,#fff7de 28%,#b0722f 43%,#ecc488 57%,#9a6226 75%,#d8a65e 100%);-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.9)) drop-shadow(0 2px 1px rgba(0,0,0,.55)) drop-shadow(0 -1px 0 rgba(255,242,208,.44))}</style>
 
