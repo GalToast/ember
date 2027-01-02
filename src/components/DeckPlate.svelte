@@ -131,8 +131,13 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 22%), #3a2018),
       color-mix(in srgb, var(--tint, var(--ember)) 18%, #211410) 74%);
     box-shadow:
-      0 14px 30px -10px rgba(29, 15, 28, 0.55),
-      0 0 calc(10px + var(--heat) * 26px) color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--heat) * 42%), transparent),
+      /* r13c: a physical medallion LIFTS off the felt — directional down-right cast, not a
+         symmetric halo (jury: "flat digital raster / pasted-on"). */
+      6px 10px 18px -4px rgba(8, 3, 6, 0.65),
+      14px 22px 34px -10px rgba(29, 15, 28, 0.5),
+      0 0 calc(8px + var(--heat) * 20px) color-mix(in srgb, var(--tint, var(--ember)) calc(34% + var(--heat) * 38%), transparent),
+      inset 0 2px 2px rgba(255, 233, 196, 0.22),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.4),
       inset 0 0 0 5px rgba(255, 233, 196, 0.16),
       inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f);
   }
@@ -175,7 +180,12 @@
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--tint, var(--ember-soft)) 34%, #2e1608);
-    text-shadow: 0 1px 0 rgba(255,248,234,.65);
+    /* r13c: foil-pressed, not flat fill — deep wall below (the strike), lit lip above
+       (the raised foil edge catching the lamp), and a faint halo of the foil itself. */
+    text-shadow:
+      0 2px 1px rgba(0, 0, 0, 0.72),
+      0 -1px 0 rgba(255, 240, 214, 0.34),
+      0 0 10px color-mix(in srgb, var(--tint, var(--ember-soft)) 18%, transparent);
     padding-left: 0.3em;
   }
   .plate-foot {

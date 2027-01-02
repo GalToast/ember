@@ -64,10 +64,10 @@
      action face (Start, Next, every .btn-primary) so the screens read as one product. */
   --r-surface: 26px;
   --cta-radius: 18px;
-  --cta-bg: linear-gradient(180deg, #d97b3a, #b85a28 58%, #9a4720);
-  --cta-ink: #fff3e0;
-  --cta-border: #8a3f1c;
-  --cta-shadow: inset 0 2px 3px rgba(255, 226, 190, 0.28), inset 0 -2px 3px rgba(60, 20, 6, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --cta-bg: linear-gradient(180deg, #a9531f, #93451c 58%, #7e3a18);
+  --cta-ink: #ffe9d2;
+  --cta-border: #6b3114;
+  --cta-shadow: inset 0 1px 0 rgba(255, 214, 170, 0.20), inset 0 -2px 3px rgba(40, 12, 2, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.55);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -264,6 +264,9 @@ h1[tabindex='-1']:focus { outline: none; }
   font-weight: 600;
   font-size: clamp(15px, 2vmin, 18px);
   letter-spacing: 0.01em;
+  /* r13c: dock buttons are stamped game pieces, not web pills — the whole family gets the
+     display serif so the action rail reads as printed cardstock (jury: "generic app buttons"). */
+  font-family: var(--font-display, Georgia, serif);
   transition: transform 0.38s var(--spring-pop), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 @media (hover: hover) {
@@ -301,8 +304,12 @@ h1[tabindex='-1']:focus { outline: none; }
   border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
   border-radius: var(--cta-radius);
   color: var(--ink);
-  /* Carved tile, not a flat tray chip: lit top-left lip, dark bottom-right wall. */
-  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+  /* r13c: PRESSED-IN cardstock tile, not a raised chip — dark wall at top, lit lip at the
+     bottom edge (the light comes from above, so a deboss reads inverted). */
+  background-image: url('./textures/paper-fiber.webp');
+  background-size: 110px 110px;
+  background-blend-mode: soft-light;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 color-mix(in srgb, var(--gold) 30%, transparent);
 }
 
 .chip {

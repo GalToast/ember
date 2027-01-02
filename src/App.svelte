@@ -1761,6 +1761,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .icon-cluster { gap: 4px; }
   }
   .rel-lbl { font-size: 12.5px; }
+  /* r13c: the whole top rail's wordmarks share the press serif — 'Requests'/'Skips' too. */
+  .tokens-lbl, .skips-lbl, .rel-lbl { font-family: var(--font-display, Georgia, serif); font-variant: small-caps; letter-spacing: 0.03em; }
   .tokens-lbl {
     font-size: 12.5px;
     color: var(--ink-dim);
@@ -1876,6 +1878,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     line-height: 1;
     color: currentColor;
     opacity: 0.65;
+    /* r13c: labels under the tool stamps are etched print, not UI captions — display serif
+       small-caps so the rail reads as the same press run as the card. */
+    font-family: var(--font-display, Georgia, serif);
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
   }
   .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
@@ -1973,11 +1980,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .skips { display: none; }
   .dock.glass {
     /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
-       no frosted glass, no glowing pill. 48px+ controls unchanged. */
+       no frosted glass, no glowing pill. 48px+ controls unchanged.
+       r13c: the tray is a felt RECESS — dark wall at top (light falls in), lit far edge. */
     background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px), var(--stock-ink);
     border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
     border-radius: 6px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 -1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .dock {
     /* The card is z-index 1 inside .cardzone; without a stacking level the card
