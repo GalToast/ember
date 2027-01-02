@@ -78,7 +78,7 @@ export const BUDGETS = {
   // gap211-registry onto fix300: measured 255,839B index.
   // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
   // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
-  indexBytesMax: 265_800, // Ratcheted 2027-01-01 (N-sweep + vibe-scroll guard): measured 265,773B
+  indexBytesMax: 266_200, // Ratcheted 2027-01-02 (safeword-gate late-sibling modal inert fix, full version): measured 266,079B — app-focus opens a MutationObserver while any dialog trap is live (childList + inert attributeFilter) so siblings mounted after the dialog's action (e.g. the dock nav after the safeword gate) get inert'd and external attribute clobbers (the bindings' own inert={chromeHidden} flush) are re-applied; +379B over the 265,800 cap (24B headroom was the pre-fix state)
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
