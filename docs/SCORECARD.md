@@ -399,3 +399,34 @@ deboss re-skin of games + setup (budget 37 B JS / 836 B CSS before cleanup). Lab
 `C:/tmp/ember-scorecard-cal-r25-<surface>.md`.
 
 S23 follow-up (r26): release APK built from master HEAD `146ee43` -> `/c/tmp/ember-apk-release-146ee43.apk` (34,529,746 B, signing-verify OK). The S23 was off adb when the install was due (no USB serial, no mDNS wireless-debug service), so the install and the on-device deck-chooser test could not run. Control check on the current dist in mobile Chromium (360x780 touch): `<details data-testid="decks-disclosure">` taps open (open=true, decks-all visible) - the chooser is not broken in the web build.
+
+## r26 — matte-deboss re-skin of games hub + setup (2027-01-02)
+
+First whole-app slice off the r25 baseline: replaces frosted/glow/gradient chrome on the two
+weakest surfaces. CSS-only, no markup change.
+
+- `GamesHub.svelte`: `.game` radial accent gradient + glow -> opaque #1d1217 stock, dark groove
+  rim, lit lip + contact step (`:active` inset sink); `.chip-meta` 999px neon pill -> chamfered
+  stamped tag; `.hub-thread` glowing hairline + travelling light + `@keyframes hub-sweep` ->
+  pressed groove; `.hub-diamond` / `h3::before` matte brass bosses; `.x` glass disc -> opaque
+  deboss disc; `.hub-more` outlined pill -> stamped tag.
+- `HeatMatrix.svelte`: slider `.mx-handle` glowing orb -> matte brass boss with body step;
+  `.mx-rail-inner` rainbow sweep + travelling highlight + `@keyframes rail-sweep` -> dark slot
+  + ember fill; `.mx-plane` band removed; cursor pin glows -> brass pin; diamonds -> matte.
+- `ModePicker.svelte`: selected underline white sweep + halo + `@keyframes vibe-sweep` -> solid
+  ember underline; diamond -> matte brass; name glow -> letterpress shadow.
+
+| surface | cardcraft r25 -> r26 | tabletop-shell r25 -> r26 |
+|---|---|---|
+| games | 5.5/5.5 -> 5.0/2.0 | 2.0/4.0 -> 7.0/7.0 (+5.0 / +3.0) |
+| setup | 7.5/7.5 -> 7.0/5.5 | 5.5/5.5 -> 7.0/6.5 (+1.5 / +1.0) |
+
+Both surfaces up on both jurors in the gate scope. CSS 262,564 -> 259,969 B (-2,595 B; the
+deleted glow/gradient/animation rules pay for the matte ones; budget headroom now 3,431 B).
+Still named: setup name inputs / Start CTA, slider, magenta You/Them dots, bottom nav; games
+remaining frosted containers. Lab `docs/labs/matte-reskin-r26-20270102.html` (+ `.md`, 7
+annotated crop pairs).
+
+Checks: `npm run build` PASS (payload 3,794,860 / 4,900,000; index JS 265,617 / 265,700; total
+JS 1,533,790 / 1,550,000; CSS 259,969 / 263,400); `check:svelte` 0 errors. Receipts
+`C:/tmp/ember-scorecard-cal-r26-{games,setup}.md`.
