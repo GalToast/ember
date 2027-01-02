@@ -158,8 +158,7 @@
   }
   @media (hover: hover) { .mode:hover { transform: translateY(-1px); } .mode:hover .m-name { color: var(--ember-soft); } }
   .mode:active { transform: scale(0.93, 0.92); transition-duration: 0.08s; }
-  .mode.on .m-name { text-shadow: 0 0 16px rgba(255, 179, 92, 0.45); }
-  .mode.on .m-top::after { box-shadow: 0 0 10px -1px rgba(255, 122, 61, 0.9); }
+  .mode.on .m-name { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   /* (.mode.on box reset lives in the [data-mode].on rule below) */
   .mode.on .m-name { color: var(--ink); }
@@ -323,26 +322,15 @@
      travelling light — instead of a flat ember bar */
   .mode.on .m-top::after {
     left: 0; bottom: -4px; width: 100%; height: 2px; border-radius: 2px;
-    background:
-      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -40% 0 / 30% 100% no-repeat,
-      linear-gradient(90deg, var(--p1), var(--ember-soft) 45%, var(--ember) 70%, var(--p2));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 60%, transparent);
-    animation: vibe-sweep 5s ease-in-out infinite;
-  }
-  @keyframes vibe-sweep {
-    0% { background-position: -40% 0, 0 0; }
-    55%, 100% { background-position: 140% 0, 0 0; }
+    background: linear-gradient(90deg, transparent, var(--ember-soft) 30%, var(--ember) 70%, transparent);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
   }
   .mode.on .m-top::before {
     content: ''; position: absolute; left: 50%; bottom: -7px;
     width: 6px; height: 6px; z-index: 1;
     transform: translateX(-50%) rotate(45deg);
-    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 85%, transparent),
-                inset 0 0 2px rgba(255,255,255,0.9);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mode.on .m-top::after { animation: none; }
+    background: #c08a44;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.5);
   }
   /* Density pass 2026-12-30: the vibe row read sparse — bare names floating
      in wide columns, blurbs hidden. Each tab now carries its one-line blurb

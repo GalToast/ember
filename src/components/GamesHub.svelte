@@ -459,8 +459,9 @@
     height: 44px;
     flex: none;
     border-radius: 50%;
-    background: var(--glass);
-    border: 1px solid var(--edge);
+    background: #24161c;
+    border: 0;
+    box-shadow: inset 0 0 0 1px rgba(8, 4, 3, 0.62), inset 0 1px 0 rgba(255, 232, 188, 0.14), 0 1px 2px rgba(0, 0, 0, 0.5);
     color: var(--ink-dim);
     font-size: 15px;
     cursor: pointer;
@@ -506,8 +507,9 @@
     margin: 0 0 8px;
     padding: 8px 12px;
     border-radius: var(--r-surface);
-    border: 1px solid color-mix(in srgb, var(--ember) 48%, var(--edge));
-    background: color-mix(in srgb, var(--ember) 10%, var(--glass));
+    border: 1px solid rgba(8, 4, 3, 0.62);
+    background: #1f1319;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), 0 1px 0 rgba(0, 0, 0, 0.5);
     color: var(--ink);
     font: inherit;
     text-align: left;
@@ -522,8 +524,8 @@
   .sh-go { color: var(--ember); font-size: 16px; }
   .rack .game { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: calc(min(var(--i, 0), 6) * 45ms); }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--accent, var(--ember)) 75%, transparent); }
-  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--accent, var(--ember)) 65%, var(--edge-strong)); }
+  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); }
+  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--a) 45%, #6b5848); }
   .game-art :global(.game-motif) { transition: transform .38s var(--spring-pop); }
   @media (hover: hover) { .game:hover { transform: translateY(-2px); } .game:hover .game-art :global(.game-motif) { transform: scale(1.12) rotate(-3deg); } }
   .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
@@ -623,10 +625,11 @@
     padding: 0 14px calc(env(safe-area-inset-bottom) + 4px); box-sizing: border-box;
     background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
   .hub-scroll { padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
-  .hub-more { padding: 6px 14px; border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--ember-soft) 55%, transparent);
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-    color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+  .hub-more { padding: 6px 14px; border-radius: 4px 6px 4px 5px;
+    border: 0;
+    background: #24161c;
+    color: #f3dfba; font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 1px rgba(212, 164, 90, 0.28), inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.14); }
   .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
 
@@ -636,20 +639,18 @@
      medallion, name + meta pill, intro at reading width, chevron. */
   .hub-thread { flex: none; width: 100%; max-width: 760px; margin: 10px auto 0; position: relative; height: 18px; opacity: calc(.55 + var(--thread-energy)*.45); }
   .hub-thread::before, .hub-thread::after { content: ''; position: absolute; left: 2px; right: 2px; }
-  .hub-thread::before { top: 50%; height: 1px; box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent);
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 16%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 84%, transparent); }
-  .hub-thread::after { top: calc(50% - 1px); height: 3px; opacity: .8;
-    background: linear-gradient(90deg, transparent, var(--ink) 50%, transparent) -30% 0/22% 100% no-repeat;
-    animation: hub-sweep 6s ease-in-out infinite; }
-  @keyframes hub-sweep { 55%, 100% { background-position: 130% 0; } }
+  .hub-thread::before { top: 50%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(8, 4, 3, 0.75) 14%, rgba(8, 4, 3, 0.75) 86%, transparent);
+    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.09); }
+  .hub-thread::after { display: none; }
   .hub-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; z-index: 1;
     transform: translate(-50%,-50%) rotate(45deg);
-    background: linear-gradient(135deg, var(--ink), var(--ember-soft) 55%, var(--ember));
-    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent); }
+    background: #b98444;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.5); }
   h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px;
     font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
   h3::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
-    background: linear-gradient(135deg, var(--ink), var(--ember)); box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 70%, transparent); }
+    background: #b98444; box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5); }
   h3::after { content: ''; flex: 1; height: 1px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--ember-soft) 45%, transparent), transparent); }
   .rack { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -658,29 +659,29 @@
     position: relative; overflow: hidden; display: flex; flex-direction: row; align-items: center;
     gap: 14px; min-height: 80px; padding: 12px 34px 12px 12px; font: inherit; text-align: left;
     border-radius: var(--r-surface); cursor: pointer; color: var(--ink);
-    border: 1px solid color-mix(in srgb, var(--a) 26%, var(--edge));
-    background: radial-gradient(90% 160% at 0 50%, color-mix(in srgb, var(--a) 13%, transparent), transparent 55%),
-      linear-gradient(160deg, color-mix(in srgb, var(--ink) 4%, var(--shell-stock)), var(--shell-stock) 60%);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 10px 24px -18px var(--bg);
+    /* r26 matte deboss tile: opaque stock, dark groove rim, lit top lip + contact step. No accent gradient, no glow. */
+    border: 1px solid rgba(8, 4, 3, 0.62);
+    background: #1d1217;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 2px 0 rgba(6, 3, 4, 0.8), 0 6px 12px -8px rgba(0, 0, 0, 0.6);
     transition: border-color .25s var(--spring), transform .38s var(--spring-pop), box-shadow .3s; }
   .game::after { content: '›'; position: absolute; right: 14px; top: 50%; font-size: 22px; line-height: 1;
     transform: translateY(-50%); color: color-mix(in srgb, var(--a) 75%, var(--ink-dim));
 }
   .game-art { position: relative; display: grid; place-items: center; overflow: hidden; flex: none;
     width: 56px; height: 56px; border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--a) 42%, var(--edge));
-    background: radial-gradient(80% 80% at 50% 38%, color-mix(in srgb, var(--a) 34%, transparent), transparent 72%),
-      color-mix(in srgb, var(--bg) 72%, var(--shell-stock));
+    border: 1px solid rgba(8, 4, 3, 0.66);
+    background: #251720;
     color: color-mix(in srgb, var(--a) 55%, var(--ink));
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), 0 0 18px -6px color-mix(in srgb, var(--a) 65%, transparent); }
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.14), inset 0 -2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.5); }
   .game-art :global(.game-motif) { width: 36px; height: 36px; }
   .game-copy { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto;
     align-items: baseline; column-gap: 10px; row-gap: 3px; }
   .chip-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.15; }
-  .chip-meta { grid-column: 2; grid-row: 1; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
-    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 45%, var(--ember-soft));
-    border: 1px solid color-mix(in srgb, var(--a) 38%, transparent);
-    background: color-mix(in srgb, var(--a) 10%, transparent); }
+  .chip-meta { grid-column: 2; grid-row: 1; white-space: nowrap; padding: 2px 9px; border-radius: 3px 5px 3px 4px;
+    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 35%, #f3dfba);
+    border: 0;
+    background: #2a1a22;
+    box-shadow: inset 0 0 0 1px rgba(212, 164, 90, 0.22), inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12); }
   .chip-intro { grid-column: 1/-1; font-size: 13px; line-height: 1.45;
     color: color-mix(in srgb, var(--ink) 68%, var(--ink-dim)); }
   @media (max-height: 480px) {
@@ -692,5 +693,4 @@
     .chip-name { font-size: 14.5px; }
     .game::after { right: 9px; font-size: 18px; }
   }
-  @media (prefers-reduced-motion: reduce) { .hub-thread::after { animation: none; opacity: 0; } }
 </style>

@@ -403,7 +403,7 @@
     outline: none;
   }
   .mx-rail:focus-visible .mx-handle {
-    box-shadow: 0 0 0 3px rgba(255, 217, 168, 0.55), 0 0 20px rgba(255, 122, 61, 0.9);
+    box-shadow: 0 0 0 2px rgba(255, 217, 168, 0.7);
   }
   .mx-plane {
     transition: left 0.18s ease;
@@ -412,14 +412,7 @@
     bottom: 0;
     width: 66px;
     pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 122, 61, 0.18) 42%,
-      rgba(255, 82, 115, 0.2) 58%,
-      transparent
-    );
-    filter: blur(1px);
+    background: none;
   }
   .mx-edge {
     transition: left 0.18s ease;
@@ -430,14 +423,8 @@
     margin-left: 2px;
     border-radius: 2px;
     pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgba(255, 217, 168, 0.15),
-      var(--ember, #ff7a3d) 22%,
-      var(--pink, #ff5273) 78%,
-      rgba(255, 82, 115, 0.12)
-    );
-    box-shadow: 0 0 12px rgba(255, 122, 61, 0.7), 0 0 30px rgba(255, 82, 115, 0.3);
+    background: linear-gradient(180deg, #e0b070, #8a5a2a 40%, #4a2f14);
+    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.18), 0 0 0 1px rgba(8, 4, 3, 0.55);
   }
   .mx-handle {
     position: absolute;
@@ -452,8 +439,8 @@
     place-items: center;
     font: 700 11px/1 system-ui, sans-serif;
     color: #2a0f06;
-    background: radial-gradient(circle at 34% 30%, #ffd9a8, var(--ember, #ff7a3d) 55%, #b8410f);
-    box-shadow: 0 0 0 4px rgba(255, 122, 61, 0.16), 0 0 18px rgba(255, 122, 61, 0.65);
+    background: radial-gradient(circle at 34% 30%, #e8bf82, #b07a3c 52%, #5c3818);
+    box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.5), inset 0 -2px 3px rgba(20, 10, 4, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6);
   }
 
   .mx-rows {
@@ -725,49 +712,43 @@
      diamonds, travelling light. No flat bars, no cheap svg. --- */
   .mx-rail-inner::before {
     height: 3px; top: 14px;
-    background: linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
-    opacity: 0.28;
+    background: rgba(8, 4, 3, 0.82);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 232, 188, 0.1);
+    opacity: 1;
   }
   .mx-rail-inner::after {
     height: 3px; top: 14px; opacity: 1;
-    background:
-      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -30% 0 / 22% 100% no-repeat,
-      linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
-    background-size: 22% 100%, calc(1000% / max(var(--edge-num, 6), 1)) 100%;
-    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 55%, transparent);
-    animation: rail-sweep 6s ease-in-out infinite;
+    background: linear-gradient(90deg, #8a3d18, var(--ember, #ff7a3d));
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
     transition: width 0.18s ease;
-  }
-  @keyframes rail-sweep {
-    0% { background-position: -30% 0, 0 0; }
-    55%, 100% { background-position: 130% 0, 0 0; }
   }
   .mx-handle {
     width: 28px; height: 28px;
-    background: radial-gradient(circle at 32% 26%, #fff6e8, #ffd9a8 34%, var(--ember) 68%, #9c3408);
-    border: 1px solid color-mix(in srgb, #ffe9c4 85%, transparent);
+    background: radial-gradient(circle at 36% 28%, #e8bf82, #b07a3c 46%, #6e4420 82%, #3d2410);
+    border: 1px solid rgba(40, 26, 8, 0.9);
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--ember) 18%, transparent),
-      0 0 18px color-mix(in srgb, var(--ember) 65%, transparent),
-      inset 0 1px 2px rgba(255,255,255,0.85), inset 0 -3px 5px rgba(90,25,0,0.45);
+      inset 0 1px 0 rgba(255, 236, 200, 0.55),
+      inset 0 -3px 5px rgba(20, 10, 4, 0.6),
+      0 2px 0 rgba(24, 14, 6, 0.85),
+      0 4px 6px -2px rgba(0, 0, 0, 0.6);
     transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
   }
   .mx-rail:active .mx-handle { scale: 1.14; }
   .mx-end::before {
     content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px;
     transform: rotate(45deg) translateY(-1px);
-    background: linear-gradient(135deg, #fff3d6, var(--ember-soft));
-    box-shadow: 0 0 6px color-mix(in srgb, var(--ember) 70%, transparent);
+    background: #c08a44;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5);
   }
   .mx-decks > summary {
     border-top: 0;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ember-soft) 55%, transparent), transparent) top / 100% 1px no-repeat;
+    background: linear-gradient(90deg, transparent, rgba(8, 4, 3, 0.7) 14%, rgba(8, 4, 3, 0.7) 86%, transparent) top / 100% 1px no-repeat;
   }
   .mx-decks > summary::after {
     content: ''; width: 7px; height: 7px; flex: none;
     transform: rotate(45deg);
-    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 60%, var(--ember));
-    box-shadow: 0 0 9px color-mix(in srgb, var(--ember) 75%, transparent);
+    background: #c08a44;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.4), 0 1px 0 rgba(0, 0, 0, 0.5);
     transition: transform 0.35s var(--spring-pop, ease);
   }
   .mx-decks[open] > summary::after { transform: rotate(225deg); }
