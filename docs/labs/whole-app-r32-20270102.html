@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r32 — calibrated grades back: Record plates (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row .shot { max-width:360px; }
+  .row .shot img { width:100%; }
+  .cap { font:12.5px system-ui, sans-serif; color:#b9aca0; margin-top:6px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+</style></head><body>
+<h1>r32 — calibrated grades are back: Record plates</h1>
+<p class="sub">The Gemini gateway answered <code>chat/completions</code> 200 again. First calibrated run since r27: r31 play and Record. Then two Record shell gaps fixed and graded again. Before = r31 <code>c5b2633</code>; after = r32 tree (build <code>index-DoxrJgyV.js</code> / <code>index-I7nP91v6.css</code> + Kept plates). Full notes: <code>whole-app-r32-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Calibrated scorecard (probe 742 / cream / red verified, both lanes)</h2>
+  <table>
+    <tr><th>tag</th><th>capture</th><th>cardcraft</th><th>tabletop-shell</th><th>gate ≥ 9.5 both</th></tr>
+    <tr><td><code>r31-play</code></td><td>live play screen 360×780 @2x</td><td>7.5 / 7.5</td><td>7.5 / 7.5</td><td>not met</td></tr>
+    <tr><td><code>r31-record</code></td><td>Record (Kept), empty state</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td><td>not met</td></tr>
+    <tr><td><code>r32-record</code></td><td>Record with stock plates</td><td>2.0 / 2.0 (n/a, not a card face)</td><td><b>9.5 / 9.0</b></td><td>not met</td></tr>
+  </table>
+  <p class="sub" style="margin:8px 0 0">Correction: the earlier note "r27 numbers (9.5 both jurors, both scopes) stand" was wrong. r27 The Read: play cardcraft 4.0/4.0, tabletop-shell 7.0/9.0; result 7.5/7.5, 8.0/8.5; gate NOT met. Fixed in <code>SCORECARD.md</code> and the r29 notes.</p>
+</div>
+
+<div class="panel"><h2>Record (Kept) — stock plates (3 callouts)</h2><img src="ugly-r32-record-ab.jpg" alt="Record before and after: 1 Back capsule becomes stock plate; 2 counter tiles become matte cardstock plates; 3 Share button becomes stock plate"></div>
+
+<div class="panel">
+  <h2>S23 on-device — Wishes (r31 APK 2.9.49, PIN 8002)</h2>
+  <div class="row">
+    <div class="shot"><img src="r32-device-s23-wishes.jpg" alt="S23 screenshot: Wishes / Plant one thing screen with serif labels and matte chips"><div class="cap">Wishes on the S23 — serif labels, matte chips, Seal it footer; no logcat error</div></div>
+  </div>
+  <p class="sub" style="margin:12px 0 0">Tapping New on the Welcome screen did not open the New panel on the S23, so Record and the play HUD were not opened on the phone this round.</p>
+</div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="sub" style="margin:0">Build PASS — index JS 265,945 / 268,000 · total JS 1,565,010 / 1,575,000 · total CSS 275,681 / 276,000 · payload 3,794,860 / 4,900,000 · <code>check:svelte</code> 0 errors. Capture errors none. <code>record.journey.mjs</code> PASS (14 ok). <code>npm run counts</code> drift unchanged (main-tree art-local).</p>
+</div>
+</body></html>

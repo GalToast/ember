@@ -139,7 +139,9 @@ gradient, ember-soft border) → shared CTA plate (`--cta-bg / --cta-ink / --cta
 
 - **Calibrated grades were not measured this round.** The Gemini gateway (`127.0.0.1:8788`)
   returns HTTP 402 (prepayment credits depleted), so no grades were produced. The last
-  measured numbers (r27: 9.5 both jurors, both scopes) stand.
+  measured numbers stand (r27 The Read: play cardcraft 4.0/4.0, tabletop-shell 7.0/9.0;
+  result 7.5/7.5, 8.0/8.5; gate 9.5 NOT met — corrected in r32, the earlier "9.5" note
+  was wrong).
 - **Gates red at HEAD, pre-existing (not from r29):**
   - `tests/games-frame-contract.test.mjs` — 1 fail: GamesHub introduces 15 raw hexes
     (`#24161c`, `#000`×4, `#1f1319`, `#6b5848`, `#f3dfba`, `#b98444`×2, `#1d1217`, `#251720`,

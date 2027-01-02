@@ -136,28 +136,28 @@
   <p class="lede">Counted, never graded. Nothing here compares you to anyone else.</p>
 
   <div class="grid">
-    <div class="stat glass" data-testid="record-nights">
+    <div class="stat" data-testid="record-nights">
       <span class="n">{stats.nightsStarted}</span>
       <span class="l">nights started</span>
     </div>
-    <div class="stat glass" data-testid="record-returning">
+    <div class="stat" data-testid="record-returning">
       <span class="n">{stats.returningSessions}</span>
       <span class="l">times you came back</span>
     </div>
-    <div class="stat glass" data-testid="record-last-card">
+    <div class="stat" data-testid="record-last-card">
       <span class="n">{stats.lastCardReached}</span>
       <span class="l">deepest night, cards</span>
     </div>
-    <div class="stat glass" data-testid="record-entries">
+    <div class="stat" data-testid="record-entries">
       <span class="n">{bookStats.entries}</span>
       <span class="l">things kept</span>
     </div>
     {#if keeperStats.picks > 0}
-      <div class="stat glass" data-testid="record-keepers">
+      <div class="stat" data-testid="record-keepers">
         <span class="n">{keeperStats.picks}</span>
         <span class="l">cards kept</span>
       </div>
-      <div class="stat glass" data-testid="record-most-kept">
+      <div class="stat" data-testid="record-most-kept">
         <span class="n">×{keeperStats.top}</span>
         <span class="l">most-kept card</span>
       </div>
@@ -247,12 +247,22 @@
   .top { display: flex; align-items: center; justify-content: space-between; }
   /* .btn at record scale: 44px, squash/juice inherited */
   .exit, .share-row button, .note-row button { min-height: 44px; padding: 9px 16px; font-size: 15px; }
+  /* r32 (calibrated jurors, tabletop-shell 9.0/9.0): Back and Share read as thin-border capsules.
+     Same matte stock plate as the cardstock (gold 6% over --bg-2, gold rim, lit lip, dark foot). */
+  .exit, .share-row button { border-radius: 12px; background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border-color: color-mix(in srgb, var(--gold) 28%, var(--edge));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 24%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
   /* r31: display-serif voice, same as Wishes / Closer / Browse (was uppercase sans labels). */
   .meta { font-family: var(--font-display); font-style: italic; font-size: 14px; letter-spacing: .03em; color: var(--ember-soft); }
   h1 { font-size: 34px; }
   .lede { font-family: var(--font-display); color: var(--ink-dim); font-size: 16px; line-height: 1.45; }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: var(--cta-radius); }
+  /* r32: juror gap — the counter tiles read as generic dark app cards with a thin border.
+     Matte cardstock plate now (was .glass): stock, gold rim, lit lip + dark foot, 12px corner. */
+  .stat { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px;
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
   .stat .n { font-family: var(--font-display); font-size: 27px; font-weight: 650; line-height: 1; color: var(--ember-soft); }
   .stat .l { font-family: var(--font-display); font-style: italic; font-size: 13px; line-height: 1.3; color: var(--ink-dim); }
   .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

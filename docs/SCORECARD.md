@@ -612,7 +612,9 @@ backdrop on 14 surfaces, fixed the root causes at the shared seams. Lab:
   hub, Browse, Privacy, stage keep the warm Mesh orbs (`mesh=block`). Zero page errors.
 - Colour lint: AgeGate 0/0 and Splash 0/0; 23 files over baseline (was 25).
 - **Calibrated scorecard NOT measured** — Gemini gateway HTTP 402 (prepayment credits
-  depleted); r27 numbers (9.5 both jurors, both scopes) stand. **No S23 device run.**
+  depleted); r27 The Read numbers stand (play: cardcraft 4.0/4.0, tabletop-shell 7.0/9.0;
+  result: 7.5/7.5, 8.0/8.5; gate 9.5 NOT met — corrected in r32, the earlier "9.5" note was wrong).
+  **No S23 device run.**
 
 **Still ugly / lagging**
 
@@ -641,7 +643,7 @@ list); device proof `r30-device-g990-{welcome,browse}.jpg`.
   enforced-tag line. Pre-finale leak checks unchanged.
 - `npm run counts` still drifts: main-tree `C:/Users/HP/repos/ember/art-local` has 1415
   webp vs registry 1689 (worktree art-local has 1689) — outside the worktree.
-- Calibrated grades still blocked: Gemini gateway HTTP 402. r27 numbers stand.
+- Calibrated grades still blocked at the time: Gemini gateway HTTP 402 (graded again in r32).
 
 **What changed**
 
@@ -713,7 +715,8 @@ Follow-on to r30 (owner gave the S23 PIN 8002). Lab: `docs/labs/whole-app-r31-20
   "Heat 1 of 10" on one line (dots wrapped); no FATAL / console error. Also installed and
   seen on the G990U2 earlier (r30 APK).
 - Calibrated grades still blocked: gateway `/gemini/v1/chat/completions` HTTP 402
-  (`/models` is 200). r27 numbers stand. `npm run counts` drift unchanged (main-tree art).
+  (`/models` is 200). Graded again in r32 (see below). `npm run counts` drift unchanged
+  (main-tree art).
 
 **Still ugly / lagging**
 
@@ -722,3 +725,48 @@ fine); deck-chooser legend copy; the 10 colour-lint files (art, App, HeatMatrix,
 TowerPhysics); `--felt-base` lives in `app.css`; S23 play-HUD / Record not opened on device
 (only Welcome + Browse were captured on the S23; HUD + Record verified in the 360×780
 browser).
+## r32 — calibrated grades back: Record plates (tabletop-shell 9.5 / 9.0) (2027-01-02)
+
+The Gemini gateway answered `chat/completions` 200 again (first time since r27). Lab:
+`docs/labs/whole-app-r32-20270102.html` + `.md`; A/B `ugly-r32-record-ab.jpg`; S23 proof
+`r32-device-s23-wishes.jpg`; receipts `C:/tmp/ember-scorecard-cal-r31-play.md`,
+`…-r31-record.md`, `…-r32-record.md`.
+
+**Calibrated scorecard (probe verified both lanes)**
+
+| tag | capture | cardcraft | tabletop-shell | gate ≥9.5 |
+|---|---|---|---|---|
+| `r31-play` | live play screen | 7.5 / 7.5 | 7.5 / 7.5 | not met |
+| `r31-record` | Record (Kept) empty | 7.5 / 7.5 | 9.0 / 9.0 | not met |
+| `r32-record` | Record with stock plates | 2.0 / 2.0 (n/a) | **9.5 / 9.0** | not met |
+
+- Corrected: the r29–r31 notes said "r27 numbers (9.5 both jurors, both scopes) stand" —
+  wrong. r27 The Read: play 4.0/4.0 + 7.0/9.0; result 7.5/7.5 + 8.0/8.5; gate NOT met.
+  Fixed in `SCORECARD.md` + r29/r31 lab notes.
+- r32-record: gemini-2.5-flash moved 9.0 → 9.5; flash-lite holds 9.0 (names tile corner
+  radius, tile fill "digital haze", Back key). Gate not met (needs both 9.5).
+
+**What changed**
+
+- `src/components/Kept.svelte`: six `stat glass` → `stat`; `.stat` is a matte cardstock
+  plate (gold 6% over `--bg-2`, gold rim 24%, lit lip + 2px dark foot, 12px corner);
+  `.exit` + `.share-row button` → same stock plate (12px radius, gold rim 28%, lip + foot)
+  instead of the 18px thin-border capsule.
+
+**Measured / gates**
+
+- `npm run build` (build1) PASS — index JS 265,945 / 268,000 · total JS 1,565,010 /
+  1,575,000 · total CSS 275,681 / 276,000 · payload 3,794,860 / 4,900,000 · `check:svelte`
+  0 errors. PWA entries `index-DoxrJgyV.js` / `index-I7nP91v6.css`.
+- Capture `OUT=C:/tmp/r32-after` (`r31-after.mjs`): `ERRORS none`. `record.journey` PASS
+  (14 ok).
+- S23 (r31 APK, PIN 8002): Wishes / SeedSetup captured — serif labels, matte chips, Seal
+  footer, no logcat error. New door tap on Welcome did not open the panel → Record + play
+  HUD not opened on the S23 this round.
+
+**Still ugly / lagging**
+
+Calibrated 10/10 gate NOT met: play screen cardcraft + shell at 7.5 / 7.5 (cardcraft
+pinned 7.5 since r10); Record shell 9.5 / 9.0. Narrow desktop setup column; deck-chooser
+legend copy; 10 colour-lint files (art, App, HeatMatrix, TowerPhysics); `npm run counts`
+art drift (main-tree); S23 play HUD / Record not opened on device.
