@@ -257,9 +257,10 @@
     /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
        treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
        --fit so it always stays above the lower printed sheet. */
-    /* 59%: art bottom meets the sheet, no blank band. */
-    height: 59%;
-    max-height: 59%;
+    /* r13 stage presence: 48% band ends exactly where the tall-phone sheet starts (sheet top
+       = 50% cap - 10px inset = 48%) -> the whole art frame shows, nothing is cut by the sheet. */
+    height: 41%;
+    max-height: 41%;
     display: flex;
     flex-direction: column;
     /* 4px (2.9.43): the eyebrow-row + gap above the frame cost ~14px of visible art on short
@@ -267,7 +268,7 @@
     gap: 4px;
   }
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
-  .art-treatment:not(:has(.art-flip)) { height: 62%; }
+  .art-treatment:not(:has(.art-flip)) { height: 46%; }
   .hero-engraving { z-index: 0; opacity: calc(.22 + var(--level, .3) * .26);
     /* r10: the hero plate fills the treatment and runs down behind the sheet (kills the
        dead band between the artwork and the prompt plate in stage mode); debossed groove
