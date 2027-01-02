@@ -353,3 +353,47 @@ Checks: `npm run build` PASS (index JS 265,663 / 265,700; total JS 1,533,935 / 1
 262,564 / 263,400; payload 3,782,092 / 4,900,000); `check:svelte` 0 errors; card battery 9 PASS
 + 1 SKIP (`card-art-treatment` needs an APK-mode dist) - `/c/tmp/r23-battery.log`. Receipts
 `C:/tmp/ember-scorecard-cal-r23{,-b}-plate.md`.
+
+## r24 — deck-art slice 2: rough blind-emboss ornament + heavier rag stock (2027-01-02)
+
+Asset-only. `scripts/gen-plate-ornaments.py` wraps the 6 ornament paths in `<g id="orn-leaf">`
+with an SVG `<filter id="orn-rough">` (feTurbulence 0.05/2 octaves + feDisplacementMap scale 2)
+and adds two `<use>` copies (pale #d8c0a2 offset 1.4,1.6 = dark under-edge after the dark
+plate's invert; dark #4a3222 offset -0.7,-0.7 = lit lip). 24 plates +12,768 B; max 590
+elements, h9 73 KB, lint:art 24/24 PASS. `scripts/gen-plate-rag.py` -> plate-rag.webp: 660
+dark strands (40-200 px), 340 slubs, 1500 flecks, 4-band mottle + laid/chain lines; mean
+125.7, std 20.1 (was 14.1), 127,230 B.
+
+| capture | cardcraft | tabletop-shell |
+|---|---|---|
+| r24-plate | 7.5 / 7.5 | 8.5 / 8.5 |
+
+Gate 9.5 NOT MET. cardcraft 7.5 in five straight captures (r23a, r23b, r24); shell 8.5 vs 9.0
+is inside noise. Lab `docs/labs/deck-art-slice2-r24-20270102.html` (+ `.md`, annotated
+crop-pair A/B r23b vs r24, same dealt card).
+
+Checks: `npm run build` PASS (payload 3,794,860 / 4,900,000; index JS 265,663 / 265,700; total
+JS 1,533,935 / 1,550,000; CSS 262,564 / 263,400); `check:svelte` 0 errors; `lint:art` 24/24
+PASS. Receipt `C:/tmp/ember-scorecard-cal-r24-plate.md`.
+
+## r25 — whole-app surface baseline: first measure beyond the stage card (2027-01-02)
+
+Live captures 360x780 @2x, same calibrated grader. `cardcraft` on shell screens is
+informational only; `tabletop-shell` is the gate scope.
+
+| surface | cardcraft (flash / lite) | tabletop-shell (flash / lite) |
+|---|---|---|
+| splash | 7.5 / 7.0 | 7.0 / 7.0 |
+| setup | 7.5 / 7.5 | 5.5 / 5.5 |
+| browse | 7.5 / 7.5 | 5.0 / 7.0 |
+| games | 5.5 / 5.5 | 2.0 / 4.0 |
+| play (HUD on) | 7.5 / 7.5 | 9.0 / - (lite lane HTTP 429 quota) |
+| stage (r24) | 7.5 / 7.5 | 8.5 / 8.5 |
+
+Gaps: games (purple gradient bg, glowing gradient borders, frosted containers, neon pills);
+setup (frosted-glass inputs, glowing slider, flat nav icons); browse (frosted header/nav,
+gradient pills, plain brown card panel without plate art); splash (glossy orange CTA).
+Priority: games -> setup -> browse -> splash -> play HUD -> stage card. Next slice r26: matte
+deboss re-skin of games + setup (budget 37 B JS / 836 B CSS before cleanup). Lab
+`docs/labs/whole-app-baseline-r25-20270102.html` (+ `.md`, 5-screen sheet). Receipts
+`C:/tmp/ember-scorecard-cal-r25-<surface>.md`.

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Deck-art slice 2 lab r24 — 2027-01-02</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  .row .panel { flex:0 1 340px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:14px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  ol, ul { font:14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width:1100px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .note { font:13px/1.5 system-ui, sans-serif; color:#b9aca0; margin-top:10px; max-width:1100px; }
+</style></head><body>
+<h1>Deck-art slice 2 lab r24 — 2027-01-02</h1>
+<p class="sub">Asset-only slice for the r22/r23 juror lines “clean vector lines rather than ink bleed or blind embossing” and “uniform digital noise, no cotton fibre”. Same dealt card in before and after (curious-058, ICE, heat 3).</p>
+
+<div class="panel">
+  <h2>Annotated A/B — same region crops, callouts 1–4 match the changed-element list</h2>
+  <img src="card-relief-r24-ab.jpg" alt="Crop pairs before (r23b) and after (r24): roughened guilloche ring, zoomed emboss detail, medallion surround, cotton-rag stock">
+</div>
+
+<div class="row">
+  <div class="panel"><h2>Before — r23b-plate</h2><img src="card-relief-r24-before.jpg" alt="r23b plate card capture"></div>
+  <div class="panel"><h2>After — r24-plate</h2><img src="card-relief-r24-after.jpg" alt="r24 plate card capture"></div>
+</div>
+
+<div class="panel">
+  <h2>Changed-element list</h2>
+  <ol>
+    <li><b>Roughened ornament linework</b> — <code>scripts/gen-plate-ornaments.py</code>: the 6 ornament paths now live in <code>&lt;g id="orn-leaf"&gt;</code> and carry an SVG <code>&lt;filter id="orn-rough"&gt;</code> (<code>feTurbulence</code> fractalNoise 0.05 / 2 octaves + <code>feDisplacementMap</code> scale 2) via presentation attributes (CSS <code>filter:</code> stays banned by lint:art).</li>
+    <li><b>Blind-emboss shadow + lit lip</b> — two <code>&lt;use href="#orn-leaf"&gt;</code> copies under the linework: pale <code>#d8c0a2</code> offset (1.4, 1.6) opacity .36 (the dark plate's <code>invert(1)</code> turns it into the dark under-edge) and dark <code>#4a3222</code> offset (-0.7, -0.7) opacity .32 (turns bright as the lit lip). Injected into all 24 plates (+12,768 B; max 590 elements, h9 73 KB).</li>
+    <li><b>Heavier cotton-rag stock</b> — <code>scripts/gen-plate-rag.py</code> → <code>src/textures/plate-rag.webp</code>: 660 dark strands (40–200 px), 340 pale slubs, 1500 bark flecks, 4-band mottle + faint laid/chain lines. mean 125.7, std 20.1 (was 14.1), 127,230 B.</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Calibrated scorecard</h2>
+  <table>
+    <tr><th>capture</th><th>cardcraft</th><th>tabletop-shell</th></tr>
+    <tr><td>r23b-plate (before)</td><td>7.5 / 7.5</td><td>9.0 / 9.0</td></tr>
+    <tr><td>r24-plate (after)</td><td>7.5 / 7.5</td><td>8.5 / 8.5</td></tr>
+  </table>
+  <p class="note"><b>Gate 9.5 NOT MET.</b> cardcraft has stayed at 7.5 in five straight captures (r23a, r23b, r24); shell 8.5 vs 9.0 is inside noise. Jurored gaps still named: key disc “concentric strokes”, ticks “standard software progress nodes / flat vertical gradients”, close button “flat rounded rectangle with stark studs”, HEAT tag “white pill-shaped container border”.</p>
+</div>
+
+<p class="note">Checks: <code>npm run build</code> PASS (payload 3,794,860 / 4,900,000; index JS 265,663 / 265,700; total JS 1,533,935 / 1,550,000; CSS 262,564 / 263,400); <code>check:svelte</code> 0 errors; <code>lint:art --dir public/deck-faces --max-elements 600</code> 24/24 PASS. Receipt: <code>C:/tmp/ember-scorecard-cal-r24-plate.md</code>.</p>
+</body></html>

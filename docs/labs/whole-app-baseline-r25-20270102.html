@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Whole-app surface baseline r25 — 2027-01-02</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:#241620; color:#ffd9a0; }
+  td.num { white-space:nowrap; font-weight:700; }
+  .bad { color:#ff9d86; } .mid { color:#ffd98a; } .ok { color:#8ff0b4; }
+  ol, ul { font:14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width:1100px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .note { font:13px/1.5 system-ui, sans-serif; color:#b9aca0; margin-top:10px; max-width:1100px; }
+</style></head><body>
+<h1>Whole-app surface baseline r25 — 2027-01-02</h1>
+<p class="sub">First calibrated measure of the app beyond the stage card: unmodified live captures at 360×780 @2x, same calibrated grader (both Gemini lanes, probe-verified). cardcraft on a non-card surface is informational only; tabletop-shell is the gate scope for shell screens.</p>
+
+<div class="panel">
+  <h2>Captures — splash, setup, browse, games, play</h2>
+  <img src="whole-app-baseline-r25-sheet.jpg" alt="Five Ember screens: splash, setup, browse, games, play with HUD">
+</div>
+
+<div class="panel">
+  <h2>Score table (flash / lite)</h2>
+  <table>
+    <tr><th>surface</th><th>cardcraft</th><th>tabletop-shell</th><th>top named gaps</th></tr>
+    <tr><td>splash</td><td class="num">7.5 / 7.0</td><td class="num mid">7.0 / 7.0</td><td>Glossy orange gradient CTA (“We're ready”); thin glowing border on the preview box.</td></tr>
+    <tr><td>setup</td><td class="num">7.5 / 7.5</td><td class="num bad">5.5 / 5.5</td><td>Frosted-glass name inputs; glowing slider knob/pills; flat nav icons; generic dark-mode gradient background.</td></tr>
+    <tr><td>browse</td><td class="num">7.5 / 7.5</td><td class="num bad">5.0 / 7.0</td><td>Frosted-glass header + nav; neon gradient category pills; plain brown card panel (no plate/art); flat noise background.</td></tr>
+    <tr><td>games</td><td class="num">5.5 / 5.5</td><td class="num bad">2.0 / 4.0</td><td>Purple-to-dark gradient background; glowing orange/pink gradient borders; frosted containers; neon pill badges.</td></tr>
+    <tr><td>play (HUD on)</td><td class="num">7.5 / 7.5</td><td class="num ok">9.0 / —</td><td>Standard sans top-bar icons; stark rounded dock container. (Lite lane hit HTTP 429 quota.)</td></tr>
+    <tr><td>stage (r24)</td><td class="num">7.5 / 7.5</td><td class="num mid">8.5 / 8.5</td><td>See the r24 lab: close latch, ticks, HEAT tag rim, medallion.</td></tr>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>Reading and priority</h2>
+  <ul>
+    <li><b>The weakest surfaces are the non-stage ones.</b> games shell 2.0 / 4.0 and setup shell 5.5 / 5.5 are far below play (9.0) and stage (9.0). They share one pattern: frosted glass, glowing gradient pills, neon borders — the exact things the tabletop-shell rubric penalises.</li>
+    <li><b>The card system already has a matte deboss alternative</b> (the HEAT cartouche, badge stamps, pressed rules), but it is not applied on those screens.</li>
+    <li><b>Browse</b> renders its card as a plain brown panel — the deck plate is not used there, so the weakest card view is the first card view a player sees.</li>
+    <li><b>Priority:</b> 1) games hub, 2) setup, 3) browse, 4) splash, 5) play HUD, 6) stage card (cardcraft 7.5 pinned).</li>
+    <li><b>Next slice (r26):</b> re-skin games + setup glass/gradient elements with the matte deboss system. Budget: 37 B JS / 836 B CSS before cleanup — find dead CSS first or keep the slice CSS-light.</li>
+  </ul>
+</div>
+
+<p class="note">Receipts: <code>C:/tmp/ember-scorecard-cal-r25-{splash,setup,browse,games,play}.md</code>; captures <code>C:/tmp/r25-caps/*.png</code>; scripts <code>C:/tmp/r25-surfaces.mjs</code>, <code>C:/tmp/r25-surfaces2.mjs</code>, <code>C:/tmp/r25-play.mjs</code>.</p>
+</body></html>
