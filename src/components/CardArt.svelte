@@ -370,12 +370,6 @@
      art is shown with the shared filter only (sepia .14 / contrast 1.06 / saturate .94) on the
      Browse art band, so the play card now matches that brightness. The foil frame's own bevel
      rings stay; the inner dark vignette is lowered to Browse's 0.45. */
-  @keyframes art-glow {
-    to { box-shadow: 0 1px 0 rgba(60,30,15,.35), inset 0 0 0 1px #ffe1a4,
-      inset 0 0 0 4px rgba(28,16,12,.85), inset 0 0 0 5px rgba(212,164,90,.55),
-      inset 0 0 22px rgba(0,0,0,.45),
-      0 0 calc(14px + var(--level, .3) * 30px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--level, .3) * 34%), transparent); }
-  }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
@@ -401,9 +395,6 @@
   @keyframes art-motes { to { background-position: 6px -190%, -4px -190%, 3px -190%, -6px -190%, 5px -190%; } }
   /* r11 stability: the 4s diagonal glare sweep read as a periodic flash over the art and
      kept a translateX layer repainting forever, so it is gone. */
-  @keyframes art-shine {
-    55%, 100% { transform: translateX(120%); }
-  }
   /* UX rescue 2026-12-25: with Option 3's floating sheet, an eyebrow below the art
      landed right on top of the meta/prompt and read as a collision. Place the deck
      label above the art frame as an intentional gold caption instead. */

@@ -206,16 +206,14 @@
       0 -1px 0 rgba(0, 0, 0, 0.6);
   }
   .pip.on {
-    /* r18 embossed foil tick seated in the slot: lit top-left lip, dark bottom-right
-       wall, hard seat ring — physical relief, not a flat bar. */
-    background: #c96a33;
+    /* r23 stamped foil leaf: brushed ember-gold grain, diagonal glint, lit top-left lip and
+       burnished foot are baked into foil-tick.webp (no CSS gradient fill); the tick sits in
+       the dark slot with a hard seat ring and a contact shadow. */
+    background: #8a3d18 url('../textures/foil-tick.webp') center / 100% 100% no-repeat;
     box-shadow:
-      inset 0 1px 0 rgba(255, 218, 168, 0.58),
-      inset 1px 0 0 rgba(255, 218, 168, 0.26),
-      inset 0 -2px 1px rgba(40, 14, 4, 0.88),
-      inset -1px 0 1px rgba(40, 14, 4, 0.62),
-      0 0 0 1px rgba(12, 6, 3, 0.66),
-      0 1px 1px rgba(0, 0, 0, 0.55);
+      0 0 0 1px rgba(12, 6, 3, 0.7),
+      0 1px 1px rgba(0, 0, 0, 0.6),
+      0 -1px 0 rgba(255, 222, 180, 0.2);
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }

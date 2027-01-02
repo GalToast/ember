@@ -1573,17 +1573,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        app button (jurors r15-r18 named every circle a generic orb / app chrome). */
     border-radius: 5px 8px 6px 7px; border: 0; border-bottom: 0;
     clip-path: none;
-    background: linear-gradient(180deg, #8b672f 0%, #6c4f23 58%, #4c3615 100%);
+    /* r23 aged brass: warmer amber-radial cast (was a stark steel-bright vertical ramp). */
+    background: radial-gradient(120% 140% at 32% 16%, #a67c3c 0%, #7c5a2a 42%, #493214 100%);
     color: #201206;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 17px; line-height: 1; font-weight: 700;
     text-shadow: 0 1px 0 rgba(255, 220, 170, 0.34);
+    /* r23 hardware body: a 3px dark edge step (plate thickness) + a soft cast shadow
+       onto the leather so the latch reads as a fixed object, not a flat chip. */
     box-shadow:
-      inset 0 1px 0 rgba(255, 232, 186, 0.42),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.55),
-      inset 0 0 0 1px rgba(46, 30, 10, 0.85),
-      inset 0 2px 3px rgba(0, 0, 0, 0.22),
-      0 1px 2px rgba(0, 0, 0, 0.55);
+      inset 0 1px 0 rgba(255, 228, 176, 0.44),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+      inset 0 0 0 1px rgba(40, 26, 8, 0.9),
+      inset 0 2px 4px rgba(0, 0, 0, 0.26),
+      0 3px 0 #2a1a0c,
+      0 5px 8px -1px rgba(0, 0, 0, 0.72);
     filter: none;
     opacity: 1;
     transform: rotate(-5deg);

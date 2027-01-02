@@ -91,6 +91,9 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     // Keeper frames must never be inlined as data: URIs — an inlined explicit frame still ships,
     // and the artifact gate cannot see it by walking for files.
-    assetsInlineLimit: (filePath) => (filePath.includes('art-local') ? false : undefined),
+    // r23 foil-tick: a 956 B texture inlined as base64 costs ~1.3 KB of CSS budget; emit it
+    // as a hashed file instead (the CSS then carries only the URL).
+    assetsInlineLimit: (filePath) =>
+      filePath.includes('art-local') || filePath.includes('foil-tick') ? false : undefined,
   },
 }));

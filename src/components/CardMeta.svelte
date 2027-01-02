@@ -102,17 +102,19 @@
       url('../textures/paper-fiber.webp');
     background-size: auto, auto, 110px 110px;
     background-blend-mode: normal, normal, soft-light;
+    /* r23 debossed cartouche: the pale 1px rim is gone; dark groove all round + lit lower lip. */
     box-shadow:
-      inset 0 0 0 1px rgba(212, 164, 90, 0.24),
-      inset 0 1px 1px rgba(0, 0, 0, 0.72),
-      inset 0 -1px 0 rgba(255, 232, 188, 0.13),
-      0 1px 0 rgba(0, 0, 0, 0.45);
+      inset 0 0 0 1px rgba(8, 4, 3, 0.62),
+      inset 0 1px 1px rgba(0, 0, 0, 0.78),
+      inset 0 -1px 0 rgba(255, 232, 188, 0.16),
+      0 1px 0 rgba(0, 0, 0, 0.5);
     text-shadow: 0 1px 0 rgba(0,0,0,.55); white-space: nowrap; }
   .meta {
     display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; color: var(--ink-dim); flex-wrap: wrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
-    /* Pressed divider: dark groove with a faint lit lip under it. */
-    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    /* r23 pressed groove: a mid-tone incised rule (not a stark black vector line) with a
+       deck-tinted lit lip below it. */
+    border-bottom: 1px solid rgba(8, 4, 3, 0.52);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 24%, rgba(255, 232, 188, 0.16)), 0 2px 3px -2px rgba(0, 0, 0, 0.5);
     padding-bottom: 8px;
   }
   .type {
@@ -127,6 +129,8 @@
     /* r10 letterpress ink: lit lip + dark groove so the caption reads stamped into stock. */
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(255, 232, 188, 0.10);
   }
+  /* r23 embossed type glyph: the icon is pressed into the stock with the letterpress caption. */
+  .type :global(svg) { opacity: 0.92; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.62)) drop-shadow(0 -1px 0 rgba(255, 232, 188, 0.14)); }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
