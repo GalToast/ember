@@ -312,7 +312,7 @@
     line-height: 1.4;
     box-sizing: border-box;
   }
-  .cr-refusal { margin: 0; font-size: 13px; color: var(--p2, #ff3d6e); }
+  .cr-refusal { margin: 0; font-size: 13px; color: var(--p2, #c25a72); }
   .cr-input textarea:focus-visible {
     outline: 2px solid var(--ember-soft);
     outline-offset: 2px;

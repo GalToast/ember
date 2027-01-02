@@ -263,7 +263,7 @@
   .beat-line { margin: 0; font-size: 15px; color: var(--ink-dim); max-width: 30ch; }
   .beat-choices { display: flex; align-items: center; gap: 14px; }
   .pick { font-size: clamp(16px, 4vmin, 21px); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--edge-strong); }
-  .mark { font-size: 24px; color: var(--p2, #ff3d6e); }
+  .mark { font-size: 24px; color: var(--p2, #c25a72); }
   .mark.same { color: var(--good, #7ec98a); }
   .beat-verdict { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .chain b { color: var(--ink); font-size: 16px; }

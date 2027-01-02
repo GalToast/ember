@@ -96,7 +96,7 @@
   }
   .band .lead { stroke: var(--ember-soft, #ffc46b); }
   .band .echo {
-    stroke: var(--p2, #ff3d6e);
+    stroke: var(--p2, #c25a72);
     opacity: 0.38;
     animation: draw 1100ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards, flicker 2.8s ease-in-out infinite;
   }

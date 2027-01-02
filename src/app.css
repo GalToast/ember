@@ -13,9 +13,12 @@
      34px clears 32.7dp with a pixel to spare. It is content clearance inside each
      screen's top padding, NOT a reserved bar on #app (that read as a blue notch band). */
   --safe-top: 34px;
-  /* two players, two colors — they meet in ember light */
-  --p1: #4a9eff;
-  --p2: #ff3d6e;
+  /* two players, two colors — they meet in ember light.
+     r13r (jury r64-68, tabletop 5.5-7.0 x4: "neon-blue indicator dots are SaaS chrome"):
+     seat hues DEEPENED into the brass/felt palette — identity survives (p1 still reads
+     cool against p2's rose), neon dies. Jurors called #4a9eff "a notification badge". */
+  --p1: #5f7fb8;
+  --p2: #c25a72;
   --p2-deep: #8f1d3a;
   --pink: #ff5273;
   --ember: #ff6b35;

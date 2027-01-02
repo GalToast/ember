@@ -294,7 +294,7 @@
   h2 { margin: 10px 0 2px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .exposure, .objective { margin: 0; font-size: 14px; line-height: 1.4; }
   .objective b { color: var(--ink-dim); text-transform: uppercase; font-size: 11px; letter-spacing: 0.08em; }
-  .objective:not(.met) b { color: var(--p2, #ff3d6e); }
+  .objective:not(.met) b { color: var(--p2, #c25a72); }
   .question { margin: 12px 0 4px; font-size: 16px; font-style: italic; }
 
   @media (max-height: 480px) and (min-width: 640px) {
