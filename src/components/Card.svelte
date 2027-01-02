@@ -828,9 +828,13 @@
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
   /* r12: the safeword code was a clean digital sans (jury gap). Set in the display serif
-     so the stamped code matches the card's letterpress voice. */
+     so the stamped code matches the card's letterpress voice.
+     r13d: jurors x2 call the code "stark / digital text-field flattening" — give the code
+     the full deboss stack (pressed wall + lit lip) like the DARE row, and small-caps it. */
   .safeword strong {
     font-family: var(--font-display, Georgia, serif); font-weight: 620; font-size: 1.06em;
+    font-variant: small-caps;
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 232, 188, 0.22), 0 1px 0 rgba(0, 0, 0, 0.45);
   }
   /* Q3 (2.9.44): the old right:190px timer reserve stretched the pill across the whole card in
      landscape (measured 526.8px at 780x360) and its z5 painted the dark band OVER the sheet's

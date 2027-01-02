@@ -1705,7 +1705,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-variant: small-caps;
     color: color-mix(in srgb, var(--ink-dim) 88%, #d4a45a);
     font-size: 12.5px; letter-spacing: 0.03em; text-align: center; pointer-events: none;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+    /* r13d: jurors still read "unstyled sans italic" — push the deboss full-depth like the
+       card body: pressed wall + warm lit lip, not a plain drop shadow. */
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.85), 0 -1px 0 rgba(255, 232, 188, 0.16);
   }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
@@ -1870,15 +1872,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar .icon-btn svg { filter: url(#ink-press); }
   /* r13d: jurors x4 call the tool rail "floating icons with opacity shifts". Engrave the
      whole stamp: glyph INSET into the rail (dark well around a dim letterpress glyph),
-     lit only on its lower lip — the same physics as the ghost tiles below it. */
+     lit only on its lower lip — the same physics as the ghost tiles below it.
+     r13e: the individual per-button wells still read as "four floating glass pills" —
+     merge them into ONE die-cut BRASS PLATE strip (like a rulebook's control plate):
+     single warm-metal background across the group, glyphs punched THROUGH it. */
   .topbar .icon-btn {
-    background:
-      radial-gradient(120% 100% at 50% 0%, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.12) 70%, transparent),
-      color-mix(in srgb, var(--ink) 22%, transparent);
-    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 226, 178, 0.14);
+    background: none;
+    box-shadow: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
   }
-  .topbar .icon-btn svg { opacity: 0.82; }
-  .topbar .icon-btn .ib-lbl { opacity: 0.6; }
+  .topbar .icon-btn svg { opacity: 0.8; }
+  .topbar .icon-btn .ib-lbl { opacity: 0.58; }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
      A 9px label sits under the glyph — TV / sound state / end — so recognition is
      instant. Width grows to hold the label; still round. */
