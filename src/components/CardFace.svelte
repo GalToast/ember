@@ -116,7 +116,7 @@
       0 22px 44px -20px rgba(0, 0, 0, 0.80),
       0 4px 14px -6px rgba(0, 0, 0, 0.55),
       0 1px 0 rgba(10, 5, 6, 0.7),
-      inset 0 0 0 1px rgba(212, 164, 90, 0.24),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 18%, rgba(212, 164, 90, 0.24)), /* r15 per-deck foil rim */
       inset 0 2px 3px rgba(0, 0, 0, 0.45),
       inset 0 1px 0 rgba(255, 232, 188, 0.20),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5);

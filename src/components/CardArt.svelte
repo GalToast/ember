@@ -323,8 +323,11 @@
     margin-top: 0;
     margin: 0;
     padding: 0;
-    border: 2px solid #cfa05a;
-    outline: 1px solid rgba(212, 164, 90, 0.55);
+    /* r15 per-deck foil finish: every deck keeps the gold foil base but leans 24% toward its own
+       --tint, so the frame edge reads as that deck's foil stock (slow burn lavender-gilt, mindfuck
+       magenta-gilt, spark amber-gilt) without touching layout or geometry pins. */
+    border: 2px solid color-mix(in srgb, var(--tint, var(--ember)) 24%, #cfa05a);
+    outline: 1px solid color-mix(in srgb, var(--tint, var(--ember)) 26%, rgba(212, 164, 90, 0.55));
     outline-offset: 3px;
     border-radius: 15px 12px 14px 11px / 12px 15px 11px 14px;
     overflow: hidden;
