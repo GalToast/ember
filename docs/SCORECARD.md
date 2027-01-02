@@ -285,6 +285,8 @@ pressed-groove meta divider.
 Push + S23 reload: `9f55353..9ec2a7f` pushed to origin/master. Release APK rebuilt from the
 pushed HEAD (`/c/tmp/ember-apk-release-9ec2a7f.apk`, 34,271,850 B — same bytes as f570136,
 docs-only source diff) installed on S23 RFCW6046DDY (2.9.49, 0 FATAL/Uncaught, launched OK).
+Then master HEAD 8a8f116 (deck-art slice 1) release APK `/c/tmp/ember-apk-release-8a8f116.apk`
+(34,504,880 B, signing-verify OK) installed on the same S23: 2.9.49, 0 FATAL/Uncaught.
 Plate-card stage capture on S23 (Chrome fullscreen via `adb reverse` + seeded `curious-003`):
 `C:/tmp/s23-r22-plate-stage2.png` — brass latch close, 9 lit gauge ticks, italic TRUTH /
 HEAT 5 OF 10 labels, full prompt fits. (The Ember WebView's own setup controls were unreliable
