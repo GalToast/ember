@@ -80,6 +80,7 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await page.getByTestId('trade-switch').click(); // fix200 #73: a tap acts for the CURRENT proposer — hand the proposal to the other seat before agreeing
   await pick.click(); // the other seat agrees
 }
 check('the round settles into play', (await phase()) === 'play', await phase());
@@ -103,7 +104,9 @@ await fill();
 check('round 2 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
 // Same top pick: settles free at the second lock, orders never shown.
-check('locking round 2 player two settles the shared top', (await phase()) === 'play', await phase());
+// The deal is Math.random-seeded per run and each seat sees a different shuffle (fix300 #23),
+// so a shared top settles free ~1/3 of the time and otherwise negotiation opens. Pin the real contract.
+check('locking round 2 opens play (shared top) or negotiation', (await phase()) === 'play' || (await phase()) === 'negotiate', await phase());
 await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
@@ -111,6 +114,7 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await page.getByTestId('trade-switch').click(); // fix200 #73: a tap acts for the CURRENT proposer — hand the proposal to the other seat before agreeing
   await pick.click(); // the other seat agrees
 }
 check('round 2 settles into play', (await phase()) === 'play', await phase());
@@ -132,8 +136,8 @@ check('player two ranks next', (await phase()) === 'rank' && /player two/i.test(
 await fill();
 check('round 3 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
 await page.getByTestId('trade-commit').click();
-// Same top pick: settles free at the second lock, orders never shown.
-check('locking round 3 player two settles the shared top', (await phase()) === 'play', await phase());
+// Same deal as round 2: shared top settles free at the second lock, otherwise negotiation opens (orders never shown either way before the first tap).
+check('locking round 3 opens play (shared top) or negotiation', (await phase()) === 'play' || (await phase()) === 'negotiate', await phase());
 await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
@@ -141,6 +145,7 @@ if ((await phase()) === 'negotiate') {
   await pick.click(); // propose
   await page.waitForTimeout(120);
   check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await page.getByTestId('trade-switch').click(); // fix200 #73: a tap acts for the CURRENT proposer — hand the proposal to the other seat before agreeing
   await pick.click(); // the other seat agrees
 }
 check('round 3 settles into play', (await phase()) === 'play', await phase());

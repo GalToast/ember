@@ -177,7 +177,12 @@ const waitCardChange = async (prev, ms = 10000) => {
     check('both seeds are attributed', rows === 2, `${rows} rows`);
     check('reveal names Fred with Fred\'s wish', /Fred/.test(revealText) && revealText.includes(WISH_A), revealText.slice(0, 120));
     check('reveal names Christen with Christen\'s wish', /Christen/.test(revealText) && revealText.includes(WISH_B));
-    check('the boundary was honoured and not quoted', revealText.includes('off the table') && !revealText.includes(BOUNDARY_A));
+    // Product contract (Celebration.svelte seed-reveal): boundaries are honoured but
+    // still attributed at the finale — the reveal renders the note in the author's
+    // words (seed-boundary-note, "off the table, in their words…"). Mid-night the
+    // boundary never appears (checked earlier in this journey). Pin the real contract.
+    check('the boundary note is shown, attributed, at the reveal', revealText.includes('off the table') && revealText.includes(BOUNDARY_A), revealText.slice(0, 140));
+    check('the boundary note is a seed-boundary-note inside seed-reveal', (await page.getByTestId('seed-boundary-note').count()) === 1);
   }
 
   check('no console/page errors', errors.length === 0, errors[0] || '');

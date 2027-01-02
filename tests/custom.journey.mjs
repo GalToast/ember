@@ -154,6 +154,11 @@ const waitSaveReady = (page) =>
   check('author stored', stored[0].author === 'a', JSON.stringify(stored[0].author));
 
   // 8. custom cards are IN the draw pool: deterministic via ember.focusCustom seed hook
+  // The editor still holds a deliberately dirty draft here (step 5b cleared the text);
+  // Back is two-tap when a draft is unsaved (product contract, audit #38): first tap arms
+  // "Tap again — lose the draft", second tap discards. Pin that contract, then close.
+  await page.getByTestId('custom-close').click();
+  check('dirty draft arms two-tap Back instead of closing', /Tap again/.test((await page.getByTestId('custom-close').textContent()) || ''));
   await page.getByTestId('custom-close').click();
   await page.getByTestId('custom-deck').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
   await page.evaluate(() => localStorage.setItem('ember.focusCustom', '1'));
