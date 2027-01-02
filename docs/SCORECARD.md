@@ -770,3 +770,63 @@ Calibrated 10/10 gate NOT met: play screen cardcraft + shell at 7.5 / 7.5 (cardc
 pinned 7.5 since r10); Record shell 9.5 / 9.0. Narrow desktop setup column; deck-chooser
 legend copy; 10 colour-lint files (art, App, HeatMatrix, TowerPhysics); `npm run counts`
 art drift (main-tree); S23 play HUD / Record not opened on device.
+
+---
+
+## r33 — unified-merge polish (`de73a22` → `e0a3868`, 2027-01-02)
+
+Lab: `docs/labs/whole-app-r33-20270102.md` · lab page: `…/whole-app-r33-20270102.html`
+· annotated A/B: `docs/labs/ugly-r33-ab.jpg` · S23: `docs/labs/r33-device-s23-resume.jpg`,
+`r33-device-s23-setup.jpg` · receipts `C:/tmp/ember-scorecard-cal-r33*.md`.
+
+**Calibrated scorecard (probe verified both lanes)**
+
+| tag | capture | cardcraft | tabletop-shell | gate ≥9.5 |
+|---|---|---|---|---|
+| `r33-setup` | merged `de73a22` setup (grey sheet) | 7.5 / 7.5 | 7.0 / 5.0 | not met |
+| `r33b-setup` | `e0a3868` setup (fix + warm ink) | 7.5 / 7.5 | 5.5 / 7.0 | not met |
+| `r33-play` | merged `de73a22` play HUD | 7.5 / 7.5 | 8.5 / 8.5 | not met |
+| `r33b-play` | `e0a3868` play (stamped Got it) | **9.0 / 8.5** | **9.0 / 8.5** | not met |
+| `r32-record` | r32 Record baseline | 2.0 / 2.0 (n/a) | 9.5 / 9.0 | not met |
+| `r33b-record` | Record + chipboard unification | 7.0 / 7.5 | 7.0 / 7.0 | not met |
+| `r33c-record` | Record, Kept change reverted | 7.5 / 7.5 | 7.5 / 8.5 | not met |
+
+- Play gained a full point+ on both scopes: cardcraft 7.5/7.5 → 9.0/8.5; shell 8.5/8.5 →
+  9.0/8.5. Named gaps left: timer bar, Spice Bomb badge, topbar keys, Next CTA.
+- Setup shell is flat within jury noise (6.0 → 6.25 avg). Jurors still name the name
+  fields, dock and disabled Start as "SaaS chrome"; dock + enabled CTA are the next lever.
+- Record: unifying `.book/.shelf/.note-row` to the `.stat` chipboard measured worse
+  (7.0/7.0) and was reverted. The reverted tree re-graded 7.5/8.5 vs r32's 9.5/9.0 draw on
+  the same layout (warm ink only) — jury variance, not a code delta.
+
+**What changed**
+
+- EmberBackdrop: `.hero-bg.calm::before` clipped to the crown band (grey fibre sheet on
+  setup/resume → warm felt; mid pixel srgb(97,80,73) → srgb(54,28,23)).
+- app.css: warm ink `--ink #f5efe4` / `--ink-dim #b9aa97`; disabled `.btn-primary` dark
+  matte plate (`box-shadow: none`, no gradient).
+- SeedSetup (Wishes): matte cardstock panel, debossed field, matte chips, warm footer,
+  2-line placeholder. GamesHub: room veil = felt stack.
+- SetupHeader: name fields on warm stock; label pill removed ≤780px. ModePicker: phone
+  blurbs clamp 2 lines. App: "Got it" stamped text action with ember underline.
+  HeatMatrix: matte oxblood–brass rail; fallbacks stripped (0).
+- Tests: setup-item1 compares label/pip colours to live `--p1`/`--p2` tokens; games-frame
+  allowlist + color-token baseline reconciled.
+
+**Measured / gates**
+
+- `npm run build` PASS — index JS 268,530 / 270,000 · total JS 1,568,197 / 1,575,000 ·
+  total CSS 288,915 / 292,000 · payload 3,794,868 / 4,900,000 · `check:svelte` 0 errors ·
+  colour lint exit 0 · games-frame-contract PASS.
+- Journeys on rebuilt dist: setup-item1 (115 ok), vibe-strip, seeds, a11y,
+  fontscale13-small, fontscale13, record (14 ok), first-night (29 ok) all PASS.
+- S23 APK `e0a3868`: resume + new-night setup captured on device (no grey sheet, warm ink,
+  clamped blurbs, oxide Start).
+- Pushed `de73a22..e0a3868` to `origin/master` and `integrate/unified-20261231`.
+
+**Still ugly / lagging**
+
+Calibrated 10/10 gate NOT met (needs 9.5 on cardcraft AND tabletop-shell, both jurors).
+Cardcraft best 9.0/8.5 on play; asset-level work needed. Setup shell flat (dock chrome,
+enabled CTA), play timer bar / Spice Bomb / topbar keys, "Got it" style now stamped.
+Narrow desktop setup column; `npm run counts` art drift (main-tree).

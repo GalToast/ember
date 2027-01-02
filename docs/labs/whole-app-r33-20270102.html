@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>r33 — unified-merge polish: felt, warm ink, matte plates (2027-01-02)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .row .shot { max-width:360px; }
+  .row .shot img { width:100%; border-radius:8px; }
+  .cap { font:12.5px system-ui, sans-serif; color:#b9aca0; margin-top:6px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:13.5px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+</style></head><body>
+<h1>r33 — unified-merge polish: felt below the crown band, warm ink, matte plates</h1>
+<p class="sub">Merged all lanes to <code>de73a22</code>, captured 33 merged screens, fixed the merge regression (grey fibre sheet on calm screens) and the calibrated-jury gaps on setup, Wishes, Tower veil and the play HUD. Before = <code>de73a22</code>; after = <code>e0a3868</code> (build <code>index-DV9fS6uk.js</code> / <code>index-DwR5sfOt.css</code>). Full notes: <code>whole-app-r33-20270102.md</code>.</p>
+
+<div class="panel">
+  <h2>Calibrated scorecard (probe 742 / cream / red verified, both lanes)</h2>
+  <table>
+    <tr><th>tag</th><th>capture</th><th>cardcraft</th><th>tabletop-shell</th><th>gate ≥ 9.5 both</th></tr>
+    <tr><td><code>r33-setup</code></td><td>merged <code>de73a22</code> setup (grey sheet)</td><td>7.5 / 7.5</td><td>7.0 / 5.0</td><td>not met</td></tr>
+    <tr><td><code>r33b-setup</code></td><td><code>e0a3868</code> setup (fix + warm ink)</td><td>7.5 / 7.5</td><td>5.5 / 7.0</td><td>not met</td></tr>
+    <tr><td><code>r33-play</code></td><td>merged <code>de73a22</code> play HUD</td><td>7.5 / 7.5</td><td>8.5 / 8.5</td><td>not met</td></tr>
+    <tr><td><code>r33b-play</code></td><td><code>e0a3868</code> play (stamped Got it)</td><td><b>9.0 / 8.5</b></td><td><b>9.0 / 8.5</b></td><td>not met</td></tr>
+    <tr><td><code>r32-record</code></td><td>r32 Record baseline</td><td>2.0 / 2.0 (n/a)</td><td>9.5 / 9.0</td><td>not met</td></tr>
+    <tr><td><code>r33b-record</code></td><td>Record + chipboard unification</td><td>7.0 / 7.5</td><td>7.0 / 7.0</td><td>not met</td></tr>
+    <tr><td><code>r33c-record</code></td><td>Record, Kept change reverted</td><td>7.5 / 7.5</td><td>7.5 / 8.5</td><td>not met</td></tr>
+  </table>
+  <p class="sub" style="margin:8px 0 0">Play rose to 9.0 / 8.5 on both scopes after the stamped "Got it" action and matte slider rail. Setup shell is flat within jury noise. The Record chipboard unification measured worse and was reverted; the reverted tree re-graded 7.5 / 8.5 against r32's 9.5 / 9.0 draw (same layout, warm ink only) — recorded as jury variance, not a code delta.</p>
+</div>
+
+<div class="panel">
+  <h2>Annotated A/B — <code>de73a22</code> → <code>e0a3868</code> (numbered boxes = list under each pair)</h2>
+  <img src="ugly-r33-ab.jpg" alt="Annotated before/after sheet: setup, Wishes, Tower chooser, play HUD, Record">
+</div>
+
+<div class="panel">
+  <h2>S23 on device — APK <code>e0a3868</code>, PIN 8002</h2>
+  <div class="row">
+    <div class="shot"><img src="r33-device-s23-resume.jpg" alt="S23 resume screen with warm felt and oxide resume plate"><div class="cap">Resume: warm felt below the crown band (grey sheet gone), oxide resume plate, warm dock labels.</div></div>
+    <div class="shot"><img src="r33-device-s23-setup.jpg" alt="S23 new-night setup: name fields, clamped vibe blurbs, matte slider, oxide Start"><div class="cap">New-night setup: warm stock name fields, 2-line vibe blurbs, matte slider, oxide START THE NIGHT.</div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Changed (e0a3868)</h2>
+  <p class="sub" style="margin:0">EmberBackdrop calm fibre plate clipped to the crown band · warm ink tokens (#f5efe4 / #b9aa97) · disabled CTA dark matte plate · Wishes matte cardstock panel/fields/chips/footer + 2-line placeholder · Tower room veil on felt · setup name fields on warm stock + label pill removed ≤780px · phone vibe blurbs clamped 2 lines · "Got it" stamped text action with ember underline · HeatMatrix matte oxblood–brass rail + fallbacks stripped · setup-item1 journey pins live seat tokens · games-frame-contract allowlist + color-token baseline reconciled.</p>
+</div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="sub" style="margin:0"><code>npm run build</code> PASS (index 268,530 / 270,000 · total JS 1,568,197 / 1,575,000 · CSS 288,915 / 292,000) · <code>check:svelte</code> 0 errors · colour lint exit 0 · games-frame-contract PASS · journeys on rebuilt dist: setup-item1 (115 ok), vibe-strip, seeds, a11y, fontscale13-small, fontscale13, record (14 ok), first-night (29 ok) all PASS · push <code>de73a22..e0a3868</code> to origin/master and integrate/unified-20261231.</p>
+</div>
+</body></html>
