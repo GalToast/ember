@@ -1737,8 +1737,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips-n { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
   .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px;
     /* r13e: the turn line is the loudest HUD text — stamp it into the felt like the card
-       meta (pressed wall + lit lip), not flat white UI text. */
-    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 232, 188, 0.14); }
+       meta (pressed wall + lit lip), not flat white UI text.
+       r13f: jurors' #1 remaining gap is "topbar text = mobile app territory". The turn
+       line becomes an INLAID BRASS NAMEPLATE on the felt rail: warm metal gradient,
+       die-cut corners, dark struck walls — the text sits IN metal, not on the UI. */
+    text-shadow: 0 2px 1px rgba(0, 0, 0, 0.8), 0 -1px 0 rgba(255, 232, 188, 0.14);
+    padding: 3px 12px 4px;
+    border-radius: 3px 5px 4px 3px;
+    background:
+      linear-gradient(174deg, rgba(255, 226, 178, 0.10), rgba(255, 226, 178, 0.02) 45%, rgba(0, 0, 0, 0.30)),
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--gold) 16%, color-mix(in srgb, var(--bg) 62%, #2a1d18));
+    background-size: auto, 110px 110px, auto;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
   .turn-ind.a::before { background: var(--p1); }
