@@ -1577,70 +1577,40 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      with chrome hidden — it lives outside the inert topbar (fix300 #52). */
   /* r13b THE WAX GROUND: real poured wax interacts with the surface it lands on — the felt
      is compressed darker around the pour (ambient occlusion) and sloppy drips sit beside
-     the main pour. Without this the seal floats as a pasted sticker (jury, every round). */
+     the main pour. Without this the seal floats as a pasted sticker (jury, every round).
+     r13g: with the baked sprite carrying its own satellites + shadow, the CSS ground's
+     extra dark well + drips DOUBLE the effect and turned the seal into a black blot
+     (measured r52: cardcraft 7.5, zoom shows a dark crater). Ground now = whisper AO only. */
   .wax-ground {
     position: fixed; top: calc(var(--safe-top, 0px) + 6px); right: 12px; z-index: 5;
     width: 54px; height: 54px; pointer-events: none;
     filter: url(#wax-press);
   }
   .wax-ground::before {
-    /* compressed-felt depression under and around the pour */
+    /* compressed-felt depression under and around the pour — reduced: the sprite's own
+       baked shadow does the work; this is only the wider felt compression */
     content: ''; position: absolute; inset: -2px; border-radius: 50%;
-    background: radial-gradient(circle at 44% 40%, rgba(0, 0, 0, 0.34) 0 55%, rgba(0, 0, 0, 0.16) 74%, transparent 88%);
+    background: radial-gradient(circle at 44% 40%, rgba(0, 0, 0, 0.16) 0 55%, rgba(0, 0, 0, 0.08) 74%, transparent 88%);
   }
   .wax-ground::after {
-    /* satellite drips: two small splashes escaped the pour */
-    content: ''; position: absolute; inset: 0;
-    background:
-      radial-gradient(circle at 8% 78%, #451521 0 2.2px, #2a0c16 2.8px, transparent 3.4px),
-      radial-gradient(circle at 94% 30%, #451521 0 1.6px, #2a0c16 2.2px, transparent 2.8px);
+    /* satellites are baked in the sprite now — no CSS drips */
+    content: none;
   }
   .icon-btn.stage-exit {
-    /* r12 PRESSED POURED WAX ... mark is DEBOSSED (dark cut, lit lower lip).
-       r13c: the × mark is set in the display serif (Fraunces) at small-caps weight so the
-       stamp matches the card's letterpress voice — the clean geometric × was named a
-       "stark digital sans-serif" by the jury. */
+    /* r13g BAKED WAX SPRITE: jurors named the CSS-gradient wax "flat/digital" in 6+ rounds
+       (tally r41-r51). Procedural gradients plateaued — the pour is now a baked PNG
+       (src/textures/wax-seal.png, generated 2027-01-02): irregular silhouette, directional
+       crest->slip lighting, bead ring, pits, off-center well, satellites, intaglio cut + lit
+       lip, ambient ground shadow — all in the sprite. The button keeps its geometry + a11y;
+       the visual is the texture. filter keeps only the wax-press silhouette wobble. */
     position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: 14px; z-index: 6;
     width: 46px; height: 46px; min-width: 44px; padding: 0; margin: 0;
     display: grid; place-items: center;
     border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%; border: 0;
-    background:
-      /* micro-pits: real poured wax has tiny bubbles and matte pocking */
-      radial-gradient(circle at 62% 30%, rgba(0, 0, 0, 0.30) 0 1px, transparent 2px),
-      radial-gradient(circle at 38% 62%, rgba(0, 0, 0, 0.26) 0 1px, transparent 2px),
-      radial-gradient(circle at 70% 58%, rgba(0, 0, 0, 0.22) 0 1.2px, transparent 2.4px),
-      radial-gradient(circle at 30% 40%, rgba(0, 0, 0, 0.20) 0 0.8px, transparent 1.8px),
-      radial-gradient(circle at 55% 74%, rgba(0, 0, 0, 0.18) 0 1px, transparent 2px),
-      radial-gradient(circle at 46% 22%, rgba(255, 200, 170, 0.05) 0 1.4px, transparent 2.6px),
-      /* key light from upper-left (the lamp): warm crest, long dark slip toward 4-5 o'clock */
-      radial-gradient(circle at 30% 26%, rgba(255, 210, 180, 0.16) 0 10%, rgba(255, 190, 160, 0.06) 26%, transparent 52%),
-      linear-gradient(142deg, rgba(255, 196, 170, 0.09) 0%, transparent 34%, rgba(0, 0, 0, 0.22) 72%, rgba(0, 0, 0, 0.34) 100%),
-      /* rim light on the lit edge: the bead's crest catches the lamp as a thin warm arc */
-      radial-gradient(circle at 30% 26%, transparent 0 38%, rgba(255, 214, 186, 0.16) 44%, transparent 52%),
-      /* pressed well is OFF-center (the thumb presses where it lands, not at 50/50) */
-      radial-gradient(circle at 40% 30%, rgba(0, 0, 0, 0.30) 0 18%, rgba(0, 0, 0, 0.10) 40%, transparent 60%),
-      radial-gradient(circle at 26% 82%, rgba(0, 0, 0, 0.26) 0 22%, transparent 58%),
-      radial-gradient(circle at 30% 26%, #7a3138 0%, #5e202b 40%, #441523 70%, #2e0d18 100%),
-      #441523;
-    color: #2a0d12;
-    font-family: var(--font-display, Georgia, serif);
+    background: url('../textures/wax-seal.png') center / 100% 100% no-repeat;
+    color: transparent;
     font-size: 19px; line-height: 1; font-weight: 650;
-    /* r13: the mark is now a TRUE intaglio cut — darker than the wax, with the lamp light
-       catching only the lower lip of the impression (was a raised gold glyph; jurors read
-       "flat circular emblem"). Breaking the seal = pressing where the wax is cut. */
-    text-shadow:
-      0 1px 1px rgba(255, 205, 160, 0.42),
-      0 -1px 1px rgba(0, 0, 0, 0.55);
-    box-shadow:
-      inset 0 2px 3px rgba(0, 0, 0, 0.45),
-      inset 0 -1px 2px rgba(255, 214, 190, 0.14),
-      inset 2px 3px 6px rgba(0, 0, 0, 0.28),
-      inset -3px -4px 8px rgba(0, 0, 0, 0.30),
-      /* r13b: the pour sits ON the felt — a real directional cast shadow (lamp upper-left,
-         shadow slips down-right and diffuses), not a contact rim. Displaced by wax-press
-         like everything else, so it is as irregular as the pour. */
-      2px 4px 5px rgba(0, 0, 0, 0.38),
-      5px 9px 14px -2px rgba(0, 0, 0, 0.30);
+    box-shadow: none;
     filter: url(#wax-press);
     opacity: 1;
     transform: rotate(-4deg);
@@ -1649,16 +1619,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   @keyframes seal-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.25); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn.stage-exit { animation: none; } }
-  /* stamped inner ring of the wax impression: no drawn ring — the stamp bit at a slight
-     angle (10 o'clock crescent shadow), with a lower-left pool of lamp light. */
+  /* stamped inner ring: the baked sprite already carries the well/cut/lip — the extra
+     CSS crescent double-shaded it (r52 measured). content:none. */
   .icon-btn.stage-exit::before {
-    content: ''; position: absolute; inset: 5px; border-radius: inherit;
-    background:
-      radial-gradient(circle at 34% 78%, rgba(255, 190, 160, 0.09) 0 26%, transparent 62%);
-    box-shadow:
-      inset 2px 2px 3px rgba(0, 0, 0, 0.42),
-      inset -1px -1px 1px rgba(255, 196, 166, 0.10);
-    pointer-events: none;
+    content: none;
   }
   .icon-btn.stage-exit:active { transform: rotate(-5deg) translateY(1px) scale(0.96); }
   /* The inert topbar's own Fullscreen button must not duplicate the whisper
@@ -1755,6 +1719,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
   .turn-ind.a::before { background: var(--p1); }
+  /* r13g (jury r54: "bright cyan diamond feels digital-native vs the sepia/brass palette"):
+     the seat diamonds keep their identity hue but are pressed into the brass world —
+     deepened, desaturated, with a struck metal shadow. Identity survives, neon dies. */
+  .turn-ind.a::before, .turn-ind.b::before {
+    box-shadow: inset 0 1px 1px rgba(255, 232, 188, 0.25), inset 0 -1px 1px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.45);
+  }
+  .turn-ind.a::before { background: color-mix(in srgb, var(--p1) 62%, #3a2a18); }
+  .turn-ind.b::before { background: color-mix(in srgb, var(--p2) 62%, #3a2a18); }
   .turn-ind.b::before { background: var(--p2); }
   /* r13e: token counters are peg-board tallies, not notification badges — deboss + serif. */
   .tk, .tk-who, .skips-n { text-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.75), 0 -1px 0 rgba(255, 232, 188, 0.10); }
@@ -1813,8 +1785,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--ink-dim);
   }
-  .tk.a .tk-who { color: var(--p1); }
-  .tk.b .tk-who { color: var(--p2); }
+  .tk.a .tk-who { color: color-mix(in srgb, var(--p1) 72%, #6b5030); }
+  .tk.b .tk-who { color: color-mix(in srgb, var(--p2) 72%, #6b5030); }
   .tk.cur { color: var(--ink); }
   .tk-who { font-size: 11px; font-weight: 700; margin-right: 3px; }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on
@@ -1894,11 +1866,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      lit only on its lower lip — the same physics as the ghost tiles below it.
      r13e: the individual per-button wells still read as "four floating glass pills" —
      merge them into ONE die-cut BRASS PLATE strip (like a rulebook's control plate):
-     single warm-metal background across the group, glyphs punched THROUGH it. */
+     single warm-metal background across the group, glyphs punched THROUGH it.
+     r13g: THE STRIP ITSELF — one engraved brass rail behind the cluster (r53 jury:
+     "SAFE WORD badge ultra-thin sans... top HUD badge" — the plate must be a OBJECT,
+     not four separate hairlines). */
+  .topbar .icon-cluster {
+    padding: 2px 6px;
+    border-radius: 4px 6px 5px 4px;
+    background:
+      linear-gradient(174deg, rgba(255, 226, 178, 0.07), rgba(255, 226, 178, 0.015) 45%, rgba(0, 0, 0, 0.26)),
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--gold) 13%, color-mix(in srgb, var(--bg) 60%, #2a1d18));
+    background-size: auto, 110px 110px, auto;
+    background-blend-mode: normal, soft-light, normal;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 226, 178, 0.14), 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
   .topbar .icon-btn {
     background: none;
     box-shadow: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border-bottom: 0;
   }
   .topbar .icon-btn svg { opacity: 0.8; }
   .topbar .icon-btn .ib-lbl { opacity: 0.58; }
