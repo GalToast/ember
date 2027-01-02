@@ -63,11 +63,19 @@
      --r-surface is THE corner for sheet, card and game tiles; --cta-* is THE primary
      action face (Start, Next, every .btn-primary) so the screens read as one product. */
   --r-surface: 26px;
-  --cta-radius: 10px;
-  --cta-bg: linear-gradient(180deg, #8f4519, #7a3a15 55%, #662e11);
-  --cta-ink: #f9e2c4;
-  --cta-border: #4f2310;
-  --cta-shadow: inset 0 2px 2px rgba(255, 214, 170, 0.14), inset 0 -3px 5px rgba(30, 9, 2, 0.6), 0 2px 5px -1px rgba(0, 0, 0, 0.6);
+  --cta-radius: 5px;
+  /* r13i (jury x6 runs: "Next uses a glowing amber gradient pill" / "heavy inner shadow"):
+     the CTA is a DEBOSSED LETTERPRESS PLATE now — flat oxide, fibre grain, no vertical
+     glow gradient; the depth comes from a dark top inset + a lit lower lip (pressed IN). */
+  --cta-bg: #7a3a15;
+  --cta-ink: #f4dfc0;
+  --cta-border: #2c1208;
+  --cta-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.50),
+    inset 0 -1px 0 rgba(255, 214, 170, 0.22),
+    inset 1px 0 0 rgba(0, 0, 0, 0.22),
+    0 1px 0 rgba(255, 226, 178, 0.10),
+    0 2px 4px rgba(0, 0, 0, 0.55);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -79,7 +87,7 @@
   /* Juice (2026-12-30): press squash + spring overshoot on release, ember glow bloom.
      --spring-pop overshoots past 1 so controls bounce back, not just return. */
   --spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --glow-cta: inset 0 1px 0 rgba(255, 248, 232, 0.85), 0 6px 26px -4px rgba(255, 122, 61, 0.85), 0 0 18px -2px rgba(255, 179, 92, 0.55);
+  --glow-cta: inset 0 2px 3px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 226, 178, 0.30), 0 2px 6px rgba(0, 0, 0, 0.5);
 
   /* motion tokens — minigame transitions run on these so every moving
      thing shares one speed and stops under prefers-reduced-motion */
@@ -291,10 +299,16 @@ h1[tabindex='-1']:focus { outline: none; }
 .btn-primary {
   /* Cohesion: the one ember CTA face, shared with Start and Next. */
   background: var(--cta-bg);
+  /* r13i: the plate carries the press run's fibre grain (same stock as the card). */
+  background-image: url('../textures/paper-fiber.webp'), linear-gradient(180deg, rgba(255, 226, 178, 0.06), rgba(0, 0, 0, 0.16));
+  background-size: 96px 96px, auto;
+  background-blend-mode: multiply, normal;
   border: 1px solid var(--cta-border);
   border-radius: var(--cta-radius);
   color: var(--cta-ink);
   box-shadow: var(--cta-shadow);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 /* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
    (no gradient/glow), brighter label + quiet ember-tinted rim. */

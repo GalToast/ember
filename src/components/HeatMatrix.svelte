@@ -725,17 +725,20 @@
      diamonds, travelling light. No flat bars, no cheap svg. --- */
   .mx-rail-inner::before {
     height: 3px; top: 14px;
-    background: linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
-    opacity: 0.28;
+    /* r13j (craft pass, setup screen): the rail was a RAINBOW (teal -> amber -> ember ->
+       magenta) with a travelling white sweep and a glowing orb handle — the loudest digital
+       tell on the welcome screen. Now it is a stamped groove: one oxblood->ember->pale-gold
+       ramp inside the palette, matte, no sweep, no neon. */
+    background: inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+      linear-gradient(90deg, #3a1410, #6b2e14 40%, var(--ember) 82%, #b98a4a);
+    opacity: 0.55;
   }
   .mx-rail-inner::after {
     height: 3px; top: 14px; opacity: 1;
-    background:
-      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -30% 0 / 22% 100% no-repeat,
-      linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
-    background-size: 22% 100%, calc(1000% / max(var(--edge-num, 6), 1)) 100%;
-    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 55%, transparent);
-    animation: rail-sweep 6s ease-in-out infinite;
+    background: linear-gradient(90deg, #5c2115, var(--ember) 62%, #e8c187);
+    background-size: 100% 100%;
+    box-shadow: 0 1px 0 rgba(255, 226, 178, 0.18);
+    animation: none;
     transition: width 0.18s ease;
   }
   @keyframes rail-sweep {
@@ -744,12 +747,20 @@
   }
   .mx-handle {
     width: 28px; height: 28px;
-    background: radial-gradient(circle at 32% 26%, #fff6e8, #ffd9a8 34%, var(--ember) 68%, #9c3408);
-    border: 1px solid color-mix(in srgb, #ffe9c4 85%, transparent);
+    /* r13j: a STAMPED BRASS PIP, not a glowing orb. Matte metal, debossed numeral,
+       contact shadow only — the 18px ember halo was the brightest thing on the screen. */
+    background:
+      radial-gradient(circle at 34% 28%, #f0d6ae 0%, #c79a5e 38%, #8a5a26 72%, #4a2c10 100%);
+    border: 1px solid #2b1a0a;
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--ember) 18%, transparent),
-      0 0 18px color-mix(in srgb, var(--ember) 65%, transparent),
-      inset 0 1px 2px rgba(255,255,255,0.85), inset 0 -3px 5px rgba(90,25,0,0.45);
+      0 1px 2px rgba(0, 0, 0, 0.6),
+      0 3px 6px -2px rgba(0, 0, 0, 0.5),
+      inset 0 1px 1px rgba(255, 244, 216, 0.55),
+      inset 0 -2px 3px rgba(38, 18, 4, 0.55);
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 700;
+    color: #24140a;
+    text-shadow: 0 1px 0 rgba(255, 236, 200, 0.35);
     transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
   }
   .mx-rail:active .mx-handle { scale: 1.14; }

@@ -77,13 +77,22 @@
   }
   /* living glow behind the crown — breathes, recolours with the vibe,
      and deepens as the heat ceiling rises */
+  /* r13l (setup jury, 3 of 4 runs: "the glowing radial backdrop / neon-orange halo
+     / fantasy romance e-reader glow"): the emissive halo is gone. What sits behind
+     the crown now is INK ON STOCK — a fibre-grain multiply plate plus one flat warm
+     wash. No colour cycling, no heat-driven brightness, no breath. */
   .hero-bg::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(72% 42% at 50% 8%,
-      color-mix(in srgb, var(--hero-glow) calc((var(--hero-glow-a) + var(--hero-heat) * 0.012) * 100%), transparent),
-      transparent 70%);
+    background:
+      url('../textures/paper-fiber.webp'),
+      radial-gradient(72% 42% at 50% 8%,
+        color-mix(in srgb, var(--hero-glow) calc((var(--hero-glow-a) * 0.22) * 100%), transparent),
+        transparent 70%);
+    background-size: 180px 180px, auto;
+    background-blend-mode: multiply, normal;
+    opacity: 0.9;
   }
   /* local scrim: heavy only where the card sits, light at the edges */
   .hero-bg::after {
