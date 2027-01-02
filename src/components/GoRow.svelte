@@ -248,10 +248,23 @@
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  .start-btn { grid-area: start; height: 52px; border-radius: var(--cta-radius, 5px); font-size: 15px; }
+  /* r13q (setup jury x3: "START THE NIGHT is a plain sans-serif button; typography
+     tension flattens"): the CTA label sets in the display serif at cap-height, wide
+     tracked, stamped into the plate — matching the engraved-letterpress read of the
+     card titles. The ghost-tile overrides below are media-query duplicates; this
+     scoped rule (with .btn-primary cascade) wins for the fresh form. */
+  .start-btn:not(:disabled) {
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 640;
+    font-variation-settings: 'SOFT' 30, 'WONK' 1, 'opsz' 40;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-shadow: 0 -1px 0 rgba(255, 232, 190, 0.18), 0 1px 1px rgba(0, 0, 0, 0.6);
+  }
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
      against the lit haze. The shared card shadow (a token, not a raw colour) lifts it back. */
-  .start-btn:not(:disabled) { box-shadow: var(--shadow-card); }
+  .start-btn:not(:disabled) { box-shadow: var(--cta-shadow); }
   /* The rails summary is the ONLY entry to the safeword field, the strike-out
      chips and the install card, so it is never display:none (audit #12: below
      661px height all three were unreachable unless the ceiling was >=7).
