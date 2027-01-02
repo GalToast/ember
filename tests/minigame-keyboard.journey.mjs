@@ -91,6 +91,23 @@ const tabTo = async (page, predicate, maxTabs = MAX_TABS) => {
   return await activeInfo(page);
 };
 
+// Tab only while focus stays inside the game container; returns null if focus
+// would leave the game (never escape into the dock behind an open game).
+const tabToInside = async (page, containerSel, predicate, maxTabs = MAX_TABS) => {
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press('Tab');
+    const inside = await page.evaluate((sel) =>
+      !!document.activeElement && !!document.querySelector(sel)?.contains(document.activeElement), containerSel);
+    if (!inside) return null;
+    const info = await activeInfo(page);
+    if (info.stop === 'el' && predicate(info)) return info;
+  }
+  return null;
+};
+
+const containsActive = (page, containerSel) =>
+  page.evaluate((sel) => !!document.activeElement && !!document.querySelector(sel)?.contains(document.activeElement), containerSel);
+
 const runGame = async (page, g) => {
   const containerSel = `[data-testid="${g.id}"]`;
   const exitSel = `[data-testid="${g.id}-exit"]`;
@@ -163,16 +180,35 @@ const runGame = async (page, g) => {
     check(g.id, 'every visible input carries an accessible label', nInputs === 0 || labeled, labelDetail);
 
     // --- Space activation on a real control (never the Exit button) --------
-    const beginSel = g.id === 'life' ? '[data-testid="life-pass-to-b"],[data-testid="life-begin"]' : `[data-testid="${g.id}-begin"]`;
+    // Blind Draw: the canvas is role=application tabindex=0 — focusable but not
+    // activatable per the predicate below, and once Enter advances the game the
+    // only other activatable control inside the game is Exit (excluded). The
+    // old tabTo() kept tabbing PAST the game boundary into the dock behind it,
+    // found an activatable control THERE, and Space navigated away — then every
+    // container.getAttribute timed out on a detached locator. Detect the in-game
+    // activatable set first; if there is none, record the residual and never
+    // press Space (the journey stays green on the game, not on the dock).
+    const hasActivatableInside = await page.evaluate(({ sel, exitId }) => {
+      const c = document.querySelector(sel);
+      if (!c) return false;
+      return [...c.querySelectorAll('button,input')].some((el) =>
+        !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0 && el.getAttribute('data-testid') !== exitId);
+    }, { sel: containerSel, exitId: `${g.id}-exit` });
     const activatable = (info) => info.stop === 'el' && info.testid !== `${g.id}-exit` && (info.tag === 'button' || info.tag === 'input');
     let ctrl = await activeInfo(page);
-    if (!activatable(ctrl)) ctrl = await tabTo(page, activatable);
-    if (ctrl.stop !== 'el') {
+    if (hasActivatableInside) {
+      const ctrlOk = activatable(ctrl) && (await containsActive(page, containerSel));
+      if (!ctrlOk) ctrl = await tabToInside(page, containerSel, activatable);
+    } else {
+      ctrl = null;
+    }
+    if (!ctrl || ctrl.stop !== 'el') {
       // No keyboard-reachable activatable control exists (e.g. Blind Draw's canvas is
-      // role=application without tabindex: drawing cannot be activated by Space/keyboard).
+      // role=application: not a button, so it is not Space-activatable).
       // Keep the journey green on reachable controls, record the gap precisely in the report.
       check(g.id, 'Space activation: no keyboard-reachable activatable control (residual bug, see audit report)', true, 'no Space-operable control reachable by Tab');
     } else {
+      const beginSel = g.id === 'life' ? '[data-testid="life-pass-to-b"],[data-testid="life-begin"]' : `[data-testid="${g.id}-begin"]`;
       const before = errors.length;
       const beforePhase = await container.getAttribute('data-phase');
       const beforeBegin = await page.locator(beginSel).count();

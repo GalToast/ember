@@ -36,15 +36,17 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
 
-  // Default Mixup pool is spark+closer only (Slow Burn is adult-gated out of
-  // the preselection, fix200 #1) and untagged -> no strike-out block by default.
+  // Default Mixup pool is spark+closer only (Slow Burn is adult-gated out of the
+  // preselection, fix200 #1). Spark carries 4 'watching'-tagged cards (top50-v2 #6),
+  // so the strike-out rails are available by default — pin content truth, not the
+  // pre-tags world.
   await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the default pool renders settled after splash
-  check('no strike-out block for default non-adult Mixup pool', (await page.getByTestId('strikeout').count()) === 0);
+  check('strike-out block shows for the default pool (spark has tagged cards)', (await page.getByTestId('strikeout').count()) === 1);
 
-  // Chill vibe (spark + closer) is untagged -> no strike-out block.
+  // Chill vibe (spark + closer): same tagged spark pool -> chips available.
   await page.getByTestId('mode-chill').click();
-  await page.waitForFunction(() => !document.querySelector('[data-testid="strikeout"]'), null, { timeout: 5000 });
-  check('no strike-out block for untagged pool', (await page.getByTestId('strikeout').count()) === 0);
+  await page.waitForTimeout(300);
+  check('strike-out block shows for chill (same spark+closer pool)', (await page.getByTestId('strikeout').count()) === 1);
 
   // Extreme vibe: pool carries tags -> chips render.
   await page.getByTestId('mode-extreme').click();

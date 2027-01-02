@@ -90,7 +90,11 @@ check('export filename is ember-private-data.json', download.suggestedFilename()
 let exported = null;
 try { exported = JSON.parse(readFileSync(await download.path(), 'utf8')); } catch { /* checked below */ }
 check('export payload has version 1 + data map', exported?.version === 1 && !!exported?.data && typeof exported.data === 'object');
-check('export includes seeded ember keys', exported?.data?.['ember.privacy.sentinel'] === 'keep-me' && !!exported?.data?.['ember.night']);
+// fix300 #44 / privacy-ops exportableData: the export carries exactly the import
+// allowlist. Importable seeds (night, custom) round-trip; the journey sentinel is a
+// transient test key and is excluded by design.
+check('export includes the importable seeded ember keys', !!exported?.data?.['ember.night'] && !!exported?.data?.['ember.custom'], Object.keys(exported?.data || {}).slice(0, 8).join(','));
+check('export excludes the non-importable journey sentinel (allowlist contract)', exported?.data && !('ember.privacy.sentinel' in exported.data));
 check('export excludes unrelated localStorage keys', exported?.data && !('unrelated.sentinel' in exported.data));
 
 // Delete all data: must arm first (two-step), then clear ember.* and keep unrelated key.
@@ -101,7 +105,11 @@ check('keep-it cancel is focused on arm', await page.evaluate(() => document.act
 await page.getByTestId('privacy-delete-confirm').click();
 await page.waitForFunction(() => localStorage.getItem('ember.privacy.sentinel') === null, null, { timeout: 5000 });
 const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
-check('delete-all clears every ember.* key', leftoverEmber.length === 0, leftoverEmber.join(','));
+// privacy-ops DATA_EPOCH_KEY: the opaque epoch marker deliberately SURVIVES delete-all
+// (no personal data; other tabs need the bump to avoid resurrecting deleted keys). Every
+// other ember.* key must be gone.
+check('delete-all clears every ember.* key except the opaque data-epoch marker',
+  leftoverEmber.length === 0 || leftoverEmber.every((k) => k === 'ember.data-epoch'), leftoverEmber.join(','));
 check('delete-all preserves unrelated keys', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
 // Delete-all also clears the 18+ confirmation, so restoreData re-arms the age
 // gate over the privacy screen (delete-resurrection fix): the gate, not the
@@ -114,8 +122,9 @@ await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10
 if (!(await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open))) await page.getByTestId('privacy-diagnostics').locator('summary').click();
 const afterText = (await page.getByTestId('privacy-inventory').textContent()) || '';
 const afterKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
-check('inventory after delete-all holds only the re-confirmed age key',
-  afterKeys.length === 1 && afterKeys[0] === 'ember.age.v1' && /ember\.age\.v1/.test(afterText),
+// Re-confirming age re-writes ember.age.v1; the epoch marker persists by design.
+check('inventory after delete-all holds the re-confirmed age key (+ epoch marker)',
+  afterKeys.includes('ember.age.v1') && afterKeys.every((k) => k === 'ember.age.v1' || k === 'ember.data-epoch') && /ember\.age\.v1/.test(afterText),
   `${afterKeys.join(',')} :: ${afterText.slice(0, 180)}`);
 check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
 

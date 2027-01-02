@@ -22,7 +22,10 @@ export const prefetchState = $state<{ status: PrefetchStatus; readyDecks: DeckId
 
 const QUOTA_LIMIT = 0.8;
 
-function connectionBlocks(): boolean {
+/** Exported so the secondary-screen idle preload (flicker fix) can honor the same
+ *  network guards — a saveData user must not get speculative downloads at all,
+ *  not even of screen chunks (they load on tap, which is user intent). */
+export function connectionBlocks(): boolean {
   const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (!c) return false;
   if (c.saveData) return true;

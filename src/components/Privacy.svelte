@@ -452,7 +452,7 @@
       <li><strong>Boundaries</strong> — your safeword, the tags you struck out, and the things you said yes and no to.</li>
       <li><strong>What you made</strong> — cards you wrote, wishes, kept notes, and the record of finished nights.</li>
       <li><strong>Game counts</strong> — themes and counters counted from your games, and what A Life carries between lives.</li>
-      <li><strong>Age confirmation</strong> — and, for two-phone rooms, the room codes and seat tokens that let this phone rejoin.</li>
+      <li><strong>Age confirmation</strong> — and, if you play two-phone rooms, the room codes that let this phone rejoin.</li>
     </ul>
     <p class="dim">It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
@@ -543,7 +543,7 @@
         {:else}
           <p class="dim">{inventoryRows.map((row) => `${row.label}: ${row.count} (${row.keys.join(', ')})`).join(' · ')}</p>
         {/if}
-        <p class="dim" data-testid="privacy-room-mode">Room server: {roomsBase && !isLoopback() ? 'configured — two-phone rooms sync through it' : 'none — rooms stay on this phone'}.</p>
+        <p class="dim" data-testid="privacy-room-mode">Room server: {roomsBase && !isLoopback() ? 'configured — two-phone rooms sync through it; this phone keeps the seat tokens for rejoining' : 'none — rooms stay on this phone'}.</p>
         <p class="dim">Screenshots and recents previews are blocked on Android with the FLAG_SECURE flag.</p>
         <p class="dim" data-testid="privacy-health">Sound: {$audioHealth.failed ? 'the audio engine reported a problem this session' : 'ok'} · Rooms/record: {$netHealth.failed ? `last failure in ${$netHealth.sources.join(', ')}` : 'ok'}.</p>
       </div>

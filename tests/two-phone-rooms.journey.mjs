@@ -83,9 +83,14 @@ check('phone B is in the same Round 1, ranking',
   (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'rank' && (await B.getByTestId('trade-room').getAttribute('data-round')) === '0', { phase: await B.getByTestId('trade-room').getAttribute('data-phase') });
 
 // ---- play three rounds to the end state -----------------------------------------------------
-// Both phones rank the same eight prompts in the same order (the default), pick the same top prompt,
-// and both publish — which is an agreed round worth 8 points, so the 3-round run banks 24 and both
-// phones reach the goal (16) and say so. No prompt is re-ordered, so the run is deterministic.
+// Both phones rank the same dealt eight prompts in the same order (the deal is room-seed
+// derived, promptsFor — every room differs), pick the same top prompt, and both publish — which
+// is an agreed round. The end-state pins are ROOM-SEED INDEPENDENT: the two-phone trade game keeps
+// the echo discount (pointsFor minus 3 for rankings within an inversion of the dealt order), and
+// the dealt order changes per room — so a scripted "same top chip every round" run banks different
+// totals per room. The invariants that hold on EVERY seed: both phones read the same verdict, both
+// banks are identical (same dealt order + same taps), and the verdict/goal-line is consistent with
+// each side's total against TRADE_GOAL (16). Pin those, never a specific total.
 for (let round = 0; round < 3; round++) {
   // A ranks; B is expected to rank independently. The two rank-done clicks are parallel in the
   // protocol - they never gate each other's screens, so there is no hand-off to wait for.
@@ -128,15 +133,21 @@ check('phone A reaches the end panel', (await A.getByTestId('trade-room-end').co
 check('phone B reaches the same end panel', (await B.getByTestId('trade-room-end').count()) === 1);
 const aEnd = ((await A.getByTestId('trade-room-end-outcome').textContent()) || '').trim();
 const bEnd = ((await B.getByTestId('trade-room-end-outcome').textContent()) || '').trim();
-// fix300 #23: the two phones are SHOWN the deal in different orders, so accepting
-// the presented order no longer aligns their top picks and the 3-round run is a
-// deterministic LOSS on both phones (both banked 15 of 16). The protocol proof is
-// that both phones agree on the same (loss) verdict and render their own totals.
-check('both phones read the same verdict (loss, by consensus)', aEnd === bEnd && /Not this time/.test(aEnd), { aEnd, bEnd });
 const aGoal = ((await A.getByTestId('trade-room-end-goal-line').textContent()) || '').trim();
 const bGoal = ((await B.getByTestId('trade-room-end-goal-line').textContent()) || '').trim();
-check('phone A renders its own total against the goal', /banked 15 of 16/.test(aGoal), aGoal);
-check('phone B renders its own total against the goal', /banked 15 of 16/.test(bGoal), bGoal);
+const aTotal = Number((aGoal.match(/banked (\d+) of 16/) || [])[1]);
+const bTotal = Number((bGoal.match(/banked (\d+) of 16/) || [])[1]);
+check('both phones read the same verdict', aEnd === bEnd, { aEnd, bEnd });
+check('both phones banked the same total (identical dealt order + identical taps)',
+  Number.isFinite(aTotal) && Number.isFinite(bTotal) && aTotal === bTotal, { aGoal, bGoal });
+check('each verdict is consistent with the banked total (won ↔ ≥16 else lost)',
+  Number.isFinite(aTotal) && (/You did it/.test(aEnd) === (aTotal >= 16)) && (/Not this time/.test(aEnd) === (aTotal < 16)), { aEnd, aGoal });
+check('phone A goal-line arithmetic is exact ("you did it" ≥16 else "16-n short")',
+  Number.isFinite(aTotal) &&
+    (aTotal >= 16 ? /you did it/.test(aGoal) : new RegExp(`${16 - aTotal} short`).test(aGoal)), aGoal);
+check('phone B goal-line arithmetic is exact ("you did it" ≥16 else "16-n short")',
+  Number.isFinite(bTotal) &&
+    (bTotal >= 16 ? /you did it/.test(bGoal) : new RegExp(`${16 - bTotal} short`).test(bGoal)), bGoal);
 check('both phones show the same room code', ((await A.getByTestId('trade-room-code').textContent()) || '').trim() === code && ((await B.getByTestId('trade-room-code').textContent()) || '').trim() === code);
 const aHistory = ((await A.getByTestId('trade-room-history').textContent()) || '').replace(/\s+/g, ' ');
 const bHistory = ((await B.getByTestId('trade-room-history').textContent()) || '').replace(/\s+/g, ' ');
