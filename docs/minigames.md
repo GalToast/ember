@@ -305,15 +305,24 @@ funeral, a grandchild) remains the single highest-value writing task for this mo
 - Hidden information is enforceable in the DOM: the journey asserts the other player's objective is
   *absent* (count 0), not merely hidden.
 
-### The Read — r27 flagship (2027-01-03)
+### The Read — flagship (r27, iterated r28)
 
 `the-read` is a 2-heat game-show duel for two on one phone: one partner answers 4 questions
 about themselves in private behind a pass-the-phone veil; the other bets one of four chips
 (×1–×4, once each per heat) and reads the answer — right pays 10 × chip, wrong pays 0. Seats
-swap for heat 2, then the Final Read (both answer one "us" question privately; match = +50
-each). The higher total wins (tie = dead heat) and picks one of 3 prizes. Rematch draws fresh
-questions: 20 self + 6 us in the bank, no repeats until the bank is spent. Record
-`ember:the-read:record:v1`. Reducer `src/lib/minigames/the-read.ts`, bank
-`the-read-bank.ts`, UI `src/components/minigames/TheRead.svelte`. Tests:
-`tests/the-read.test.mjs` (70) + `tests/the-read.journey.mjs` (128). Blueprint:
-`docs/labs/games-redesign-r27-20270103.{md,html}`.
+swap for heat 2, then **the Final Read — the catch-up read (r28)**: the leader answers one
+"us" question in private and the trailer reads it; right = the reader takes +50, wrong =
+the subject takes +50 (on a tie after two heats, seat A answers and seat B reads). The 50
+always lands on one side, so it moves the margin by 50 and flips the night if the trailer
+is within 50; there is no draw after the Final Read. The higher total wins and picks one of
+3 prizes. Rematch skips the rules intro, drops onto the first veil, and draws fresh
+questions: 32 self + 10 us in the bank (four full games), no repeats until the bank is
+spent. A mid-game Back asks before leaving (dialogFocus modal). The heat summary carries a
+four-read card (×chip, ✓ +points / ✗ +0); every reveal adds "Ask {subject} why." Record
+`ember:the-read:record:v1` `{played,best,bestRead}`. Reducer
+`src/lib/minigames/the-read.ts`, bank `the-read-bank.ts`, UI
+`src/components/minigames/TheRead.svelte`. The play shell uses `.play` — NOT `.stage`:
+`app.css` keys espresso felt + a dark vignette off `#app:has(.stage)`, which dimmed every
+play screen in r27 (fixed in r28). Tests: `tests/the-read.test.mjs` (84) +
+`tests/the-read.journey.mjs` (152). Blueprint: `docs/labs/games-redesign-r27-20270103.{md,html}`;
+play/critique/iterate round: `docs/labs/the-read-r28-20270103.{md,html}`.

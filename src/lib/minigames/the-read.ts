@@ -11,15 +11,20 @@
  *   the reader places a chip and picks the answer they think the subject gave.
  *   Correct: 10 × chip. Wrong: 0 (never negative — a miss costs the bet, not a
  *   penalty).
- *   After both heats: THE FINAL READ. Both partners privately answer the same
- *   "us" question. Same answer: +50 each. Different: 0.
- *   Highest total wins. A tie is a dead heat (both win). Winner picks a prize.
+ *   After both heats: THE FINAL READ — the catch-up round. Whoever is BEHIND
+ *   is the reader; whoever is AHEAD is the subject (on a tie, seat A is the
+ *   subject and seat B reads). The subject answers one "us" question in
+ *   private; the reader predicts it. Right: the reader takes +50. Wrong: the
+ *   subject takes +50. So the last read always moves the gap by 50 — the
+ *   trailer can steal the night, and the leader has to prove they know their
+ *   partner to close it. There is always a winner after the Final Read.
+ *   Winner picks one of three prize vouchers.
  *
  * PHASES
  *   intro -> subject-veil -> subject -> reader-veil -> reader -> reveal
  *     (next question, or after question 4:) -> heat-end
- *   -> heat 2: subject-veil -> ... -> heat-end -> us-veil-a -> us-a ->
- *      us-veil-b -> us-b -> us-reveal -> result -> prize
+ *   -> heat 2: subject-veil -> ... -> heat-end -> us-subject-veil ->
+ *      us-subject -> us-reader-veil -> us-reader -> us-reveal -> result -> prize
  *
  * Every action returns the SAME state object untouched when it is not legal in
  * the current phase, so a double tap or a stale handler can never corrupt a game.
@@ -43,10 +48,10 @@ export type ReadPhase =
   | 'reader'
   | 'reveal'
   | 'heat-end'
-  | 'us-veil-a'
-  | 'us-a'
-  | 'us-veil-b'
-  | 'us-b'
+  | 'us-subject-veil'
+  | 'us-subject'
+  | 'us-reader-veil'
+  | 'us-reader'
   | 'us-reveal'
   | 'result'
   | 'prize';
@@ -68,11 +73,12 @@ export interface ReadState {
   answers: number[]; // the subject's answers for the current heat (one per answered question)
   usedChips: Chip[]; // chips spent in the current heat
   chip: Chip | null; // pending chip in the reader phase
-  pick: number | null; // pending pick in the reader phase
+  pick: number | null; // pending pick in the reader phase (and in us-reader)
   results: HeatResult[]; // every locked question, heat 0 then heat 1 (max 8)
   scores: { a: number; b: number };
-  usAnswers: { a: number | null; b: number | null };
-  usMatch: boolean | null;
+  usAnswers: { a: number | null; b: number | null }; // final read: subject's answer, then the reader's guess
+  finalRoles: { subject: Seat; reader: Seat } | null; // fixed when heat 2 ends (scores move after the read)
+  usCorrect: boolean | null; // true when the final reader read the subject
   prize: number | null;
   usedIds: string[]; // every question id shown this session (rematch avoids them)
   game: number; // 1-based count of games in this session
@@ -145,7 +151,8 @@ export function newGame(seed: number, usedIds: string[] = [], game = 1): ReadSta
     results: [],
     scores: { a: 0, b: 0 },
     usAnswers: { a: null, b: null },
-    usMatch: null,
+    finalRoles: null,
+    usCorrect: null,
     prize: null,
     usedIds: spent ? drawn : [...used, ...drawn],
     game: Number.isFinite(game) && game >= 1 ? Math.floor(game) : 1,
@@ -158,6 +165,13 @@ export function newGame(seed: number, usedIds: string[] = [], game = 1): ReadSta
 
 export const subjectOf = (heat: number): Seat => (heat === 0 ? 'a' : 'b');
 export const readerOf = (heat: number): Seat => (heat === 0 ? 'b' : 'a');
+
+/**
+ * The Final Read roles: the partner who is behind reads, the partner who is
+ * ahead answers. On a tie after two heats, seat A answers and seat B reads.
+ */
+export const finalSubject = (s: ReadState): Seat => s.finalRoles?.subject ?? (s.scores.a >= s.scores.b ? 'a' : 'b');
+export const finalReader = (s: ReadState): Seat => s.finalRoles?.reader ?? (finalSubject(s) === 'a' ? 'b' : 'a');
 
 /** The id of the question on screen right now (subject, reader and reveal phases). */
 export const qidAt = (s: ReadState): string => s.qIds[s.heat * PER_HEAT + s.qIndex];
@@ -197,8 +211,8 @@ export function begin(s: ReadState): ReadState {
 export function liftVeil(s: ReadState): ReadState {
   if (s.phase === 'subject-veil') return { ...s, phase: 'subject', qIndex: 0, answers: [] };
   if (s.phase === 'reader-veil') return { ...s, phase: 'reader', qIndex: 0, chip: null, pick: null, usedChips: [] };
-  if (s.phase === 'us-veil-a') return { ...s, phase: 'us-a' };
-  if (s.phase === 'us-veil-b') return { ...s, phase: 'us-b' };
+  if (s.phase === 'us-subject-veil') return { ...s, phase: 'us-subject' };
+  if (s.phase === 'us-reader-veil') return { ...s, phase: 'us-reader', pick: null };
   return s;
 }
 
@@ -255,22 +269,45 @@ export function nextHeat(s: ReadState): ReadState {
   if (s.heat === 0) {
     return { ...s, heat: 1, phase: 'subject-veil', qIndex: 0, answers: [], usedChips: [], chip: null, pick: null };
   }
-  return { ...s, phase: 'us-veil-a' };
+  const subject: Seat = s.scores.a >= s.scores.b ? 'a' : 'b';
+  return { ...s, phase: 'us-subject-veil', finalRoles: { subject, reader: subject === 'a' ? 'b' : 'a' } };
 }
 
-/** The Final Read: A answers, then B answers the same "us" question. A match pays both. */
+/** The Final Read: the leader (subject) answers the "us" question in private. */
 export function usAnswer(s: ReadState, option: number): ReadState {
+  if (s.phase !== 'us-subject') return s;
   if (!Number.isInteger(option) || option < 0 || option > 3) return s;
-  if (s.phase === 'us-a') return { ...s, phase: 'us-veil-b', usAnswers: { ...s.usAnswers, a: option } };
-  if (s.phase === 'us-b') {
-    const usAnswers = { ...s.usAnswers, b: option };
-    const match = usAnswers.a === usAnswers.b;
-    const scores = match
-      ? { a: s.scores.a + FINAL_BONUS, b: s.scores.b + FINAL_BONUS }
-      : s.scores;
-    return { ...s, phase: 'us-reveal', usAnswers, usMatch: match, scores };
-  }
-  return s;
+  const subject = finalSubject(s);
+  return { ...s, phase: 'us-reader-veil', usAnswers: { ...s.usAnswers, [subject]: option } };
+}
+
+/** The Final Read: the trailer (reader) picks what they think the subject answered. */
+export function chooseUsPick(s: ReadState, option: number): ReadState {
+  if (s.phase !== 'us-reader') return s;
+  if (!Number.isInteger(option) || option < 0 || option > 3) return s;
+  return { ...s, pick: option };
+}
+
+/**
+ * Lock the Final Read. Right: the reader takes +50. Wrong: the subject takes
+ * +50. The 50 always lands on exactly one side, so it can flip the night.
+ */
+export function lockUsRead(s: ReadState): ReadState {
+  if (s.phase !== 'us-reader' || s.pick === null) return s;
+  const subject = finalSubject(s);
+  const reader = finalReader(s);
+  const truth = s.usAnswers[subject];
+  if (truth === null || truth === undefined) return s;
+  const correct = s.pick === truth;
+  const winner: Seat = correct ? reader : subject;
+  return {
+    ...s,
+    phase: 'us-reveal',
+    pick: null,
+    usAnswers: { ...s.usAnswers, [reader]: s.pick },
+    usCorrect: correct,
+    scores: { ...s.scores, [winner]: s.scores[winner] + FINAL_BONUS },
+  };
 }
 
 export function afterUs(s: ReadState): ReadState {
@@ -282,10 +319,13 @@ export function pickPrize(s: ReadState, index: number): ReadState {
   return { ...s, phase: 'prize', prize: index };
 }
 
-/** Start a fresh game (new questions from the unspent bank, scores reset). */
+/**
+ * Start a fresh game (new questions from the unspent bank, scores reset).
+ * A rematch skips the rules intro and drops straight onto the first veil.
+ */
 export function rematch(s: ReadState, seed: number): ReadState {
   if (s.phase !== 'result' && s.phase !== 'prize') return s;
-  return newGame(seed, s.usedIds, s.game + 1);
+  return begin(newGame(seed, s.usedIds, s.game + 1));
 }
 
 // ---------------------------------------------------------------------------

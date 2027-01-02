@@ -147,7 +147,10 @@ export const BUDGETS = {
   // Overflow local-games CSS measured 252,588B on its own base.
   // Ratcheted 2027-01-01 r10 card polish r2 (fibre/rag tabletop + stock mottling, wax bead
   // pips, brass bezel close, debossed stamps/tag): measured 262,673B.
-  totalCssBytesMax: 271_000, // r27 measured 268,751B (was 259,969B at fd8c8ba; +8,782B The Read scoped styles); ~0.8% headroom
+  // r28 measured 271,005B (+2,254B The Read iteration: matte back key + display meta,
+  // matte chip coin, heat-read scorecard, prize accent, leave guard, ask-why line).
+  // Cap keeps ~1.1% headroom; total JS r28 measured 1,564,915B (bank 32+10, new rules).
+  totalCssBytesMax: 274_000, // r27 measured 268,751B; r28 measured 271,005B
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

@@ -500,3 +500,56 @@ minigame-coach / registry-completeness / count-registry / journey-orphan-guard /
 journey-head-run-safe PASS. Pre-existing failures left untouched (verified at HEAD):
 `tests/games-frame-contract.test.mjs` (GamesHub raw hexes), `scripts/lint-color-tokens.mjs`
 (25 files; TheRead.svelte is 0/0/0), `npm run counts --write` art drift.
+
+## r28 — The Read: play, critique, iterate (2027-01-03)
+
+Owner ask: "you play, critique, iterate" (plus "overall there's a lot of very not 10/10 parts of
+our project"). I played a full game on the built PWA at 360×780 @2x (Maya / Jon, real choices;
+heat 1 Jon 60, heat 2 Maya 70, Final Read Jon +50 → Jon 110, Maya 70) and fixed what the
+playthrough showed. Round doc: `docs/labs/the-read-r28-20270103.{md,html}` + annotated A/B
+(`the-read-r28-play-ab.jpg`, `the-read-r28-result-ab.jpg`, `the-read-r28-flow.jpg`).
+
+**Defects found in play and fixed**
+
+1. **The Final Read could not change the winner.** +50 each on a match / 0 on a miss moved
+   both scores equally, so the margin never changed (100–80 → 150–130) and a tie stayed a
+   tie. **Rule change:** the Final Read is now the catch-up read — the leader answers one
+   "us" question in private, the trailer reads it; right = reader +50, wrong = subject +50
+   (tie after two heats → A answers, B reads). The 50 always lands on one side, so it moves
+   the margin by 50; no draw after the Final Read. Final roles are stored (`finalRoles`) when
+   heat 2 ends because scores move after the read (a derived role flipped the reveal; the
+   journey test caught it before ship).
+2. **Every play screen was dimmed and sat on a different backdrop.** The play shell used
+   `class="stage"`, which triggers `app.css` `#app:has(.stage)` (espresso felt + 44% dark
+   vignette). The CTA computed `#f08a3c` but rendered ~rgb(160,95,45) while intro/veil
+   buttons rendered full ember. Renamed the class to `.play` → CTA full ember, one background
+   on every phase.
+3. **Stale reader-veil meta** ("question 4 of 4" from the subject's index) → "heat 1 of 2".
+4. **Veil copy** "Maya answers 4 questions about yourself" → "Answer 4 questions about
+   yourself in private."
+5. **Rematch re-showed the rules intro** → rematch skips straight to the first veil.
+6. **Back threw a live game away** → mid-game Back opens "Leave the game? This game will be
+   lost." (Keep playing / Leave) on a `dialogFocus` modal.
+7. **No conversation hook on reveal** → "Ask {subject} why." on every reveal and the final.
+8. **Heat summary was two numbers** → four-read card (×chip, ✓ +points / ✗ +0).
+9. **Thin bank** (20 self + 6 us) → 32 self + 10 us = four full games, ten final reads.
+10. **r27 juror items** → matte Back key with serif chevron; display-italic meta; flat matte
+    gold selected chip (no radial glow); prize rows with gold edge bar; Done as a compact
+    centred ghost.
+
+**Measured**
+
+- `tests/the-read.test.mjs` **84 ok, 0 fail**; `tests/the-read.journey.mjs` **152 ok, 0 fail**
+  (`THE-READ JOURNEY PASS`); closer / minigame-coach (11) / registry-completeness /
+  count-registry / hub-grammar.journey PASS; `lint-games` PASS; `check:svelte` 0 errors;
+  TheRead.svelte colour tokens 0/0/0.
+- `npm run build` PASS — index JS 265,945 / 268,000 · total JS 1,565,063 / 1,575,000 · total
+  CSS 271,005 / 274,000 (cap raised 271,000 → 274,000 for the +2,254B r28 styles) · payload
+  3,794,860 / 4,900,000 · `check-bundle-budget` PASS.
+- **Calibrated scorecard NOT re-measured this round**: Gemini gateway returned HTTP 402
+  (prepayment credits depleted) on one lane and HTTP 429 (no keys off cooldown) on the
+  other; no grades were produced. r27 receipts stay as the last measured numbers.
+- **S23 on-device playthrough not run this round** (browser captures only).
+- Still not 10/10 outside this game: `tests/games-frame-contract.test.mjs` (GamesHub raw
+  hexes), 25 files over the raw-colour baseline, `counts --write` art drift, and the other
+  minigames remain quick toys until Tether / The Long Way Home are built.

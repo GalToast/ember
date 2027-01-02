@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The Read — play, critique, iterate — r28 (2027-01-03)</title>
+<style>
+  body { background:#120c10; color:#e9e0d4; font-family: Georgia, 'Times New Roman', serif; margin:0; padding:28px 32px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; color:#ffd9a0; }
+  h2 { font:700 13px system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase; margin:0 0 10px; color:#ffd9a0; }
+  p.sub { margin:0 0 18px; color:#b9aca0; font-family:system-ui, sans-serif; font-size:14px; max-width:1100px; line-height:1.5; }
+  .panel { background:#1a1015; border:1px solid #3a2a22; border-radius:12px; padding:14px; margin:0 0 20px; }
+  .panel img { display:block; max-width:100%; border-radius:8px; }
+  table { border-collapse:collapse; margin:8px 0 6px; font:14px system-ui, sans-serif; }
+  th, td { border:1px solid #3a2a22; padding:6px 12px; text-align:left; }
+  th { background:#241620; color:#ffd9a0; }
+  ol, ul { font:14px/1.6 system-ui, sans-serif; color:#ddd3c6; max-width:1100px; }
+  li { margin-bottom:6px; }
+  code { background:#0c0709; border:1px solid #33241c; border-radius:4px; padding:1px 5px; font:12px ui-monospace, Consolas, monospace; color:#e7cfa8; }
+  .rule { font:13px/1.55 system-ui, sans-serif; color:#ddd3c6; margin:0 0 6px; max-width:1100px; }
+  .warn { color:#ffb37a; }
+</style></head><body>
+<h1>The Read — play, critique, iterate — r28</h1>
+<p class="sub">Owner ask: "you play, critique, iterate." I played a full game on the built PWA (360×780 @2x, Maya / Jon, real choices), wrote down every defect the playthrough showed, and fixed them. Before = r27 <code>4b7e496</code>; after = r28 working tree. Every callout on the A/B images matches the list on the image and below.</p>
+
+<div class="panel">
+  <h2>Play vs Result — before / after (5 numbered callouts each)</h2>
+  <img src="the-read-r28-play-ab.jpg" alt="Reader screen before and after, with numbered callout boxes: back key, meta line, selected chip, lock CTA, background">
+</div>
+
+<div class="panel">
+  <h2>Final score — before / after</h2>
+  <img src="the-read-r28-result-ab.jpg" alt="Final score before and after, with numbered callout boxes: back key, meta, tally line, prize rows, Done">
+</div>
+
+<div class="panel">
+  <h2>Screen flow after r28 (6 frames)</h2>
+  <img src="the-read-r28-flow.jpg" alt="Intro, reader veil, read and bet, heat card, Final Read reveal, final score">
+</div>
+
+<div class="panel">
+  <h2>What the playthrough showed (the critique)</h2>
+  <ol>
+    <li><b>The Final Read could not change who wins.</b> +50 each on a match / 0 on a miss adds the same to both scores, so the margin never moves (100–80 became 150–130). A tie stayed a tie. The climax was decoration.</li>
+    <li><b>Play screens were dimmed and sat on a different background.</b> The CTA computed <code>#f08a3c</code> but rendered ~rgb(160,95,45). Cause: the play shell used <code>class="stage"</code>; <code>app.css</code> keys espresso felt + a 44% dark vignette off <code>#app:has(.stage)</code>. So the screen jumped to a brown backdrop when a question appeared.</li>
+    <li><b>Stale meta on the reader veil</b> — "question 4 of 4" (the subject's index) while passing the phone to read.</li>
+    <li><b>Veil copy mismatch</b> — "Maya answers 4 questions about <i>yourself</i>".</li>
+    <li><b>Rematch re-showed the full rules intro.</b></li>
+    <li><b>Back threw a live game away on one tap</b> — no confirmation.</li>
+    <li><b>The reveal gave the couple nothing to talk about</b> — it ended on a number.</li>
+    <li><b>The heat summary was two numbers</b>, not a scorecard — you could not see which chip missed.</li>
+    <li><b>Thin bank</b> — 20 self + 6 us meant a repeat before the third game.</li>
+    <li><b>Juror items from r27</b> — plain sans Back/meta chrome, radial-gradient chip with glow, flat prize rows, full-width dark Done bar.</li>
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Rules change — The Final Read is now the catch-up read</h2>
+  <p class="rule">After heat 2 the <b>leader answers</b> the "us" question in private and the <b>trailer reads</b> it (on a tie seat A answers, seat B reads). <b>Right: the reader takes +50. Wrong: the subject takes +50.</b> The 50 always lands on one side, so it moves the margin by 50: the trailer steals the night if they are within 50, and the leader has to prove they know their partner to close it. No draw is possible after the Final Read. Final roles are stored when heat 2 ends (<code>finalRoles</code>), because scores move after the read.</p>
+  <p class="rule"><b>Flow fixes:</b> rematch skips the rules intro and drops onto the first veil; Back mid-game asks "Leave the game? This game will be lost." (Keep playing / Leave) with a real focus trap; reader veil meta shows "heat 1 of 2"; the heat summary carries a four-read card (×chip, ✓ +points / ✗ +0); every reveal adds "Ask Maya why."; bank is 32 self + 10 us (four full games, ten final reads).</p>
+</div>
+
+<div class="panel">
+  <h2>Changed-element list</h2>
+  <p class="rule"><b>Play A/B:</b> 1 Back key (matte, serif chevron) · 2 meta line (display italic; no stale question count on the veil) · 3 selected chip (flat matte gold coin) · 4 Lock CTA (full ember; <code>.stage</code> → <code>.play</code>) · 5 background (one backdrop on every phase).<br>
+  <b>Result A/B:</b> 1 Back key · 2 meta line · 3 tally Final Read line (names who took the 50) · 4 prize rows (gold edge bar) · 5 Done (compact centred ghost).</p>
+</div>
+
+<div class="panel">
+  <h2>Checks</h2>
+  <p class="rule">Unit <code>tests/the-read.test.mjs</code> 84 ok, 0 fail · journey <code>tests/the-read.journey.mjs</code> 152 ok, 0 fail · closer / minigame-coach / registry-completeness / count-registry / hub-grammar PASS · lint-games PASS · check:svelte 0 errors · TheRead.svelte colour tokens 0/0/0 · <code>npm run build</code> PASS (index 265,945 / 268,000; total JS 1,565,063 / 1,575,000; CSS 271,005 / 274,000; payload 3,794,860 / 4,900,000).</p>
+  <p class="rule warn"><b>Not measured this round:</b> calibrated scorecard (Gemini gateway HTTP 402 / 429 — no grades produced) and S23 on-device playthrough.</p>
+</div>
+
+</body></html>

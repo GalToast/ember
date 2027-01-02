@@ -7,12 +7,18 @@
   //  - the answer sheet is passed behind a veil: the partner who should not see it
   //    is told to look away BEFORE the question appears
   //  - nothing is colour-only: every verdict has words and a number
-  //  - the exit button is never covered by a game surface; leaving never calls oncomplete
+  //  - the exit button is never covered by a game surface; leaving mid-game asks first,
+  //    and leaving never calls oncomplete
   //  - prefers-reduced-motion removes the press transition, not the game
+  //
+  // Class-name guard: the play screens use `.play`, NOT `.stage` — app.css keys the
+  // espresso-felt background and a dark vignette overlay off `#app:has(.stage)`, so a
+  // local `.stage` class silently dimmed every play screen (r28).
   import { tick } from 'svelte';
   import CoachLine from './CoachLine.svelte';
   import { noteStorageWrite } from '../../lib/game.svelte';
   import { haptics } from '../../lib/haptics.ts';
+  import { dialogFocus } from '../../lib/app-focus';
   import {
     CHIPS,
     PER_HEAT,
@@ -28,6 +34,8 @@
     nextAfterReveal,
     nextHeat,
     usAnswer,
+    chooseUsPick,
+    lockUsRead,
     afterUs,
     pickPrize,
     rematch,
@@ -35,6 +43,8 @@
     qidAt,
     subjectOf,
     readerOf,
+    finalSubject,
+    finalReader,
     winnerOf,
     readCorrect,
     heatPoints,
@@ -62,6 +72,7 @@
   let g = $state<ReadState>(newGame(nextSeed()));
   let sel = $state<number | null>(null);
   let root = $state<HTMLElement | null>(null);
+  let askExit = $state(false);
 
   function loadRecord(): ReadRecord {
     try {
@@ -80,22 +91,30 @@
   const subject = $derived(subjectOf(g.heat));
   const reader = $derived(readerOf(g.heat));
   const isUs = $derived(g.phase.startsWith('us-'));
+  const fSubject = $derived(finalSubject(g));
+  const fReader = $derived(finalReader(g));
   const question = $derived(questionOf(isUs ? g.usId : qidAt(g)));
   const last = $derived(g.results[g.results.length - 1]);
+  const heatCard = $derived(g.results.slice(g.heat * PER_HEAT, g.heat * PER_HEAT + PER_HEAT));
   const win = $derived(winnerOf(g.scores));
+  const usTally = $derived(
+    `The Final Read: ${g.usCorrect ? `${nm(fReader)} read ${nm(fSubject)}` : `${nm(fReader)} missed`} · +${FINAL_BONUS} to ${nm(g.usCorrect ? fReader : fSubject)}`,
+  );
   const showingScore = $derived(g.phase !== 'intro' && g.phase !== 'result' && g.phase !== 'prize');
   const live = $derived<Seat | null>(
     g.phase === 'subject' || g.phase === 'subject-veil' ? subject
       : g.phase === 'reader' || g.phase === 'reader-veil' || g.phase === 'reveal' ? reader
-        : null,
+        : g.phase === 'us-subject' || g.phase === 'us-subject-veil' ? fSubject
+          : g.phase === 'us-reader' || g.phase === 'us-reader-veil' ? fReader
+            : null,
   );
-  const metaText = $derived(
-    g.phase === 'intro' ? 'two players · one phone'
-      : g.phase === 'result' || g.phase === 'prize' ? 'final score'
-        : isUs ? 'the final read'
-          : g.phase === 'heat-end' ? `heat ${g.heat + 1} of ${HEATS}`
-            : `heat ${g.heat + 1} of ${HEATS} · question ${g.qIndex + 1} of ${PER_HEAT}`,
-  );
+  const metaText = $derived.by(() => {
+    if (g.phase === 'intro') return 'two players · one phone';
+    if (g.phase === 'result' || g.phase === 'prize') return 'final score';
+    if (isUs) return 'the final read';
+    if (g.phase === 'heat-end' || g.phase === 'subject-veil' || g.phase === 'reader-veil') return `heat ${g.heat + 1} of ${HEATS}`;
+    return `heat ${g.heat + 1} of ${HEATS} · question ${g.qIndex + 1} of ${PER_HEAT}`;
+  });
 
   // One live region speaks every phase change and verdict (the visual swaps are
   // otherwise silent to a screen reader).
@@ -110,11 +129,13 @@
         ? (last.correct ? `You read it. Plus ${last.points}. ${nm(subject)} answered ${opts[last.truth]}.` : `Not this time. ${nm(subject)} answered ${opts[last.truth]}.`)
         : '';
       case 'heat-end': return `Heat ${g.heat + 1} done. ${nm(reader)} banked ${heatPoints(g, g.heat)} points.`;
-      case 'us-veil-a': return `The Final Read. Pass the phone to ${nameA}. ${nameB}, look away.`;
-      case 'us-a': return `${nameA}, answer the final question.`;
-      case 'us-veil-b': return `Pass the phone to ${nameB}. ${nameA}, look away.`;
-      case 'us-b': return `${nameB}, answer the final question.`;
-      case 'us-reveal': return g.usMatch ? `Same page. Plus ${FINAL_BONUS} each.` : 'Different pages. No bonus.';
+      case 'us-subject-veil': return `The Final Read. Pass the phone to ${nm(fSubject)}. ${nm(fReader)}, look away.`;
+      case 'us-subject': return `${nm(fSubject)}, the final question. ${question?.q ?? ''}`;
+      case 'us-reader-veil': return `Pass the phone to ${nm(fReader)}. ${nm(fSubject)}, look away.`;
+      case 'us-reader': return `${nm(fReader)}, read ${nm(fSubject)}. Right: you take ${FINAL_BONUS}. Wrong: they take ${FINAL_BONUS}.`;
+      case 'us-reveal': return g.usCorrect
+        ? `${nm(fReader)} read it. Plus ${FINAL_BONUS} to ${nm(fReader)}.`
+        : `${nm(fReader)} missed. Plus ${FINAL_BONUS} to ${nm(fSubject)}.`;
       case 'result': return win === 'tie' ? `A dead heat. ${g.scores.a} each.` : `${nm(win)} wins, ${g.scores[win]} to ${g.scores[win === 'a' ? 'b' : 'a']}.`;
       case 'prize': return g.prize !== null ? `Prize: ${PRIZES[g.prize].text}` : '';
       default: return '';
@@ -126,11 +147,11 @@
   const FOCUS: Record<string, string> = {
     'subject-veil': '[data-testid="the-read-veil-ready"]',
     'reader-veil': '[data-testid="the-read-veil-ready"]',
-    'us-veil-a': '[data-testid="the-read-veil-ready"]',
-    'us-veil-b': '[data-testid="the-read-veil-ready"]',
+    'us-subject-veil': '[data-testid="the-read-veil-ready"]',
+    'us-reader-veil': '[data-testid="the-read-veil-ready"]',
     subject: '[data-testid="the-read-opt-0"]',
-    'us-a': '[data-testid="the-read-opt-0"]',
-    'us-b': '[data-testid="the-read-opt-0"]',
+    'us-subject': '[data-testid="the-read-opt-0"]',
+    'us-reader': '[data-testid="the-read-opt-0"]',
     reader: '[data-testid="the-read-chip-1"]:not([disabled]), [data-testid="the-read-chip-2"]:not([disabled]), [data-testid="the-read-chip-3"]:not([disabled]), [data-testid="the-read-chip-4"]:not([disabled])',
     reveal: '[data-testid="the-read-next"]',
     'heat-end': '[data-testid="the-read-heat-next"]',
@@ -147,8 +168,8 @@
     }
     prevPhase = p;
     void tick().then(() => {
-      const sel = FOCUS[p];
-      if (sel) root?.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+      const focusSel = FOCUS[p];
+      if (focusSel) root?.querySelector<HTMLElement>(focusSel)?.focus({ preventScroll: true });
     });
   });
 
@@ -168,23 +189,35 @@
   });
 
   function lockTheRead() {
-    if (g.chip === null || g.pick === null) return;
-    haptics.tap();
-    g = lockRead(g);
+    if (g.phase === 'reader') {
+      if (g.chip === null || g.pick === null) return;
+      haptics.tap();
+      g = lockRead(g);
+    } else if (g.phase === 'us-reader') {
+      if (g.pick === null) return;
+      haptics.tap();
+      g = lockUsRead(g);
+    }
   }
   function lockAnswer() {
     if (sel === null) return;
     haptics.tap();
     if (g.phase === 'subject') g = subjectAnswer(g, sel);
-    else if (g.phase === 'us-a' || g.phase === 'us-b') g = usAnswer(g, sel);
+    else if (g.phase === 'us-subject') g = usAnswer(g, sel);
     sel = null;
   }
   function pick(i: number) {
     if (g.phase === 'reader') g = choosePick(g, i);
+    else if (g.phase === 'us-reader') g = chooseUsPick(g, i);
     else sel = i;
+  }
+  function requestExit() {
+    if (g.phase === 'intro' || g.phase === 'result' || g.phase === 'prize') onclose();
+    else askExit = true;
   }
   function doRematch() {
     sel = null;
+    askExit = false;
     g = rematch(g, nextSeed());
   }
 </script>
@@ -208,7 +241,7 @@
 
 <div class="read mg-shell" data-testid="the-read" data-phase={g.phase} bind:this={root}>
   <header class="mg-top">
-    <button class="exit mg-exit" type="button" data-testid="the-read-exit" onclick={onclose}>Back</button>
+    <button class="exit mg-exit" type="button" data-testid="the-read-exit" onclick={requestExit}>Back</button>
     <span class="mg-meta" data-testid="the-read-meta">{metaText}</span>
   </header>
 
@@ -230,49 +263,53 @@
     <main class="mg-panel intro" data-testid="the-read-intro">
       <h1 class="mg-title">The Read</h1>
       <CoachLine gameId="the-read" />
-      <p class="lead">How well do you know them? Put something on it.</p>
+      <p class="lead">How well do you know them? Bet on it.</p>
       <ul class="rules">
         <li><b>Answer.</b> One of you answers four questions about yourself, in private.</li>
         <li><b>Read.</b> The other bets a chip and guesses your answer. Right pays 10 × the chip. Wrong pays nothing.</li>
         <li><b>Swap.</b> Then you change seats for a second heat.</li>
-        <li><b>The Final Read.</b> One question about you two. Same answer: +{FINAL_BONUS} each.</li>
+        <li><b>The Final Read.</b> One last read, worth {FINAL_BONUS}. Whoever is behind reads. Right: they take {FINAL_BONUS}. Wrong: you do.</li>
       </ul>
-      <p class="hint">Chips ×1 to ×4: each one plays once per heat. Spend them on the questions you are sure of.</p>
+      <p class="hint">Chips ×1 to ×4: each one plays once per heat.</p>
       {#if record.played > 0}
         <p class="record" data-testid="the-read-record">Your best read: {record.bestRead} of {PER_HEAT} · best total {record.best}</p>
       {/if}
       <button class="primary mg-primary" type="button" data-testid="the-read-begin" onclick={() => (g = begin(g))}>Deal the first question</button>
     </main>
 
-  {:else if g.phase === 'subject-veil' || g.phase === 'reader-veil' || g.phase === 'us-veil-a' || g.phase === 'us-veil-b'}
-    {@const toSeat: Seat = g.phase === 'subject-veil' ? subject : g.phase === 'reader-veil' ? reader : g.phase === 'us-veil-a' ? 'a' : 'b'}
+  {:else if g.phase === 'subject-veil' || g.phase === 'reader-veil' || g.phase === 'us-subject-veil' || g.phase === 'us-reader-veil'}
+    {@const toSeat: Seat = g.phase === 'subject-veil' ? subject : g.phase === 'reader-veil' ? reader : g.phase === 'us-subject-veil' ? fSubject : fReader}
     {@const awaySeat: Seat = toSeat === 'a' ? 'b' : 'a'}
     <main class="mg-panel veil" data-testid="the-read-veil">
       <p class="kick">{isUs ? 'The Final Read' : `Heat ${g.heat + 1} of ${HEATS}`}</p>
       <h2 class="mg-headline">Pass to {nm(toSeat)}</h2>
       <p class="mg-sub">{nm(awaySeat)}, look away.</p>
       <p class="mg-hint">
-        {g.phase === 'subject-veil'
-          ? `${nm(toSeat)} answers ${PER_HEAT} questions about yourself. Nobody sees them until the read.`
-          : g.phase === 'reader-veil'
-            ? `${nm(toSeat)} reads ${nm(awaySeat)}: bet a chip and pick the answer.`
-            : 'Both of you answer the same question. Match and you both win 50.'}
+        {#if g.phase === 'subject-veil'}
+          Answer {PER_HEAT} questions about yourself in private. Nobody sees them until the read.
+        {:else if g.phase === 'reader-veil'}
+          Read {nm(awaySeat)}: bet a chip and pick the answer.
+        {:else if g.phase === 'us-subject-veil'}
+          One last question about you two, worth {FINAL_BONUS}. Answer in private.
+        {:else}
+          Read {nm(awaySeat)}. Right: you take {FINAL_BONUS}. Wrong: they take {FINAL_BONUS}.
+        {/if}
       </p>
       <button class="primary mg-primary" type="button" data-testid="the-read-veil-ready" onclick={() => (g = liftVeil(g))}>{nm(toSeat)} — I'm here</button>
     </main>
 
-  {:else if g.phase === 'subject' || g.phase === 'us-a' || g.phase === 'us-b'}
-    {@const who: Seat = g.phase === 'subject' ? subject : g.phase === 'us-a' ? 'a' : 'b'}
-    <main class="stage">
+  {:else if g.phase === 'subject' || g.phase === 'us-subject'}
+    {@const who: Seat = g.phase === 'subject' ? subject : fSubject}
+    <main class="play">
       {@render questionPlate(g.phase === 'subject' ? `${nm(who)} answers · question ${g.qIndex + 1} of ${PER_HEAT}` : `The Final Read · ${nm(who)}`, question)}
       {@render options(sel, (i) => pick(i))}
       <button class="primary mg-primary" type="button" data-testid="the-read-q-lock" disabled={sel === null} onclick={lockAnswer}>
-        {g.phase === 'subject' ? (g.qIndex === PER_HEAT - 1 ? 'Lock it · pass the phone' : 'Lock it') : g.phase === 'us-a' ? 'Lock it · pass the phone' : 'Lock it'}
+        {g.phase === 'subject' && g.qIndex < PER_HEAT - 1 ? 'Lock it' : 'Lock it · pass the phone'}
       </button>
     </main>
 
   {:else if g.phase === 'reader'}
-    <main class="stage">
+    <main class="play">
       {@render questionPlate(`${nm(reader)} reads ${nm(subject)} · question ${g.qIndex + 1} of ${PER_HEAT}`, question)}
       <div class="chips" role="group" aria-label="Your bet">
         {#each CHIPS as c (c)}
@@ -286,8 +323,15 @@
       <button class="primary mg-primary" type="button" data-testid="the-read-read-lock" disabled={g.chip === null || g.pick === null} onclick={lockTheRead}>Lock the read</button>
     </main>
 
+  {:else if g.phase === 'us-reader'}
+    <main class="play">
+      {@render questionPlate(`The Final Read · ${nm(fReader)} reads ${nm(fSubject)}`, question)}
+      {@render options(g.pick, (i) => pick(i))}
+      <button class="primary mg-primary" type="button" data-testid="the-read-read-lock" disabled={g.pick === null} onclick={lockTheRead}>Lock the read</button>
+    </main>
+
   {:else if g.phase === 'reveal' && last}
-    <main class="stage">
+    <main class="play">
       {@render questionPlate(`${nm(reader)}'s read · question ${g.qIndex + 1} of ${PER_HEAT}`, question)}
       <div class="verdict" class:good={last.correct} data-testid="the-read-verdict">
         <span class="vh">{last.correct ? 'You read it.' : 'Not this time.'}</span>
@@ -297,6 +341,7 @@
         <p class="ar truth" data-testid="the-read-truth"><span class="al">{nm(subject)} picked</span><b>{question?.options[last.truth]}</b></p>
         <p class="ar miss" class:miss={!last.correct} data-testid="the-read-pick"><span class="al">{nm(reader)} guessed</span><b>{question?.options[last.pick]}</b></p>
       </div>
+      <p class="ask">Ask {nm(subject)} why.</p>
       <button class="primary mg-primary" type="button" data-testid="the-read-next" onclick={() => (g = nextAfterReveal(g))}>
         {g.qIndex === PER_HEAT - 1 ? 'Heat result' : 'Next question'}
       </button>
@@ -307,6 +352,14 @@
       <p class="kick">Heat {g.heat + 1} of {HEATS}</p>
       <h2 class="mg-headline">{nm(reader)} read {nm(subject)}</h2>
       <p class="mg-line">{readCorrect(g, g.heat)} of {PER_HEAT} right · {heatPoints(g, g.heat)} points</p>
+      <div class="hreads" role="list" aria-label="Heat {g.heat + 1} reads" data-testid="the-read-heat-card">
+        {#each heatCard as r, i (i)}
+          <div class="hr" class:ok={r.correct} role="listitem" aria-label="Question {i + 1}: bet ×{r.chip}, {r.correct ? `right, plus ${r.points}` : 'missed'}">
+            <span class="hrc" aria-hidden="true">×{r.chip}</span>
+            <span class="hrp" aria-hidden="true">{r.correct ? `✓ +${r.points}` : '✗ +0'}</span>
+          </div>
+        {/each}
+      </div>
       <p class="mg-hint">{nameA} {g.scores.a} · {nameB} {g.scores.b}</p>
       <button class="primary mg-primary" type="button" data-testid="the-read-heat-next" onclick={() => (g = nextHeat(g))}>
         {g.heat === 0 ? `Pass to ${nameB} for heat two` : 'The Final Read'}
@@ -314,21 +367,24 @@
     </main>
 
   {:else if g.phase === 'us-reveal' && question}
-    <main class="stage">
-      {@render questionPlate('The Final Read', question)}
-      <div class="verdict" class:good={g.usMatch === true} data-testid="the-read-us-result">
-        <span class="vh">{g.usMatch ? 'Same page.' : 'Different pages.'}</span>
-        <span class="vp">{g.usMatch ? `+${FINAL_BONUS} each` : '+0'}</span>
+    {@const usTruth = g.usAnswers[fSubject] ?? 0}
+    {@const usPick = g.usAnswers[fReader] ?? 0}
+    <main class="play">
+      {@render questionPlate(`The Final Read · ${nm(fReader)} reads ${nm(fSubject)}`, question)}
+      <div class="verdict" class:good={g.usCorrect === true} data-testid="the-read-us-result">
+        <span class="vh">{g.usCorrect ? `${nm(fReader)} read it.` : `${nm(fReader)} missed it.`}</span>
+        <span class="vp">+{FINAL_BONUS}</span>
       </div>
       <div class="answers">
-        <p class="ar truth"><span class="al">{nameA}</span><b>{question.options[g.usAnswers.a ?? 0]}</b></p>
-        <p class="ar miss" class:miss={g.usMatch === false}><span class="al">{nameB}</span><b>{question.options[g.usAnswers.b ?? 0]}</b></p>
+        <p class="ar truth" data-testid="the-read-us-truth"><span class="al">{nm(fSubject)} picked</span><b>{question.options[usTruth]}</b></p>
+        <p class="ar miss" class:miss={!g.usCorrect} data-testid="the-read-us-pick"><span class="al">{nm(fReader)} guessed</span><b>{question.options[usPick]}</b></p>
       </div>
+      <p class="ask">+{FINAL_BONUS} to {nm(g.usCorrect ? fReader : fSubject)}. Ask {nm(fSubject)} why.</p>
       <button class="primary mg-primary" type="button" data-testid="the-read-us-next" onclick={() => (g = afterUs(g))}>See the score</button>
     </main>
 
   {:else if g.phase === 'result'}
-    <main class="stage result" data-testid="the-read-result">
+    <main class="play result" data-testid="the-read-result">
       <p class="kick">The score</p>
       <h2 class="winline" data-testid="the-read-winner">{win === 'tie' ? 'A dead heat.' : `${nm(win)} takes the night.`}</h2>
       <div class="bigscore">
@@ -338,7 +394,7 @@
       <ul class="tally">
         <li>{nameB} read {nameA} {readCorrect(g, 0)} of {PER_HEAT} · {heatPoints(g, 0)} pts</li>
         <li>{nameA} read {nameB} {readCorrect(g, 1)} of {PER_HEAT} · {heatPoints(g, 1)} pts</li>
-        <li>The Final Read: {g.usMatch ? 'matched' : 'did not match'} · {g.usMatch ? `+${FINAL_BONUS} each` : '0'}</li>
+        <li>{usTally}</li>
       </ul>
       <div class="prize">
         <p class="kick">{win === 'tie' ? 'Settle it together · pick a prize' : `${nm(win)}, pick your prize`}</p>
@@ -364,6 +420,19 @@
       </div>
     </main>
   {/if}
+
+  {#if askExit}
+    <div class="leave" role="dialog" aria-modal="true" aria-labelledby="the-read-leave-title" data-testid="the-read-leave" use:dialogFocus={{ close: () => (askExit = false), initial: '[data-testid="the-read-stay"]' }}>
+      <div class="leave-box">
+        <p class="kick">Leave the game?</p>
+        <h2 id="the-read-leave-title" class="leave-h">This game will be lost.</h2>
+        <div class="leave-acts">
+          <button class="primary mg-primary" type="button" data-testid="the-read-stay" onclick={() => (askExit = false)}>Keep playing</button>
+          <button class="ghost mg-ghost" type="button" data-testid="the-read-leave-yes" onclick={onclose}>Leave</button>
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -384,11 +453,24 @@
     margin: 0; font: 600 11px/1.3 var(--font-ui); letter-spacing: 0.12em;
     text-transform: uppercase; color: var(--ink-dim);
   }
+  /* r28: the shell chrome joins the matte material — a carved back key with a
+     serif chevron, and the meta line in the display voice instead of plain sans. */
+  .exit {
+    display: inline-flex; align-items: center; gap: 5px; padding: 0 14px 0 10px;
+    border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+    background: var(--stock); color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--groove), inset 0 1px 0 var(--lip), 0 1px 0 var(--step);
+  }
+  .exit::before { content: '‹'; font: 700 20px/1 var(--font-display); color: var(--gold); margin-top: -2px; }
+  .mg-meta {
+    font: 500 13.5px/1.2 var(--font-display); font-style: italic;
+    letter-spacing: 0.02em; text-transform: none; color: var(--ink-dim);
+  }
   .scoreboard {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
     width: 100%; max-width: 560px; margin: 0 auto;
   }
-  .seat, .opt, .chip, .pz, .ar, .bs, .verdict {
+  .seat, .opt, .chip, .pz, .ar, .bs, .verdict, .hr {
     background: var(--stock);
     box-shadow: inset 0 0 0 1px var(--groove), inset 0 1px 0 var(--lip), 0 1px 0 var(--step);
   }
@@ -413,7 +495,7 @@
   .rules b { color: var(--ink); font-weight: 650; }
   .hint { margin: 0; max-width: 38ch; font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
   .record { margin: 0; font: 600 12px/1.3 var(--font-ui); letter-spacing: 0.04em; color: var(--gold); }
-  .stage { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; flex: 1; }
+  .play { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 560px; margin: 0 auto; flex: 1; }
   .plate {
     padding: 14px 16px 16px; border-radius: 18px; background: var(--stock);
     box-shadow: inset 0 0 0 1px var(--groove), inset 0 1px 0 var(--lip), 0 2px 0 var(--step),
@@ -450,10 +532,12 @@
   }
   .chip .cx { font: 700 18px/1 var(--font-display); color: var(--gold); }
   .chip .cp { font: 600 10px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
+  /* r28: the chosen chip is a matte struck coin, not a gradient glow. */
   .chip.on {
-    background: radial-gradient(circle at 36% 28%, var(--ember-soft), var(--gold) 48%, color-mix(in srgb, var(--gold) 34%, var(--bg)) 86%);
-    box-shadow: inset 0 0 0 1px var(--groove), inset 0 1px 0 color-mix(in srgb, var(--ink) 40%, transparent),
-      0 2px 0 var(--step), 0 4px 10px -4px var(--scrim);
+    background: var(--ember-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ember) 55%, var(--bg)),
+      inset 0 1px 0 color-mix(in srgb, var(--ink) 45%, transparent),
+      inset 0 -2px 0 color-mix(in srgb, var(--ember) 45%, var(--bg)), 0 2px 0 var(--step);
   }
   .chip.on .cx, .chip.on .cp { color: var(--bg); }
   .chip.spent { opacity: 0.36; cursor: default; }
@@ -470,6 +554,14 @@
   .ar b { font: 500 15px/1.3 var(--font-ui); color: var(--ink); }
   .ar.truth b { color: var(--ember-soft); }
   .ar.miss b { color: var(--ink-dim); text-decoration: line-through; }
+  .ask { margin: 0; text-align: center; font: 500 12.5px/1.4 var(--font-display); font-style: italic; color: var(--ink-dim); }
+  /* r28: the heat summary carries its four reads — chip, hit or miss, and the points. */
+  .hreads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 320px; }
+  .hr { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; }
+  .hr .hrc { font: 700 15px/1.1 var(--font-display); color: var(--ink-dim); }
+  .hr .hrp { font: 600 10px/1.2 var(--font-ui); letter-spacing: 0.03em; color: var(--ink-dim); white-space: nowrap; }
+  .hr.ok .hrc { color: var(--gold); }
+  .hr.ok .hrp { color: var(--ember-soft); }
   .result { gap: 12px; }
   .winline { margin: 0; font: 700 clamp(26px, 5.6vmin, 36px)/1.1 var(--font-display); color: var(--ink); text-align: center; }
   .bigscore { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -480,11 +572,14 @@
   .tally { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
   .prize { display: grid; gap: 8px; }
   .pz {
-    display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border: 0; border-radius: 14px;
+    display: flex; flex-direction: column; gap: 2px; padding: 11px 14px 11px 16px; border: 0; border-radius: 14px;
     color: var(--ink); text-align: left; cursor: pointer; font: 500 13px/1.35 var(--font-ui);
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 0 1px var(--groove),
+      inset 0 1px 0 var(--lip), 0 1px 0 var(--step);
   }
   .pz b { font: 650 15px/1.2 var(--font-display); color: var(--ink); }
   .pz span { color: var(--ink-dim); }
+  .result .mg-ghost { align-self: center; padding: 0 30px; }
   .voucher {
     width: 100%; max-width: 320px; padding: 22px 18px 20px; border-radius: 20px; text-align: center;
     background: var(--stock-2);
@@ -499,6 +594,20 @@
   .seal::after { content: ''; width: 12px; height: 12px; transform: rotate(45deg); background: var(--bg); opacity: 0.55; }
   .vn { margin: 0; font: 700 22px/1.2 var(--font-display); color: var(--ink); }
   .vt { margin: 6px 0 0; font: 500 15px/1.4 var(--font-display); color: var(--ember-soft); }
+  /* r28: leaving mid-game asks once, on a matte plate, instead of throwing the game away. */
+  .leave {
+    position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+  .leave-box {
+    display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 320px;
+    padding: 20px 18px; border-radius: 20px; text-align: center; background: var(--stock-2);
+    box-shadow: inset 0 0 0 1px var(--groove), inset 0 1px 0 var(--lip), 0 2px 0 var(--step),
+      0 18px 30px -18px var(--scrim);
+  }
+  .leave-h { margin: 0; font: 700 22px/1.2 var(--font-display); color: var(--ink); }
+  .leave-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+  .leave-acts .mg-ghost { padding: 0 22px; }
   @media (hover: hover) {
     .opt:hover:not(.on) { background: var(--stock-2); }
     .pz:hover { background: var(--stock-2); }
