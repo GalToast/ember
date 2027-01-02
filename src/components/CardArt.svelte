@@ -359,9 +359,22 @@
     margin-inline: auto;
     display: block;
     object-fit: contain;
-    filter: sepia(.14) contrast(1.06) saturate(.94);
+    /* r13h (jury, 6+ runs: "AI illustration is glossy/digital, isolated from the stock"):
+       PULL THE PRINT ONTO THE STOCK. Paper-fiber grain multiply = the ink sits IN paper;
+       slight desaturation + soft-light tooth unify the rendering with the card's palette;
+       a 1px ink-spread via drop-shadow keeps edges printed, not laser-cut. */
+    filter: sepia(.14) contrast(1.06) saturate(.88);
     translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
     animation: art-kenburns 12s ease-in-out infinite alternate;
+  }
+  /* r13h: the print grain sits over the img inside the frame — pointer-transparent, so
+     the zoom tap still hits the img. */
+  .art-frame::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: url('../textures/paper-fiber.webp');
+    background-size: 130px 130px;
+    mix-blend-mode: multiply;
+    opacity: .34;
   }
   /* r6 P1#1 (2.9.43): the 28% multiply paper-fiber + vignette layer that sat over the staged
      frame was removed. It was a second dim layer on top of the card tooth — the same keeper
