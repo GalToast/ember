@@ -570,7 +570,14 @@
     position: absolute;
     inset: 0;
     z-index: 40;
-    background: var(--bg);
+    /* r33: the veil was a flat near-black fill, so the Tower chooser and the two-phone
+       rooms sat on a black slab cut out of the felt hub. Same tabletop stack as the app. */
+    background:
+      url('../textures/paper-fiber.webp') center / 192px 192px,
+      url('../textures/paper-tooth.webp') center / 512px 512px,
+      url('../textures/felt-espresso.webp') center / 256px 256px,
+      var(--felt-base);
+    background-blend-mode: overlay, soft-light, normal;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

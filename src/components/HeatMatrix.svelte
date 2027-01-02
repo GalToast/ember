@@ -349,11 +349,11 @@
   .mx-line {
     margin: 0;
     font-size: 12px;
-    color: var(--ink-dim, #a49bb8);
+    color: var(--ink-dim);
   }
   .mx-line b {
     font: 600 15px/1 var(--serif, Georgia, serif);
-    color: var(--ink, #f2efff);
+    color: var(--ink);
     margin-right: 3px;
   }
   /* Visible recipe owns its own quiet line instead of colliding with the headline count. */
@@ -374,7 +374,7 @@
     border-radius: 8px 7px 9px 7px / 7px 9px 7px 8px;
     background:
       url('../textures/paper-fiber.webp'),
-      color-mix(in srgb, var(--shell-stock, #241a14) 96%, #000 4%);
+      color-mix(in srgb, var(--shell-stock) 96%, #000 4%);
     background-size: 140px 140px, auto;
     background-blend-mode: multiply, normal;
     border: 1px solid rgba(0, 0, 0, 0.5);
@@ -480,7 +480,7 @@
     align-items: center;
     gap: 5px;
     font-size: 11px;
-    color: var(--ink-dim, #a49bb8);
+    color: var(--ink-dim);
     white-space: nowrap;
     overflow: hidden;
   }
@@ -605,7 +605,7 @@
     display: flex;
     align-items: center;
     font-size: 11.5px;
-    color: var(--ink-dim, #a49bb8);
+    color: var(--ink-dim);
   }
 
   
@@ -617,7 +617,7 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: var(--ink-dim, #a49bb8);
+    color: var(--ink-dim);
     cursor: pointer;
   }
   .mx-decks > summary::-webkit-details-marker { display: none; }
@@ -654,7 +654,7 @@
   .mx-legend {
     margin: 0;
     font-size: 12px;
-    color: var(--ink-dim, #a49bb8);
+    color: var(--ink-dim);
     letter-spacing: 0.02em;
   }
 
@@ -742,9 +742,9 @@
   }
   .mx-rail-inner::after {
     height: 3px; top: 14px; opacity: 1;
-    background: linear-gradient(90deg, #5c2115, var(--ember) 62%, #e8c187);
+    /* r33: matte oxblood -> brass fill (the ember-to-cream ramp read as a neon SaaS slider). */
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 28%, var(--bg)), color-mix(in srgb, var(--ember) 68%, var(--bg)) 55%, var(--gold));
     background-size: 100% 100%;
-    box-shadow: 0 1px 0 rgba(255, 226, 178, 0.18);
     animation: none;
     transition: width 0.18s ease;
   }

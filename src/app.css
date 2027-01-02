@@ -57,8 +57,11 @@
   --glass-strong: rgba(255, 255, 255, 0.075); /* dark/homogenous glass-strong */
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
-  --ink: #f3f0fa;
-  --ink-dim: #a49bb8;
+  /* r33 warm ink: the lavender whites (#f3f0fa / #a49bb8) read periwinkle on the warm
+     felt/brass tabletop (design panel D6). Ivory + warm taupe keep the same contrast
+     (ink 16:1, dim 8.3:1 on --bg-2) without the cool cast. */
+  --ink: #f5efe4;
+  --ink-dim: #b9aa97;
 
   /* type */
   --font-display: 'Fraunces Variable', Georgia, serif;
@@ -343,11 +346,13 @@ h1[tabindex='-1']:focus { outline: none; }
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 /* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
-   (no gradient/glow), brighter label + quiet ember-tinted rim. */
+   (no gradient/glow), brighter label + quiet ember-tinted rim.
+   r33: the translucent white fill read as a frosted-glass slab on the fresh setup screen
+   (jurors: glassmorphism). An un-inked matte plate on the same warm stock instead. */
 .btn-primary:disabled {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ember) 36%, var(--edge));
-  color: var(--ink);
+  background: color-mix(in srgb, var(--gold) 7%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
+  color: var(--ink-dim);
   box-shadow: none;
 }
 

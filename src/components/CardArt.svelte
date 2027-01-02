@@ -247,7 +247,7 @@
     overflow: visible;
     background: radial-gradient(120% 70% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) calc(16% + var(--level, .3) * 20%), transparent), transparent 72%),
-      var(--paper, #1a1216);
+      var(--paper, var(--bg-2));
     width: 100%;
     /* flex 0 0 auto (S23 #8451): shrinking this box below the image's natural
        height pushed the eyebrow out of the treatment box and INTO the header

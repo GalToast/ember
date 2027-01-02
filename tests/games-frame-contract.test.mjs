@@ -95,7 +95,12 @@ check('no raw accent colour was introduced in the slice (tokens only)', () => {
     // --cta-bg/--cta-ink/--cta-border token definitions (cohesion unify 2026-12-30)
     '#ffc478', '#f08a3c', '#dd6a24', '#2a1206', '#ffd9a0',
     // --deck-mindfuck token definition (100-bug overflow: motif was missing)
-    '#e04fd8'].includes(h.toLowerCase()));
+    '#e04fd8',
+    // craft/close-matte-wax token definitions merged r33: --p1/--p2 deepened seat hues,
+    // --cta-bg/--cta-ink/--cta-border letterpress plate, --btn-ghost wood mix
+    '#5f7fb8', '#c25a72', '#7a3a15', '#f4dfc0', '#2c1208', '#2e2016',
+    // r33 warm ink tokens (ivory + taupe, was lavender)
+    '#f5efe4', '#b9aa97'].includes(h.toLowerCase()));
   assert.deepEqual(addedHex, [], `app.css adds ${addedHex.join(', ')}`);
 });
 

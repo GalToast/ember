@@ -290,8 +290,11 @@
     /* Overflow UI: the You/Them label used to vanish once a name was typed
        (placeholder gone too), leaving two anonymous fields. Keep it as a
        small overlay chip on the field edge — same height budget. */
+    /* r33: background none — the final-polish rule below drops the black pill, but this
+       higher-specificity media rule kept it alive at <=780px (the S23 height), so the
+       You/Them labels sat in dark pills over the art. Halo comes from the later rule. */
     .nfield .plabel { position: absolute; top: -8px; z-index: 2; font-size: 10.5px;
-      padding: 0 5px; background: var(--bg); border-radius: 999px; }
+      padding: 0 2px; background: none; }
     .nfield .plabel.p1 { left: 8px; }
     .nfield .plabel.p2 { right: 8px; left: auto; }
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
@@ -336,7 +339,7 @@
        You are writing onto the card, not into a text field. */
     background:
       url('../textures/paper-fiber.webp'),
-      color-mix(in srgb, var(--shell-stock) 94%, #000 6%);
+      color-mix(in srgb, var(--gold) 8%, var(--bg));
     background-size: 120px 120px, auto;
     background-blend-mode: multiply, normal;
     border: 1px solid color-mix(in srgb, var(--gold) 26%, #1b0f0a);
@@ -350,7 +353,7 @@
   .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.72; }
   .nfield input[type='text']:focus {
     border-color: color-mix(in srgb, var(--gold) 55%, #1b0f0a);
-    background: color-mix(in srgb, var(--shell-stock) 92%, var(--gold) 8%);
+    background: color-mix(in srgb, var(--gold) 12%, var(--bg));
     box-shadow:
       inset 0 2px 3px rgba(0, 0, 0, 0.5),
       inset 0 -1px 0 rgba(255, 226, 178, 0.22),

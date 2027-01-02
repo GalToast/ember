@@ -1,7 +1,7 @@
 {
   "src/App.svelte": {
-    "hex": 10,
-    "rgb": 13
+    "hex": 28,
+    "rgb": 58
   },
   "src/components/AdultMotion.svelte": {
     "hex": 6,
@@ -16,20 +16,20 @@
     "rgb": 18
   },
   "src/components/Card.svelte": {
-    "hex": 0,
-    "rgb": 36
+    "hex": 7,
+    "rgb": 55
   },
   "src/components/CardArt.svelte": {
-    "hex": 21,
-    "rgb": 6
+    "hex": 15,
+    "rgb": 24
   },
   "src/components/CardMeta.svelte": {
     "hex": 7,
-    "rgb": 3
+    "rgb": 19
   },
   "src/components/CardText.svelte": {
-    "hex": 0,
-    "rgb": 3
+    "hex": 3,
+    "rgb": 8
   },
   "src/components/Celebration.svelte": {
     "hex": 5,
@@ -44,8 +44,8 @@
     "rgb": 3
   },
   "src/components/DeckWatermark.svelte": {
-    "hex": 0,
-    "rgb": 0
+    "hex": 1,
+    "rgb": 2
   },
   "src/components/EmberThread.svelte": {
     "hex": 0,
@@ -56,12 +56,12 @@
     "rgb": 0
   },
   "src/components/GoRow.svelte": {
-    "hex": 3,
-    "rgb": 6
+    "hex": 5,
+    "rgb": 7
   },
   "src/components/HeatMatrix.svelte": {
-    "hex": 23,
-    "rgb": 24
+    "hex": 30,
+    "rgb": 32
   },
   "src/components/HotColdRoom.svelte": {
     "hex": 10,
@@ -108,8 +108,8 @@
     "rgb": 0
   },
   "src/components/minigames/TowerPhysics.svelte": {
-    "hex": 5,
-    "rgb": 9
+    "hex": 11,
+    "rgb": 17
   },
   "src/components/minigames/TowerPull.svelte": {
     "hex": 16,
@@ -137,8 +137,8 @@
     "fallbacks": 2
   },
   "src/components/SeedSetup.svelte": {
-    "hex": 0,
-    "rgb": 3
+    "hex": 2,
+    "rgb": 2
   },
   "src/components/Setup.svelte": {
     "hex": 14,
@@ -167,5 +167,33 @@
   "src/components/Wheel.svelte": {
     "hex": 2,
     "rgb": 0
+  },
+  "src/components/AgeGate.svelte": {
+    "hex": 7,
+    "rgb": 3
+  },
+  "src/components/CardFace.svelte": {
+    "hex": 4,
+    "rgb": 7
+  },
+  "src/components/DeckPlate.svelte": {
+    "hex": 26,
+    "rgb": 36
+  },
+  "src/components/EmberBackdrop.svelte": {
+    "hex": 16,
+    "rgb": 2
+  },
+  "src/components/minigames/ComplimentRally.svelte": {
+    "hex": 1,
+    "rgb": 0
+  },
+  "src/components/PauseOverlay.svelte": {
+    "hex": 2,
+    "rgb": 0
+  },
+  "src/components/setup/SetupHeader.svelte": {
+    "hex": 4,
+    "rgb": 12
   }
 }

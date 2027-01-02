@@ -394,4 +394,13 @@
     .vibe-more span { font-size: 11px; }
     .vibe-more small { font-size: 9px; }
   }
+  /* r33: phone-width blurbs clamp to two lines. Four vibes + the cue share 331px, so each
+     tile is ~58px wide — full wrap stacked 3-5 word-columns and stretched the row to 91px.
+     The full text stays in the DOM (the button's accessible name is unchanged). */
+  @media (max-width: 480px) {
+    .mode .m-blurb {
+      display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden; white-space: normal;
+    }
+  }
 </style>

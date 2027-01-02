@@ -602,7 +602,7 @@
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) var(--heat-a, 14%), transparent), transparent 72%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
-      var(--paper, #1a1216);
+      var(--paper, var(--bg-2));
     /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
        pressed bevel edge; blur made the card read as a mobile UI sheet. */
     border: 0;
@@ -916,7 +916,7 @@
     background:
       radial-gradient(120% 70% at 50% 0%, rgba(255, 122, 61, 0.16), transparent 62%),
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint-dye, var(--tint, var(--ember))) var(--heat-a, 14%), transparent), transparent 72%),
-      var(--paper, #1a1216);
+      var(--paper, var(--bg-2));
     border-color: rgba(255, 122, 61, 0.35);
     box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10);
   }

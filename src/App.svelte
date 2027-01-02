@@ -1665,7 +1665,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .econ-quiet .tokens:hover,.econ-quiet .tokens:focus-within,.econ-quiet .skips:hover{opacity:1}
   /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
      Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
-  .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
+  /* r33: was a rounded ember-tinted pill (jurors: "Got it tooltip pill = modern SaaS geometry").
+     Stamped text action in the display face with an ember underline — same language as the
+     sketched table notes, no container. Hit area stays 44px via ::after. */
+  .econ-hint button { position: relative; padding: 3px 4px; border-radius: 3px; background: none; color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer;
+    font-family: var(--font-display, Georgia, serif); font-variant: small-caps; letter-spacing: 0.04em;
+    border-bottom: 1px solid color-mix(in srgb, var(--ember) 55%, transparent); }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint {
     /* r10 matte stock note instead of a translucent glass pill.

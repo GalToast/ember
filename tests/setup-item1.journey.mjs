@@ -160,13 +160,19 @@ async function threadGeometry(page) {
       mix2: probe('color-mix(in srgb, var(--p2) 55%, var(--ink))'),
       dot1: getComputedStyle(document.querySelector('label[for="name-a"] .dot.p1')).backgroundColor,
       dot2: getComputedStyle(document.querySelector('label[for="name-b"] .dot.p2')).backgroundColor,
+      // r33: compare against the LIVE tokens, not hardcoded pre-craft neon values — craft r13r
+      // deepened --p1/#5f7fb8 and --p2/#c25a72 and made the pips struck (62% seat + brass).
+      raw1: probe('var(--p1)'),
+      raw2: probe('var(--p2)'),
+      pip1: probe('color-mix(in srgb, var(--p1) 62%, #3a2a18)'),
+      pip2: probe('color-mix(in srgb, var(--p2) 62%, #3a2a18)'),
     };
   });
   // 2026-12-30 ruling (muse-vm 8108): bright labels win — the player label carries the
   // FULL --p1/--p2 identity token (the old 55% muted mix pin predates the ruling).
-  check('player one label uses the full blue identity token', labelColors.p1 === 'rgb(74, 158, 255)', labelColors.p1);
-  check('player two label uses the full pink identity token', labelColors.p2 === 'rgb(255, 61, 110)', labelColors.p2);
-  check('player dots keep the raw blue/pink tokens', labelColors.dot1 === 'rgb(74, 158, 255)' && labelColors.dot2 === 'rgb(255, 61, 110)', `${labelColors.dot1} / ${labelColors.dot2}`);
+  check('player one label uses the full blue seat token', labelColors.p1 === labelColors.raw1, labelColors.p1);
+  check('player two label uses the full rose seat token', labelColors.p2 === labelColors.raw2, labelColors.p2);
+  check('player dots keep the struck seat pips', labelColors.dot1 === labelColors.pip1 && labelColors.dot2 === labelColors.pip2, `${labelColors.dot1} / ${labelColors.dot2}`);
   const nameA = await page.getByTestId('name-a').evaluate((el) => el.getAttribute('aria-label') || '');
   const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');
   check('player one input keeps a stable accessible name', /player one/i.test(nameA), nameA);

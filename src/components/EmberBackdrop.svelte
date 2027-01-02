@@ -94,6 +94,17 @@
     background-blend-mode: multiply, normal;
     opacity: 0.9;
   }
+  /* r33 merge repair: the r13l fibre plate is full-screen (position: fixed inset 0).
+     On `calm` screens (setup / resume) the art stops at the crown band, so the
+     plate painted over the whole sheet below it and turned the felt grey
+     (measured srgb(74,73,73) where the table is srgb(34,14,19)). The plate is
+     ink on the ART — clip it to the same crown band + mask the art uses. */
+  .hero-bg.calm::before {
+    inset: 0 0 auto;
+    height: clamp(180px, 34vh, 280px);
+    -webkit-mask-image: linear-gradient(#000 68%, transparent 100%);
+    mask-image: linear-gradient(#000 68%, transparent 100%);
+  }
   /* local scrim: heavy only where the card sits, light at the edges */
   .hero-bg::after {
     content: '';

@@ -102,7 +102,7 @@
           bind:value={wish}
           maxlength="180"
           rows="3"
-          placeholder="Slow mornings. Your hand on my back in the kitchen. Twenty minutes where nobody's phone exists."
+          placeholder="Slow mornings. Your hand on my back in the kitchen."
           data-testid="seed-wish"
         ></textarea>
       </label>
@@ -149,15 +149,20 @@
 
 <style>
   .wrap { flex: 1; display: grid; place-items: center; padding: clamp(20px, 4vmin, 48px); z-index: 1; overflow-y: auto; }
+  /* r33 matte: the panel was translucent glass over felt — the grain ran through every
+     line and the sticky footer read as a black band on a brown sheet. Opaque matte
+     cardstock (same stock as Splash / AgeGate / Closer / Browse), warm dark footer. */
   .panel {
     --seed-pad: clamp(24px, 4.4vmin, 48px);
-    width: min(94vw, 620px); border-radius: var(--r-lg); border: 1px solid rgba(255,179,92,.22); background:var(--glass-strong);
+    width: min(94vw, 620px); border-radius: var(--r-lg);
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
     padding: var(--seed-pad);
     display: flex; flex-direction: column; align-items: center;
     gap: clamp(12px, 2.2vmin, 20px); text-align: center;
-    box-shadow: var(--shadow-card), 0 0 40px color-mix(in srgb, var(--ember) 10%, transparent);
+    box-shadow: var(--shadow-card), inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--bg) 85%, transparent);
   }
-  .crown { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); }
+  .crown { color: var(--ember-soft); }
   h1 { font-size: clamp(26px, 5vmin, 46px); }
   /* r30 matte voice: sans uppercase meta and sans labels → display serif (italic meta, serif chips). */
   .who { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink-dim); }
@@ -165,18 +170,26 @@
   .field { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
   .field span { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink-dim); }
   .field em { font-style: normal; opacity: 0.75; }
+  /* r33: debossed press boxes (same language as the setup name fields) so the fields
+     read as writing onto the card, not into a glass input. */
   textarea, input {
     width: 100%; padding: 12px 14px; border-radius: var(--r-sm);
-    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge);
+    background:
+      url('../textures/paper-fiber.webp'),
+      color-mix(in srgb, var(--bg) 88%, #000 12%);
+    background-size: 120px 120px, auto; background-blend-mode: multiply, normal;
+    border: 1px solid color-mix(in srgb, var(--gold) 26%, #1b0f0a);
     color: var(--ink); font: inherit; font-size: clamp(16px, 2.4vmin, 19px); line-height: 1.45;
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 226, 178, 0.16);
     resize: vertical;
   }
+  textarea::placeholder, input::placeholder { color: var(--ink-dim); opacity: 0.72; }
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .btn { min-height: 52px; padding: 13px 30px; width: min(100%,340px); } .back { width:auto; }
   .back { opacity: 0.7; }
   .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag-chip { min-height: 44px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-family: var(--font-display); font-size: 13.5px; cursor: pointer; }
-  .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember) 16%, transparent); }
+  .tag-chip { min-height: 44px; padding: 9px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge)); background: color-mix(in srgb, var(--shell-stock) 80%, var(--gold) 4%); color: var(--ink-dim); font: inherit; font-family: var(--font-display); font-size: 13.5px; cursor: pointer; }
+  .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember) 18%, var(--bg-2)); }
   .seed-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
   /* Sticky action footer: full-bleed across the panel padding, opaque stock
      so chips/fields scrolling beneath never ghost through, hairline on top.
@@ -189,8 +202,8 @@
     margin-bottom: calc(-1 * var(--seed-pad));
     padding: 14px var(--seed-pad) calc(var(--seed-pad) * 0.7);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
-    background: var(--shell-stock);
-    border-top: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
+    background: color-mix(in srgb, var(--gold) 6%, var(--bg-2));
+    border-top: 1px solid color-mix(in srgb, var(--gold) 22%, var(--edge));
     border-radius: 0 0 var(--r-lg) var(--r-lg);
     box-shadow: 0 -14px 28px color-mix(in srgb, var(--bg) 38%, transparent);
   }
