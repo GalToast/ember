@@ -191,7 +191,9 @@
   /* Kick 2026-12-18 item 4: an UNSELECTED deep tile must not wear the selected ember border/gradient. */
   .mode.deep:not(.on) { border-color: transparent; background: transparent; }
   .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
-  .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
+  .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; font-family: var(--font-display, Georgia, serif); }
+  /* r13w: vibe NAMES set in the display serif (they are chapter headings, not menu
+     items); blurbs stay in the UI voice for contrast. */
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
 
   /* S23 play-test defect 2 (2026-11-10): the wrapping flex row landed 3/2/1 at density
