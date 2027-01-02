@@ -880,10 +880,12 @@ Lab: `docs/labs/whole-app-r34-20270102.md` · lab page: `…/whole-app-r34-20270
 - Journeys on rebuilt dist: setup-item1 (115 ok), fontscale13-small (13 ok), a11y (39 ok),
   first-night (29 ok) PASS. `card-fit` 20 ok / 4 fail — all four are the pre-existing
   `.deck-watermark` count-0 checks, untouched by r34.
-- S23 device: NOT verified for `431c794` — the phone was unlocked and in use by another
-  lane / owner; our install was replaced by a different build by 10:46, and the unlock
-  input typed into an open Messenger chat (one message sent: `H B Y O8002`). Device work
-  stopped; rotation setting restored. Re-capture on a quiet device.
+- S23 device: verified on `431c794` (installed `base.apk` sha256 `bd2ef04d…` = built APK):
+  `docs/labs/r34-device-s23-play.jpg` (stamped top keys, letterpress turn title, cardstock
+  dock, oxide Next tile) and `r34-device-s23-setup.jpg` (die-cut name fields, oxide Start,
+  tab row). Disabled Start verified by computed style only (the device's open night keeps
+  Start enabled). Earlier attempt hit a busy phone (another build replaced ours; unlock
+  input typed into an open Messenger chat, one message sent `H B Y O8002`).
 - Pushed `e0a3868..431c794` to `origin/master` and `integrate/unified-20261231`.
 
 **Still ugly / lagging**
